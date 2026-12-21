@@ -4,12 +4,14 @@
 
 ## Документация
 
+- **[План разработки до выпуска](docs/release/MASTER_DEVELOPMENT_PLAN.md)**: состояние проекта, задачи, проверки, ход работ
 - [Правила академии и обучения](docs/academy-rules.md)
 - [Расписание, замены и отмены](docs/schedule-rules.md)
 - [Деньги, абонементы и возвраты](docs/finance-rules.md)
 - [Полномочия менеджера и связи между операциями](docs/manager-rules.md)
 - [Регламент менеджера](docs/regul/online_academy_manager_regulations_v1.0.md) и [регламент преподавателя](docs/regul/online_academy_teacher_regulations_v1.0.md)
 - [Архитектура и интеграции](docs/platform-rules.md), [контракт HTTP API](packages/api-contracts/openapi/openapi.json) и [схема данных](packages/db/ERD.md)
+- Планируемая функциональность: [план развития](docs/design/implementation-plan.md), [образовательный паспорт ученика](docs/education-passport.md)
 - [Развёртывание и подключения](infra/README.md), [Vercel](infra/vercel/README.md), [резервное копирование](infra/ops/database-backup.md)
 
 ## Локальная разработка
