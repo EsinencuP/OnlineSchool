@@ -279,15 +279,15 @@ test('only the director revokes an adult, and the history stays', async () => {
     JSON.stringify(revoked.body),
   );
   expectCode(await post(path, 'director', { reason }), 409, 'REPRESENTATIVE_NOT_VERIFIED');
-  expectCode(
-    await post(adults(first), 'manager', {
-      representativeId: state.parent,
-      role: 'PARENT',
-      basis: 'Trying once more',
-    }),
-    409,
-    'REPRESENTATIVE_REVOKED',
-  );
+  // Neither the same record nor a copy of the person brings the right back without the director.
+  for (const again of [
+    { representativeId: state.parent, role: 'PARENT', basis: 'Trying once more' },
+    parent(),
+    parent({ fullName: 'Synthetic  Parent', phone: '+37360000001' }),
+  ])
+    expectCode(await post(adults(first), 'manager', again), 409, 'REPRESENTATIVE_REVOKED');
+  const added = await post(adults(first), 'director', parent({ fullName: 'Synthetic Relative' }));
+  assert.equal(added.status, 200, JSON.stringify(added.body));
   const history = await client.relationshipVerification.findMany({
     where: { link_id: state.link },
     orderBy: { verified_at: 'asc' },

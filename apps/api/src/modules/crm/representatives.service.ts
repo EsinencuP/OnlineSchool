@@ -97,9 +97,19 @@ export class RepresentativesService {
     if (known ? Boolean(dto.fullName || dto.phone || dto.email) : !dto.fullName)
       return fail(domainError('INVALID_INPUT', 422));
     const basis = string(dto.basis, 5, 300);
+    await this.lock(tx, studentId);
     const now = await at(tx);
+    // After a revocation a manager could bring the same person back as a new adult or through a
+    // sibling, so every later check for this pupil belongs to the director.
+    if (
+      !ctx.actor.roles.includes('DIRECTOR') &&
+      (await tx.studentRepresentativeLink.findFirst({
+        where: { student_id: studentId, verification_status: { in: ['REVOKED', 'DISPUTED'] } },
+        select: { id: true },
+      }))
+    )
+      return fail(domainError('REPRESENTATIVE_REVOKED', 409));
     if (known) {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`relation:${studentId}:${known}`},0))`;
       const links = await tx.studentRepresentativeLink.findMany({
         where: {
           representative_id: known,
@@ -125,12 +135,6 @@ export class RepresentativesService {
         own.some((x) => x.verification_status === 'VERIFIED' && (!x.valid_to || x.valid_to > now))
       )
         return fail(domainError('REPRESENTATIVE_ALREADY_VERIFIED', 409));
-      // Only the director returns an adult whose link was revoked.
-      if (
-        own.some((x) => ['REVOKED', 'DISPUTED'].includes(x.verification_status)) &&
-        !ctx.actor.roles.includes('DIRECTOR')
-      )
-        return fail(domainError('REPRESENTATIVE_REVOKED', 409));
       await tx.studentRepresentativeLink.updateMany({
         where: {
           student_id: studentId,
@@ -180,9 +184,11 @@ export class RepresentativesService {
     const staffId = await this.access.staff(ctx, true);
     const { tx } = ctx;
     const id = uuid(rawLinkId);
+    const studentId = uuid(rawStudentId);
+    await this.lock(tx, studentId);
     await tx.$queryRaw`SELECT id FROM student_representative_links WHERE id=${id}::uuid FOR UPDATE`;
     const row = await tx.studentRepresentativeLink.findFirst({
-      where: { id, student_id: uuid(rawStudentId) },
+      where: { id, student_id: studentId },
     });
     if (!row) return fail(domainError('REPRESENTATIVE_NOT_FOUND', 404));
     const now = await at(tx);
@@ -195,6 +201,11 @@ export class RepresentativesService {
     });
     await this.record(tx, id, 'REVOKED', string(dto.reason, 5, 300), staffId, now);
     return (await this.view(tx, [link], now))[0];
+  }
+
+  /** Checking and revoking the adults of one pupil never run at the same time. */
+  private async lock(tx: Prisma.TransactionClient, studentId: string) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`representatives:${studentId}`},0))`;
   }
 
   private async record(
