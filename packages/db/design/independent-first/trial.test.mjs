@@ -230,9 +230,17 @@ async function sell(
         student_id: home.student.id,
       })
     ).id;
+  const [{ category }] = (
+    await db.query(
+      'SELECT s.category FROM subjects s JOIN student_subject_enrollments e ON e.subject_id=s.id WHERE e.id=$1',
+      [home.enrollment.id],
+    )
+  ).rows;
   const condition = await insert(db, 'sale_conditions', {
     code: randomUUID(),
     version: 1,
+    category,
+    lesson_duration_min: category === 'FUTURE_SKILLS' ? 90 : 60,
     lesson_count: count,
     list_price: list * count,
     discount_amount: (list - unit) * count,

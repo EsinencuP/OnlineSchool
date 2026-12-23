@@ -1028,7 +1028,15 @@ enum PayoutAttemptStatus {
   RETURNED
 }
 
+enum SubjectCategory {
+  SCHOOL_EDUCATION
+  FUTURE_SKILLS
+
+  @@map("subject_category")
+}
+
 model Subject {
+  category SubjectCategory?
   leads Lead[]
   material_permissions                    FilePermission[]           @relation("MaterialSubject")
   id                                      String                     @id @default(uuid()) @db.Uuid
@@ -1361,6 +1369,8 @@ model LessonActualOutcome {
 }
 
 model SaleCondition {
+  category SubjectCategory?
+  lesson_duration_min Int?
   published_by_id String? @db.Uuid
   publication_basis String?
   retired_by_id String? @db.Uuid

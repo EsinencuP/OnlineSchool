@@ -12093,6 +12093,24 @@
     "table": "sale_conditions",
     "fields": [
       {
+        "name": "category",
+        "column": "category",
+        "type": "SubjectCategory",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "lesson_duration_min",
+        "column": "lesson_duration_min",
+        "type": "Int",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
         "name": "published_by_id",
         "column": "published_by_id",
         "type": "String",
@@ -15065,6 +15083,15 @@
     "name": "Subject",
     "table": "subjects",
     "fields": [
+      {
+        "name": "category",
+        "column": "category",
+        "type": "SubjectCategory",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
       {
         "name": "id",
         "column": "id",

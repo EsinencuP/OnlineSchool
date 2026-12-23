@@ -83,12 +83,12 @@ async function main() {
       DIRECT_URL: connection(template),
     });
     const apiTests = 'apps/api/test/integration';
-    const cabinetFiles = (await readdir(new URL(`../../${apiTests}/`, import.meta.url)))
-      .filter((file) =>
-        /^(?:(?:director|manager|teacher)(?:-[a-z-]+)?|student-cabinet)-http\.test\.mjs$/.test(
-          file,
-        ),
-      )
+    // Every new *-http.test.mjs file runs without being registered; these four have their own database variable.
+    const named = ['core', 'identity', 'finance', 'schedule'].map(
+      (name) => `${name}-http.test.mjs`,
+    );
+    const otherFiles = (await readdir(new URL(`../../${apiTests}/`, import.meta.url)))
+      .filter((file) => file.endsWith('-http.test.mjs') && !named.includes(file))
       .sort();
     const specs = [
       ['db', 'online_school_test_db', 'packages/db/test/integration', 'TEST_DATABASE_URL'],
@@ -129,7 +129,7 @@ async function main() {
         'TEST_DATABASE_URL',
         'file-permissions.test.mjs',
       ],
-      ...cabinetFiles.map((file, index) => [
+      ...otherFiles.map((file, index) => [
         file.replace('-http.test.mjs', ''),
         `online_school_test_cabinet_${index}`,
         apiTests,

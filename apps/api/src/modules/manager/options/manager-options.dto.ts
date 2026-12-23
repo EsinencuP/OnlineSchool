@@ -1,4 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { SUBJECT_CATEGORIES } from '@online-school/shared';
+import type { SubjectCategory } from '@online-school/shared';
 import { IsOptional, IsUUID } from 'class-validator';
 import { SetMetadata } from '@nestjs/common';
 import { STRICT_INPUT_DTO } from '../../../openapi/dto-validation.pipe.js';
@@ -11,12 +13,16 @@ export class ManagerNamedOptionDto {
   @ApiProperty() id!: string;
   @ApiProperty() label!: string;
 }
-export class ManagerPlanOptionDto extends ManagerNamedOptionDto {
+export class ManagerSubjectOptionDto extends ManagerNamedOptionDto {
+  @ApiProperty({ enum: SUBJECT_CATEGORIES, nullable: true }) category!: SubjectCategory | null;
+}
+export class ManagerPlanOptionDto extends ManagerSubjectOptionDto {
   @ApiProperty() price!: string;
   @ApiProperty() currency!: string;
   @ApiProperty({ type: 'integer' }) lessonCount!: number;
+  @ApiProperty({ type: 'integer', nullable: true }) lessonMinutes!: number | null;
 }
-export class ManagerEnrollmentOptionDto extends ManagerNamedOptionDto {
+export class ManagerEnrollmentOptionDto extends ManagerSubjectOptionDto {
   @ApiProperty() subjectId!: string;
   @ApiProperty({ type: [ManagerNamedOptionDto] }) teachers!: ManagerNamedOptionDto[];
 }
@@ -28,7 +34,7 @@ export class ManagerFinancialSubscriptionOptionDto extends ManagerNamedOptionDto
 export class ManagerOptionsDto {
   @ApiProperty({ type: [ManagerNamedOptionDto] }) teachers!: ManagerNamedOptionDto[];
   @ApiProperty({ type: [ManagerNamedOptionDto] }) students!: ManagerNamedOptionDto[];
-  @ApiProperty({ type: [ManagerNamedOptionDto] }) subjects!: ManagerNamedOptionDto[];
+  @ApiProperty({ type: [ManagerSubjectOptionDto] }) subjects!: ManagerSubjectOptionDto[];
   @ApiProperty({ type: [ManagerPlanOptionDto] }) plans!: ManagerPlanOptionDto[];
   @ApiProperty({ type: [ManagerEnrollmentOptionDto] }) enrollments!: ManagerEnrollmentOptionDto[];
   @ApiProperty({ type: [ManagerFinancialSubscriptionOptionDto] })

@@ -1,7 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { SetMetadata } from '@nestjs/common';
 import { STRICT_INPUT_DTO } from '../../../openapi/dto-validation.pipe.js';
-import { IsInt, IsOptional, IsUUID, Length, Matches, Max, Min } from 'class-validator';
+import { SUBJECT_CATEGORIES } from '@online-school/shared';
+import type { SubjectCategory } from '@online-school/shared';
+import { IsIn, IsInt, IsOptional, IsUUID, Length, Matches, Max, Min } from 'class-validator';
 import { RECEIPT_MONEY_REGEX } from '../../finance/receipt-policy.js';
 
 const planCode = /^[A-Z][A-Z0-9_-]{0,39}$/;
@@ -30,6 +32,10 @@ export class PublishSaleConditionDto {
   @Min(0)
   @Max(2147483646)
   expectedVersion!: number;
+
+  @ApiProperty({ enum: SUBJECT_CATEGORIES, description: 'Sets the lesson length' })
+  @IsIn(SUBJECT_CATEGORIES)
+  category!: SubjectCategory;
 
   @ApiProperty({ minimum: 1, maximum: 10000 })
   @IsInt()
@@ -67,6 +73,8 @@ export class SaleConditionVersionDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty() code!: string;
   @ApiProperty() version!: number;
+  @ApiProperty({ enum: SUBJECT_CATEGORIES, nullable: true }) category!: SubjectCategory | null;
+  @ApiProperty({ type: Number, nullable: true }) lessonMinutes!: number | null;
   @ApiProperty() lessonCount!: number;
   @ApiProperty({ type: Number, nullable: true }) durationDays!: number | null;
   @ApiProperty() priceBeforeDiscount!: string;

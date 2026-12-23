@@ -16,7 +16,9 @@ afterAll(async () => {
 
 test('concurrent lesson bookings: five requests, one succeeds and four return 409', async () => {
   const subject = good(
-    await f.call('subjects', { body: { code: randomUUID(), name: 'FND race subject' } }),
+    await f.call('subjects', {
+      body: { code: randomUUID(), name: 'FND race subject', category: 'SCHOOL_EDUCATION' },
+    }),
   );
   const enrollment = good(
     await f.call('enrollments', { body: { studentId: QA.students[0], subjectId: subject.id } }),

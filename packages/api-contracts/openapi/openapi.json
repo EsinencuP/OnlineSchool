@@ -32214,6 +32214,17 @@
           "label": {
             "type": "string"
           },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "SCHOOL_EDUCATION",
+              "FUTURE_SKILLS",
+              null
+            ]
+          },
           "subjectId": {
             "type": "string"
           },
@@ -32227,6 +32238,7 @@
         "required": [
           "id",
           "label",
+          "category",
           "subjectId",
           "teachers"
         ]
@@ -32543,7 +32555,7 @@
           "subjects": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ManagerNamedOptionDto"
+              "$ref": "#/components/schemas/ManagerSubjectOptionDto"
             }
           },
           "plans": {
@@ -32707,6 +32719,17 @@
           "label": {
             "type": "string"
           },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "SCHOOL_EDUCATION",
+              "FUTURE_SKILLS",
+              null
+            ]
+          },
           "price": {
             "type": "string"
           },
@@ -32715,14 +32738,22 @@
           },
           "lessonCount": {
             "type": "integer"
+          },
+          "lessonMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
           "id",
           "label",
+          "category",
           "price",
           "currency",
-          "lessonCount"
+          "lessonCount",
+          "lessonMinutes"
         ]
       },
       "ManagerRequestDto": {
@@ -32834,6 +32865,33 @@
         "required": [
           "items",
           "nextCursor"
+        ]
+      },
+      "ManagerSubjectOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "SCHOOL_EDUCATION",
+              "FUTURE_SKILLS",
+              null
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "category"
         ]
       },
       "ManagerSubscriptionDto": {
@@ -35267,6 +35325,14 @@
             "minimum": 0,
             "description": "Latest catalog version, or zero for a new code"
           },
+          "category": {
+            "type": "string",
+            "enum": [
+              "SCHOOL_EDUCATION",
+              "FUTURE_SKILLS"
+            ],
+            "description": "Sets the lesson length"
+          },
           "lessonCount": {
             "type": "number",
             "minimum": 1,
@@ -35294,6 +35360,7 @@
         "required": [
           "code",
           "expectedVersion",
+          "category",
           "lessonCount",
           "durationDays",
           "priceBeforeDiscount",
@@ -36861,6 +36928,23 @@
           "version": {
             "type": "number"
           },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "SCHOOL_EDUCATION",
+              "FUTURE_SKILLS",
+              null
+            ]
+          },
+          "lessonMinutes": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "lessonCount": {
             "type": "number"
           },
@@ -36935,6 +37019,8 @@
           "id",
           "code",
           "version",
+          "category",
+          "lessonMinutes",
           "lessonCount",
           "durationDays",
           "priceBeforeDiscount",
@@ -38830,11 +38916,19 @@
           },
           "name": {
             "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "SCHOOL_EDUCATION",
+              "FUTURE_SKILLS"
+            ]
           }
         },
         "required": [
           "code",
-          "name"
+          "name",
+          "category"
         ],
         "additionalProperties": false
       },
@@ -38850,12 +38944,24 @@
           },
           "name": {
             "type": "string"
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "SCHOOL_EDUCATION",
+              "FUTURE_SKILLS",
+              null
+            ]
           }
         },
         "required": [
           "id",
           "code",
-          "name"
+          "name",
+          "category"
         ],
         "additionalProperties": true
       },

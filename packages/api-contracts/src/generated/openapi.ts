@@ -5967,6 +5967,8 @@ export interface components {
         ManagerEnrollmentOptionDto: {
             id: string;
             label: string;
+            /** @enum {string|null} */
+            category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS" | null;
             subjectId: string;
             teachers: components["schemas"]["ManagerNamedOptionDto"][];
         };
@@ -6046,7 +6048,7 @@ export interface components {
         ManagerOptionsDto: {
             teachers: components["schemas"]["ManagerNamedOptionDto"][];
             students: components["schemas"]["ManagerNamedOptionDto"][];
-            subjects: components["schemas"]["ManagerNamedOptionDto"][];
+            subjects: components["schemas"]["ManagerSubjectOptionDto"][];
             plans: components["schemas"]["ManagerPlanOptionDto"][];
             enrollments: components["schemas"]["ManagerEnrollmentOptionDto"][];
             financialSubscriptions: components["schemas"]["ManagerFinancialSubscriptionOptionDto"][];
@@ -6086,9 +6088,12 @@ export interface components {
         ManagerPlanOptionDto: {
             id: string;
             label: string;
+            /** @enum {string|null} */
+            category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS" | null;
             price: string;
             currency: string;
             lessonCount: number;
+            lessonMinutes: number | null;
         };
         ManagerRequestDto: {
             /** Format: uuid */
@@ -6123,6 +6128,12 @@ export interface components {
         ManagerRequestPageDto: {
             items: components["schemas"]["ManagerRequestDto"][];
             nextCursor: string | null;
+        };
+        ManagerSubjectOptionDto: {
+            id: string;
+            label: string;
+            /** @enum {string|null} */
+            category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS" | null;
         };
         ManagerSubscriptionDto: {
             /** Format: uuid */
@@ -6843,6 +6854,11 @@ export interface components {
             code: string;
             /** @description Latest catalog version, or zero for a new code */
             expectedVersion: number;
+            /**
+             * @description Sets the lesson length
+             * @enum {string}
+             */
+            category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS";
             lessonCount: number;
             durationDays: number;
             /** @description Original package price in MDL */
@@ -7317,6 +7333,9 @@ export interface components {
             id: string;
             code: string;
             version: number;
+            /** @enum {string|null} */
+            category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS" | null;
+            lessonMinutes: number | null;
             lessonCount: number;
             durationDays: number | null;
             priceBeforeDiscount: string;
@@ -7872,12 +7891,16 @@ export interface components {
         SubjectCreateRequest: {
             code: string;
             name: string;
+            /** @enum {string} */
+            category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS";
         };
         SubjectResponse: {
             /** Format: uuid */
             id: string;
             code: string;
             name: string;
+            /** @enum {string|null} */
+            category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS" | null;
         } & {
             [key: string]: unknown;
         };
