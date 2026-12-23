@@ -561,7 +561,7 @@ test('4: recruiting, start, late joining, size limit, shared time and family con
       day(21),
       day(21, 13, 30),
     ]),
-    'ck_session_lessons',
+    'ck_group_session_lessons',
   );
 
   const move = await insert(db, 'group_reschedules', {
@@ -618,7 +618,7 @@ test('4: recruiting, start, late joining, size limit, shared time and family con
   await lesson(homes[0], t, day(24), { status: 'SCHEDULED', session: next, minutes: 90 });
   await refused(
     lesson(homes[1], t, day(24), { status: 'SCHEDULED', session: next, minutes: 90 }),
-    'ck_session_lessons',
+    'ck_group_session_lessons',
   );
 });
 

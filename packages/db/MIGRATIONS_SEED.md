@@ -6,6 +6,7 @@
   пересекающиеся `tstzrange(scheduled_at, scheduled_end_at, '[)')` для любого статуса,
   кроме CANCELLED. Имена физических полей — `scheduled_teacher_id`, `scheduled_at`,
   `scheduled_end_at`. Смежные интервалы разрешены.
+  Уроки одного занятия группы (`group_session_id`) идут одновременно и друг другу не мешают.
 - `uq_payment_distribution_unique(payment_id, subscription_id)` защищает пару
   платёж/абонемент; `payment_id` — фактическое имя FK к PaymentReceipt.
 - `check_ledger_balance` вызывается при публикации, считает знаковые суммы отдельно

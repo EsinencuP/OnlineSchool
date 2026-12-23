@@ -362,6 +362,8 @@ export class BookingService {
         (await ctx.tx.lessonOutcomeReport.findFirst({ where: { lesson_occurrence_id: id } })))
     )
       return fail(domainError('LESSON_HAS_REPORTED_FACT', 409));
+    // One child never moves apart from the group.
+    if (old.group_session_id) return fail(domainError('GROUP_LESSON_TIME_IS_SHARED', 409));
     const start = date(input.startsAt),
       end = date(input.endsAt),
       a = await this.assignment(

@@ -523,6 +523,8 @@ model StaffAccount {
 }
 
 model TeacherAccount {
+  course_groups  CourseGroup[]
+  group_sessions GroupSession[]
   meet_spaces TeacherMeetSpace[]
   meet_operations TeacherMeetOperation[]
   meet_oauth_challenge TeacherMeetOAuthChallenge?
@@ -1037,6 +1039,7 @@ enum SubjectCategory {
 
 model Subject {
   category SubjectCategory?
+  courses  Course[]
   leads Lead[]
   material_permissions                    FilePermission[]           @relation("MaterialSubject")
   id                                      String                     @id @default(uuid()) @db.Uuid
@@ -1052,7 +1055,93 @@ model Subject {
   @@map("subjects")
 }
 
+enum CourseGroupStatus {
+  RECRUITING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+
+  @@map("course_group_status")
+}
+
+/// Terms of a group course; a change of terms is a new course.
+model Course {
+  id                  String        @id @default(uuid()) @db.Uuid
+  subject_id          String        @db.Uuid
+  lesson_count        Int           @default(24)
+  lessons_per_month   Int           @default(8)
+  lesson_duration_min Int           @default(90)
+  min_start_size      Int           @default(3)
+  max_size            Int           @default(5)
+  join_days           Int           @default(14)
+  archived_at         DateTime?     @db.Timestamptz(3)
+  source_operation_id String        @unique @db.Uuid
+  created_at          DateTime      @default(now()) @db.Timestamptz(3)
+  subject_ref         Subject       @relation(fields: [subject_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_course_subject")
+  groups              CourseGroup[]
+
+  @@index([subject_id])
+  @@map("courses")
+}
+
+model CourseGroup {
+  id                  String            @id @default(uuid()) @db.Uuid
+  course_id           String            @db.Uuid
+  teacher_id          String?           @db.Uuid
+  status              CourseGroupStatus @default(RECRUITING)
+  started_at          DateTime?         @db.Timestamptz(3)
+  finished_at         DateTime?         @db.Timestamptz(3)
+  source_operation_id String            @unique @db.Uuid
+  created_at          DateTime          @default(now()) @db.Timestamptz(3)
+  course_ref          Course            @relation(fields: [course_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_course_group_course")
+  teacher_ref         TeacherAccount?   @relation(fields: [teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_course_group_teacher")
+  memberships         GroupMembership[]
+  sessions            GroupSession[]
+
+  @@index([course_id])
+  @@index([teacher_id])
+  @@map("course_groups")
+}
+
+model GroupMembership {
+  id                  String                   @id @default(uuid()) @db.Uuid
+  group_id            String                   @db.Uuid
+  enrollment_id       String                   @db.Uuid
+  joined_at           DateTime                 @db.Timestamptz(3)
+  left_at             DateTime?                @db.Timestamptz(3)
+  leave_reason        String?
+  source_operation_id String                   @unique @db.Uuid
+  created_at          DateTime                 @default(now()) @db.Timestamptz(3)
+  group_ref           CourseGroup              @relation(fields: [group_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_group_membership_group")
+  enrollment_ref      StudentSubjectEnrollment @relation(fields: [enrollment_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_group_membership_enrollment")
+
+  @@unique([enrollment_id], map: "uq_current_group_membership", where: raw("left_at IS NULL"))
+  @@index([group_id])
+  @@map("group_memberships")
+}
+
+/// Common time and teacher of a group lesson; each child has an own LessonOccurrence in it.
+model GroupSession {
+  id                  String             @id @default(uuid()) @db.Uuid
+  group_id            String             @db.Uuid
+  number              Int
+  teacher_id          String             @db.Uuid
+  scheduled_at        DateTime           @db.Timestamptz(3)
+  scheduled_end_at    DateTime           @db.Timestamptz(3)
+  cancelled_at        DateTime?          @db.Timestamptz(3)
+  source_operation_id String             @unique @db.Uuid
+  created_at          DateTime           @default(now()) @db.Timestamptz(3)
+  group_ref           CourseGroup        @relation(fields: [group_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_group_session_group")
+  teacher_ref         TeacherAccount     @relation(fields: [teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_group_session_teacher")
+  lessons             LessonOccurrence[]
+
+  @@unique([group_id, number], map: "uq_group_session_number", where: raw("cancelled_at IS NULL"))
+  @@index([teacher_id, scheduled_at])
+  @@map("group_sessions")
+}
+
 model StudentSubjectEnrollment {
+  group_memberships GroupMembership[]
   managed_subscriptions ManagerSubscription[]
   skill_audit_logs SkillAuditLog[]
   skill_snapshots  SkillSnapshot[]
@@ -1236,6 +1325,9 @@ model RecurringSlot {
 }
 
 model LessonOccurrence {
+  group_session_id String?       @db.Uuid
+  group_session    GroupSession? @relation(fields: [group_session_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_lesson_group_session")
+  @@unique([group_session_id, enrollment_id], map: "uq_group_session_enrollment")
   admission_start LessonAdmissionStart?
   outcome_dispute_decision LessonOutcomeDisputeDecision?
   financial_period_disputes FinancialPeriodDispute[]

@@ -376,6 +376,8 @@ export class ManagerScheduleWorkflow {
         now = await at(ctx.tx),
         start = new Date(input.newStartsAt),
         end = new Date(+start + (+row.scheduled_end_at - +row.scheduled_at));
+      // Before the exception request: a director cannot approve it for one child either.
+      if (row.group_session_id) return err(domainError('GROUP_LESSON_TIME_IS_SHARED', 409));
       unwrap(this.lead(start, now));
       const initiator = input.initiator ?? 'STUDENT',
         teacher = input.newTeacherId ?? row.scheduled_teacher_id;

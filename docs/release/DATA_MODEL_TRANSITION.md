@@ -1,6 +1,6 @@
 # Переход базы на новую модель
 
-Проект изменений базы для Independent First, групп и скидки. Составлен и проверен 22.12.2026. **К рабочей базе не применён:** это черновик, по которому пишутся миграции задач этапов 2–4. Первая настоящая миграция — категории предметов ([2.1](MASTER_DEVELOPMENT_PLAN.md#t2-1), 23.12.2026).
+Проект изменений базы для Independent First, групп и скидки. Составлен и проверен 22.12.2026. **К рабочей базе не применён:** это черновик, по которому пишутся миграции задач этапов 2–4. Настоящими миграциями уже стали категории предметов ([2.1](MASTER_DEVELOPMENT_PLAN.md#t2-1)) и группы ([2.2](MASTER_DEVELOPMENT_PLAN.md#t2-2)), 23.12.2026.
 
 Черновик лежит в `packages/db/design/independent-first`: семь файлов SQL и проверка `trial.test.mjs`.
 
@@ -42,7 +42,7 @@
 |---|---|---|---|
 | 1 | `01_enum_values.sql` | [2.10](MASTER_DEVELOPMENT_PLAN.md#t2-10) | Отдельная миграция: PostgreSQL не даёт добавить и использовать значение в одной транзакции |
 | 2 | `02_parties_contracts.sql` | [2.10](MASTER_DEVELOPMENT_PLAN.md#t2-10), [2.11](MASTER_DEVELOPMENT_PLAN.md#t2-11), [2.6](MASTER_DEVELOPMENT_PLAN.md#t2-6) | — |
-| 3 | `03_catalog_groups.sql` | [2.1](MASTER_DEVELOPMENT_PLAN.md#t2-1), [2.2](MASTER_DEVELOPMENT_PLAN.md#t2-2) | — |
+| 3 | `03_catalog_groups.sql` | [4.3](MASTER_DEVELOPMENT_PLAN.md#t4-3); категории и группы уже в миграциях | Шаг 2 |
 | 4 | `04_payments_rights.sql` | [3.16](MASTER_DEVELOPMENT_PLAN.md#t3-16), [3.6](MASTER_DEVELOPMENT_PLAN.md#t3-6), [3.18](MASTER_DEVELOPMENT_PLAN.md#t3-18) | Шаг 2 |
 | 5 | `05_commission.sql` | [3.1](MASTER_DEVELOPMENT_PLAN.md#t3-1), [3.3](MASTER_DEVELOPMENT_PLAN.md#t3-3), [3.9](MASTER_DEVELOPMENT_PLAN.md#t3-9), [3.12](MASTER_DEVELOPMENT_PLAN.md#t3-12) | Шаги 1 и 4 |
 | 6 | `06_refunds.sql` | [3.10](MASTER_DEVELOPMENT_PLAN.md#t3-10), [3.17](MASTER_DEVELOPMENT_PLAN.md#t3-17) | Шаг 4 |
