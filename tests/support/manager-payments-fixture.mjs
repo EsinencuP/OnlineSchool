@@ -364,6 +364,7 @@ export async function managerPaymentsFixture(extension = {}) {
     s.plans.set(planId, {
       id: planId,
       code: 'PLAN',
+      category: null,
       duration_days: 30,
       price: '1000.0000',
       lesson_unit_price: '125.0000',

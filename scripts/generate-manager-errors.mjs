@@ -29,6 +29,7 @@ async function scan(path) {
 }
 for (const area of [
   'modules/manager',
+  'modules/contracts',
   'modules/finance',
   'modules/schedule',
   'modules/identity',

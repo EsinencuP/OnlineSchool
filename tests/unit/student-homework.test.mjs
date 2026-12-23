@@ -1,7 +1,7 @@
 import '../../apps/api/node_modules/reflect-metadata/Reflect.js';
 import { beforeEach, afterEach, expect, jest, test } from '@jest/globals';
 import { createRequire } from 'node:module';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import {
   StudentHomeworkService,
@@ -373,7 +373,9 @@ test('verification reads a fixed object before sealing it and rejects mismatches
     expiresAt: now,
   };
   try {
-    await new PrivateUploads().confirm(input);
+    expect(await new PrivateUploads().confirm(input)).toBe(
+      createHash('sha256').update('answer!\n').digest('hex'),
+    );
     expect(scan).toHaveBeenCalledWith(Buffer.from('answer!\n'), send.mock.calls[0][1].abortSignal);
     expect(send.mock.calls[1][0].input).toMatchObject({ Key: 'incoming/one', IfMatch: '"etag"' });
     expect(send.mock.calls[2][0].input).toMatchObject({

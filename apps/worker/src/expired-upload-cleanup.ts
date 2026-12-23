@@ -22,6 +22,8 @@ function expiredTargets(bucket: string) {
       SELECT file_id, staging_key, expires_at, confirmed_at, 'homework'::text AS scope FROM public.homework_uploads
       UNION ALL
       SELECT file_id, staging_key, expires_at, confirmed_at, 'materials'::text AS scope FROM public.teacher_material_uploads
+      UNION ALL
+      SELECT id, staging_key, expires_at, confirmed_at, 'documents'::text AS scope FROM public.private_documents
     ) u ON u.file_id=o.id
     WHERE o.bucket=${bucket}
       AND u.expires_at<=statement_timestamp()-interval '1 day'

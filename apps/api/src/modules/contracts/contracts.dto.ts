@@ -1,0 +1,181 @@
+import { SetMetadata } from '@nestjs/common';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsIn,
+  IsInt,
+  IsISO8601,
+  IsOptional,
+  IsUUID,
+  Length,
+  Matches,
+  Max,
+  Min,
+} from 'class-validator';
+import { STRICT_INPUT_DTO } from '../../openapi/dto-validation.pipe.js';
+
+export const CONTRACT_KINDS = ['TEACHER_OPERATOR', 'TEACHER_FAMILY', 'PLATFORM_TERMS'] as const;
+export type ContractKindDto = (typeof CONTRACT_KINDS)[number];
+export const CONTRACT_LOCALES = ['ro', 'ru'] as const;
+export const DOCUMENT_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
+export const MAX_DOCUMENT_BYTES = 20971520;
+const instant = { strict: true, strictSeparator: true };
+const INSTANT = /(?:Z|[+-]\d{2}:\d{2})$/;
+
+@SetMetadata(STRICT_INPUT_DTO, true)
+export class PublishOperatorVersionDto {
+  @ApiProperty({ minLength: 2, maxLength: 200 }) @Length(2, 200) legalName!: string;
+  @ApiProperty({ minLength: 2, maxLength: 100 }) @Length(2, 100) legalForm!: string;
+  @ApiPropertyOptional({ minLength: 2, maxLength: 40, description: 'State registration number' })
+  @IsOptional()
+  @Length(2, 40)
+  registrationNumber?: string;
+  @ApiProperty({ format: 'date-time', description: 'Closes the previous version at this moment' })
+  @IsISO8601(instant)
+  @Matches(INSTANT)
+  validFrom!: string;
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'The version this one follows; leave out only for the first one',
+  })
+  @IsOptional()
+  @IsUUID()
+  previousId?: string;
+}
+
+@SetMetadata(STRICT_INPUT_DTO, true)
+export class PublishContractRevisionDto {
+  @ApiProperty({ enum: CONTRACT_KINDS }) @IsIn(CONTRACT_KINDS) kind!: ContractKindDto;
+  @ApiProperty({ example: '1.0' }) @Matches(/^[0-9A-Za-z][0-9A-Za-z._-]{0,39}$/) revision!: string;
+  @ApiProperty({ enum: CONTRACT_LOCALES }) @IsIn(CONTRACT_LOCALES) locale!: string;
+  @ApiProperty({
+    format: 'date-time',
+    description: 'When the text was approved; not in the future',
+  })
+  @IsISO8601(instant)
+  @Matches(INSTANT)
+  publishedAt!: string;
+}
+
+@SetMetadata(STRICT_INPUT_DTO, true)
+export class RequestContractDocumentDto {
+  @ApiProperty({ minLength: 1, maxLength: 255 }) @Length(1, 255) fileName!: string;
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_DOCUMENT_BYTES })
+  @IsInt()
+  @Min(1)
+  @Max(MAX_DOCUMENT_BYTES)
+  fileSizeBytes!: number;
+  @ApiProperty({ enum: DOCUMENT_MIME_TYPES }) @IsIn(DOCUMENT_MIME_TYPES) mimeType!: string;
+}
+
+@SetMetadata(STRICT_INPUT_DTO, true)
+export class RegisterContractDto {
+  @ApiProperty({ enum: CONTRACT_KINDS }) @IsIn(CONTRACT_KINDS) kind!: ContractKindDto;
+  @ApiProperty({ format: 'uuid' }) @IsUUID() revisionId!: string;
+  @ApiProperty({ format: 'uuid', description: 'A confirmed file uploaded by the same person' })
+  @IsUUID()
+  documentId!: string;
+  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() teacherId?: string;
+  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() studentId?: string;
+  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() representativeId?: string;
+  @ApiProperty({ format: 'date' })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsISO8601({ strict: true })
+  signedOn!: string;
+  @ApiProperty({ format: 'date-time', description: 'Picks the operator version of that moment' })
+  @IsISO8601(instant)
+  @Matches(INSTANT)
+  validFrom!: string;
+}
+
+@SetMetadata(STRICT_INPUT_DTO, true)
+export class EndContractDto {
+  @ApiProperty({ minLength: 5, maxLength: 500 }) @Length(5, 500) reason!: string;
+}
+
+@SetMetadata(STRICT_INPUT_DTO, true)
+export class ContractsQueryDto {
+  @ApiPropertyOptional({ format: 'uuid', description: 'Exactly one of studentId and teacherId' })
+  @IsOptional()
+  @IsUUID()
+  studentId?: string;
+  @ApiPropertyOptional({ format: 'uuid', description: 'Only for the director' })
+  @IsOptional()
+  @IsUUID()
+  teacherId?: string;
+  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() after?: string;
+}
+
+@SetMetadata(STRICT_INPUT_DTO, true)
+export class TeacherContractsQueryDto {
+  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() after?: string;
+}
+
+export class OperatorVersionDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() legalName!: string;
+  @ApiProperty() legalForm!: string;
+  @ApiProperty({ type: String, nullable: true }) registrationNumber!: string | null;
+  @ApiProperty({ format: 'date-time' }) validFrom!: string;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) validTo!: string | null;
+  @ApiProperty({ enum: ['SCHEDULED', 'ACTIVE', 'ENDED'] }) status!: string;
+}
+export class OperatorVersionsDto {
+  @ApiProperty({ type: [OperatorVersionDto] }) items!: OperatorVersionDto[];
+}
+
+export class ContractRevisionDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ enum: CONTRACT_KINDS }) kind!: string;
+  @ApiProperty() revision!: string;
+  @ApiProperty({ enum: CONTRACT_LOCALES }) locale!: string;
+  @ApiProperty({ format: 'date-time' }) publishedAt!: string;
+}
+export class ContractRevisionViewDto extends ContractRevisionDto {
+  @ApiProperty({ description: 'The latest text of this kind and language' }) current!: boolean;
+}
+export class ContractRevisionsDto {
+  @ApiProperty({ type: [ContractRevisionViewDto] }) items!: ContractRevisionViewDto[];
+}
+
+export class ContractDocumentUploadDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ description: 'Short-lived address for a PUT of the file' }) uploadUrl!: string;
+  @ApiProperty({ format: 'date-time' }) expiresAt!: string;
+}
+export class ContractDocumentDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ enum: ['VERIFIED'] }) status!: string;
+}
+export class ContractDocumentUrlDto {
+  @ApiProperty() url!: string;
+  @ApiProperty({ format: 'date-time' }) expiresAt!: string;
+}
+
+export class ContractOperatorDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() legalName!: string;
+  @ApiProperty() legalForm!: string;
+}
+export class ContractPersonDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() fullName!: string;
+}
+export class ContractDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ enum: CONTRACT_KINDS }) kind!: string;
+  @ApiProperty({ enum: ['SCHEDULED', 'ACTIVE', 'ENDED'] }) status!: string;
+  @ApiProperty({ type: ContractRevisionDto }) revision!: ContractRevisionDto;
+  @ApiProperty({ type: ContractOperatorDto, nullable: true }) operator!: ContractOperatorDto | null;
+  @ApiProperty({ type: ContractPersonDto, nullable: true }) teacher!: ContractPersonDto | null;
+  @ApiProperty({ type: ContractPersonDto, nullable: true }) student!: ContractPersonDto | null;
+  @ApiProperty({ type: ContractPersonDto, nullable: true })
+  representative!: ContractPersonDto | null;
+  @ApiProperty({ format: 'date' }) signedOn!: string;
+  @ApiProperty({ format: 'date-time' }) validFrom!: string;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) endedAt!: string | null;
+  @ApiProperty({ type: String, nullable: true }) endReason!: string | null;
+}
+export class ContractPageDto {
+  @ApiProperty({ type: [ContractDto] }) items!: ContractDto[];
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) next!: string | null;
+}

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma, SaleCondition } from '@online-school/db';
-import { ok } from '@online-school/shared';
+import { LESSON_MINUTES, MIN_PACKAGE_LESSONS, ok } from '@online-school/shared';
 import { domainError, fail, unwrap } from '../../core/errors/domain-error.js';
 import type { AccountContext, CriticalContext } from '../../core/http.js';
 import { TransactionService } from '../../core/transaction/transaction.service.js';
@@ -20,6 +20,8 @@ function view(row: SaleCondition, now: Date) {
     id: row.id,
     code: row.code,
     version: row.version,
+    category: row.category,
+    lessonMinutes: row.lesson_duration_min,
     lessonCount: row.lesson_count,
     durationDays: row.duration_days,
     priceBeforeDiscount: row.list_price.toFixed(4),
@@ -94,6 +96,8 @@ export class DirectorSaleConditionsService {
   async publish(ctx: CriticalContext, dto: PublishSaleConditionDto) {
     const staff = await this.director(ctx);
     const basis = string(dto.basis, 5, 500);
+    if (dto.lessonCount < MIN_PACKAGE_LESSONS)
+      return fail(domainError('SALE_LESSON_COUNT_TOO_LOW', 422));
     const listPrice = money(dto.priceBeforeDiscount);
     const discount = new Decimal(dto.discount);
     const price = listPrice.sub(discount);
@@ -110,6 +114,8 @@ export class DirectorSaleConditionsService {
     });
     const latest = history[0]?.version ?? 0;
     if (dto.expectedVersion !== latest) return fail(domainError('SALE_VERSION_CHANGED', 409));
+    if (history.some((row) => row.category && row.category !== dto.category))
+      return fail(domainError('SALE_CATEGORY_IS_FINAL', 409));
     const current = history.filter((row) => active(row, now));
     if (current.length > 1 || history.some((row) => row.valid_from > now))
       return fail(domainError('SALE_HISTORY_REQUIRES_REVIEW', 409));
@@ -118,6 +124,8 @@ export class DirectorSaleConditionsService {
       data: {
         code: dto.code,
         version: latest + 1,
+        category: dto.category,
+        lesson_duration_min: LESSON_MINUTES[dto.category],
         lesson_count: dto.lessonCount,
         duration_days: dto.durationDays,
         list_price: listPrice,
