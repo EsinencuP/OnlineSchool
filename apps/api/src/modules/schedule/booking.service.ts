@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { Prisma, RecurringSlot } from '@online-school/db';
+import { LESSON_MINUTES } from '@online-school/shared';
 import type { CriticalContext } from '../../core/http.js';
 import { domainError, fail } from '../../core/errors/domain-error.js';
 import { object, string, uuid } from '../identity/input.js';
@@ -96,6 +97,18 @@ export class BookingService {
       return fail(domainError('ASSIGNMENT_INACTIVE', 422));
     return a;
   }
+  /** Subjects created before the categories keep the length they were booked with. */
+  private async lessonLength(ctx: CriticalContext, enrollmentId: string, minutes: number) {
+    const { subject_ref: subject } = await ctx.tx.studentSubjectEnrollment.findUniqueOrThrow({
+      where: { id: enrollmentId },
+      select: { subject_ref: { select: { category: true } } },
+    });
+    if (subject.category && LESSON_MINUTES[subject.category] !== minutes)
+      return fail({
+        ...domainError('LESSON_LENGTH_MISMATCH', 422),
+        details: { expectedMinutes: LESSON_MINUTES[subject.category] },
+      });
+  }
   async one(ctx: CriticalContext, body: unknown) {
     const input = object(body, [
       'teachingAssignmentId',
@@ -119,6 +132,7 @@ export class BookingService {
     )
       return fail(domainError('INVALID_LESSON_STATUS', 422));
     const trial = input.kind === 'TRIAL';
+    if (!trial) await this.lessonLength(ctx, a.enrollment_id, (+end - +start) / 60000);
     const allowed = trial
       ? { paid: true, permissionId: null }
       : await admission(ctx.tx, a.enrollment_id, start);
@@ -157,6 +171,7 @@ export class BookingService {
       until = date(input.activeUntil),
       duration = count(input.durationMin, 1, 480);
     const a = await this.assignment(ctx, uuid(input.teachingAssignmentId), start, until);
+    await this.lessonLength(ctx, a.enrollment_id, duration);
     const rule = string(input.rule, 10, 100),
       zone = timezone(input.timezone);
     occurrences(rule, zone, start, until, duration);
@@ -273,6 +288,8 @@ export class BookingService {
       )
         return fail(domainError('SLOT_HAS_INDIVIDUAL_EXCEPTIONS', 409));
     }
+    if (input.durationMin !== undefined)
+      await this.lessonLength(ctx, old.enrollment_id, count(input.durationMin, 1, 480));
     const updated = await ctx.tx.recurringSlot.update({
       where: { id },
       data: {

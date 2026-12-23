@@ -1,7 +1,5 @@
--- Draft. Categories, courses, groups. A group session owns the time; every child keeps an ordinary lesson.
-CREATE TYPE subject_category AS ENUM ('SCHOOL_EDUCATION', 'FUTURE_SKILLS');
-ALTER TABLE subjects ADD COLUMN category subject_category;
-ALTER TABLE sale_conditions ADD COLUMN category subject_category, ADD COLUMN lesson_duration_min integer CHECK (lesson_duration_min > 0);
+-- Draft. Courses and groups. A group session owns the time; every child keeps an ordinary lesson.
+-- Categories already live in the real migration 20261223200000_subject_categories.
 
 CREATE TABLE courses (
   id uuid PRIMARY KEY, subject_id uuid NOT NULL REFERENCES subjects(id), lesson_count integer NOT NULL DEFAULT 24 CHECK (lesson_count > 0),

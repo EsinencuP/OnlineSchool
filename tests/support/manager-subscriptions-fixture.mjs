@@ -170,9 +170,14 @@ export async function managerSubscriptionsFixture(extension = {}) {
           ? { id: randomUUID() }
           : null,
       );
+      // Synthetic subjects and plans here predate the tariff categories.
+      const enrollmentRow = async ({ where }) => {
+        const row = state().enrollments.get(where.id);
+        return row ? { ...row, subject_ref: { category: null } } : null;
+      };
       db.studentSubjectEnrollment = {
-        findUnique: jest.fn(async ({ where }) => state().enrollments.get(where.id) ?? null),
-        findUniqueOrThrow: jest.fn(async ({ where }) => state().enrollments.get(where.id)),
+        findUnique: jest.fn(enrollmentRow),
+        findUniqueOrThrow: jest.fn(enrollmentRow),
       };
       db.saleCondition = {
         findUnique: jest.fn(async ({ where }) => decimalPlan(state().plans.get(where.id))),
@@ -363,6 +368,7 @@ export async function managerSubscriptionsFixture(extension = {}) {
       s.plans.set(planId, {
         id: planId,
         code: 'PLAN',
+        category: null,
         duration_days: 30,
         price: '1000.0000',
         lesson_unit_price: '125.0000',

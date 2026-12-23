@@ -1148,6 +1148,8 @@ erDiagram
   }
   auth_accounts ||--o{ s3_objects : "fk_t04_s3_object_uploaded_by"
   sale_conditions {
+    SubjectCategory category
+    Int lesson_duration_min
     String published_by_id
     String publication_basis
     String retired_by_id
@@ -1431,6 +1433,7 @@ erDiagram
   }
   s3_objects o|--o{ students : "avatar_ref"
   subjects {
+    SubjectCategory category
     String id PK
     String code
     String name

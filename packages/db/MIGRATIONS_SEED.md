@@ -36,7 +36,7 @@
 | `pnpm db:migrate:up`                                | `STAGING_DATABASE_URL`        | Проверяет историю/checksums, прежние пересечения календаря и дубли распределений; выбирает current/legacy chain, deploy, status, diff.                     |
 | `pnpm db:seed`                                      | `QA_DATABASE_URL`             | Синтетический QA-набор, без удаления и сброса.                                                                                                             |
 | `pnpm db:reset-qa`                                  | `QA_DATABASE_URL`             | Отдельный `prisma migrate reset --force`; удаляет данные только в явно названной локальной QA-БД, затем применяет миграции; seed нужно запускать отдельно. |
-| `pnpm --filter @online-school/db db:seed:reference` | `DIRECT_URL`                  | Только пять ролей, без аккаунтов и финансовых fixtures; также вызывается через `prisma db seed`.                                                           |
+| `pnpm --filter @online-school/db db:seed:reference` | `DIRECT_URL`                  | Пять ролей и 16 предметов каталога, без цен, аккаунтов и финансовых fixtures; также вызывается через `prisma db seed`.                                     |
 
 Staging не подставляется из runtime/DIRECT_URL. Перед deploy нет автоматического
 удаления конфликтующих записей. При `APP_ENV=production` QA/staging инструменты
