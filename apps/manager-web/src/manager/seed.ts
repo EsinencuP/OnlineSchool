@@ -49,18 +49,162 @@ interface StudentSeed {
 }
 
 const STUDENTS: StudentSeed[] = [
-  { name: 'Даниэла Ботнару', status: 'ACTIVE', subject: 'Математика', teacher: 0, phone: '+373 69 123 456', guardian: 'Ирина Ботнару', remaining: 6, total: 8, endsInDays: 19, balance: '1200.00', hasAccount: true },
-  { name: 'Максим Чебан', status: 'ACTIVE', subject: 'Английский язык', teacher: 2, phone: '+373 78 220 114', guardian: 'Сергей Чебан', remaining: 1, total: 8, endsInDays: 3, balance: '0.00', hasAccount: true },
-  { name: 'Александра Ротару', status: 'ACTIVE', subject: 'Физика', teacher: 1, phone: '+373 60 845 301', guardian: 'Татьяна Ротару', remaining: 11, total: 12, endsInDays: 40, balance: '2400.00', hasAccount: true },
-  { name: 'Тимур Казаку', status: 'FROZEN', subject: 'Математика', teacher: 5, phone: '+373 69 554 210', guardian: 'Виктор Казаку', remaining: 4, total: 8, endsInDays: 31, balance: '600.00', hasAccount: true },
-  { name: 'Вероника Гуцан', status: 'ACTIVE', subject: 'Информатика', teacher: 3, phone: '+373 79 003 552', guardian: null, remaining: 2, total: 8, endsInDays: 5, balance: '-450.00', hasAccount: true },
-  { name: 'Никита Урсу', status: 'ACTIVE', subject: 'История', teacher: 4, phone: '+373 68 771 908', guardian: 'Людмила Урсу', remaining: 7, total: 8, endsInDays: 26, balance: '900.00', hasAccount: false },
-  { name: 'Анастасия Мунтян', status: 'ACTIVE', subject: 'Английский язык', teacher: 2, phone: '+373 60 118 447', guardian: 'Олег Мунтян', remaining: 9, total: 12, endsInDays: 33, balance: '1800.00', hasAccount: true },
-  { name: 'Артём Сырбу', status: 'EXPIRED', subject: 'Химия', teacher: 1, phone: '+373 69 909 016', guardian: 'Елена Сырбу', remaining: 0, total: 8, endsInDays: -4, balance: '0.00', hasAccount: true },
-  { name: 'София Бужор', status: 'ACTIVE', subject: 'Математика', teacher: 0, phone: '+373 78 456 712', guardian: 'Анна Бужор', remaining: 5, total: 8, endsInDays: 14, balance: '750.00', hasAccount: true },
-  { name: 'Илья Константинов', status: 'ACTIVE', subject: 'Физика', teacher: 5, phone: '+373 79 340 285', guardian: null, remaining: 3, total: 8, endsInDays: 6, balance: '300.00', hasAccount: true },
-  { name: 'Полина Ника', status: 'FROZEN', subject: 'Английский язык', teacher: 2, phone: '+373 68 202 919', guardian: 'Дмитрий Ника', remaining: 6, total: 8, endsInDays: 45, balance: '1050.00', hasAccount: true },
-  { name: 'Кирилл Балан', status: 'ACTIVE', subject: 'Информатика', teacher: 3, phone: '+373 60 667 031', guardian: 'Марина Балан', remaining: 10, total: 12, endsInDays: 38, balance: '2100.00', hasAccount: false },
+  {
+    name: 'Даниэла Ботнару',
+    status: 'ACTIVE',
+    subject: 'Математика',
+    teacher: 0,
+    phone: '+373 69 123 456',
+    guardian: 'Ирина Ботнару',
+    remaining: 6,
+    total: 8,
+    endsInDays: 19,
+    balance: '1200.00',
+    hasAccount: true,
+  },
+  {
+    name: 'Максим Чебан',
+    status: 'ACTIVE',
+    subject: 'Английский язык',
+    teacher: 2,
+    phone: '+373 78 220 114',
+    guardian: 'Сергей Чебан',
+    remaining: 1,
+    total: 8,
+    endsInDays: 3,
+    balance: '0.00',
+    hasAccount: true,
+  },
+  {
+    name: 'Александра Ротару',
+    status: 'ACTIVE',
+    subject: 'Физика',
+    teacher: 1,
+    phone: '+373 60 845 301',
+    guardian: 'Татьяна Ротару',
+    remaining: 11,
+    total: 12,
+    endsInDays: 40,
+    balance: '2400.00',
+    hasAccount: true,
+  },
+  {
+    name: 'Тимур Казаку',
+    status: 'FROZEN',
+    subject: 'Математика',
+    teacher: 5,
+    phone: '+373 69 554 210',
+    guardian: 'Виктор Казаку',
+    remaining: 4,
+    total: 8,
+    endsInDays: 31,
+    balance: '600.00',
+    hasAccount: true,
+  },
+  {
+    name: 'Вероника Гуцан',
+    status: 'ACTIVE',
+    subject: 'Информатика',
+    teacher: 3,
+    phone: '+373 79 003 552',
+    guardian: null,
+    remaining: 2,
+    total: 8,
+    endsInDays: 5,
+    balance: '-450.00',
+    hasAccount: true,
+  },
+  {
+    name: 'Никита Урсу',
+    status: 'ACTIVE',
+    subject: 'История',
+    teacher: 4,
+    phone: '+373 68 771 908',
+    guardian: 'Людмила Урсу',
+    remaining: 7,
+    total: 8,
+    endsInDays: 26,
+    balance: '900.00',
+    hasAccount: false,
+  },
+  {
+    name: 'Анастасия Мунтян',
+    status: 'ACTIVE',
+    subject: 'Английский язык',
+    teacher: 2,
+    phone: '+373 60 118 447',
+    guardian: 'Олег Мунтян',
+    remaining: 9,
+    total: 12,
+    endsInDays: 33,
+    balance: '1800.00',
+    hasAccount: true,
+  },
+  {
+    name: 'Артём Сырбу',
+    status: 'EXPIRED',
+    subject: 'Химия',
+    teacher: 1,
+    phone: '+373 69 909 016',
+    guardian: 'Елена Сырбу',
+    remaining: 0,
+    total: 8,
+    endsInDays: -4,
+    balance: '0.00',
+    hasAccount: true,
+  },
+  {
+    name: 'София Бужор',
+    status: 'ACTIVE',
+    subject: 'Математика',
+    teacher: 0,
+    phone: '+373 78 456 712',
+    guardian: 'Анна Бужор',
+    remaining: 5,
+    total: 8,
+    endsInDays: 14,
+    balance: '750.00',
+    hasAccount: true,
+  },
+  {
+    name: 'Илья Константинов',
+    status: 'ACTIVE',
+    subject: 'Физика',
+    teacher: 5,
+    phone: '+373 79 340 285',
+    guardian: null,
+    remaining: 3,
+    total: 8,
+    endsInDays: 6,
+    balance: '300.00',
+    hasAccount: true,
+  },
+  {
+    name: 'Полина Ника',
+    status: 'FROZEN',
+    subject: 'Английский язык',
+    teacher: 2,
+    phone: '+373 68 202 919',
+    guardian: 'Дмитрий Ника',
+    remaining: 6,
+    total: 8,
+    endsInDays: 45,
+    balance: '1050.00',
+    hasAccount: true,
+  },
+  {
+    name: 'Кирилл Балан',
+    status: 'ACTIVE',
+    subject: 'Информатика',
+    teacher: 3,
+    phone: '+373 60 667 031',
+    guardian: 'Марина Балан',
+    remaining: 10,
+    total: 12,
+    endsInDays: 38,
+    balance: '2100.00',
+    hasAccount: false,
+  },
 ];
 
 interface LeadSeed {
@@ -80,19 +224,145 @@ interface LeadSeed {
 }
 
 const LEADS: LeadSeed[] = [
-  { name: 'Ева Лунгу', guardian: 'Кристина Лунгу', subject: 'Математика', stage: 'NEW', source: 'SITE', grade: 7, createdHoursAgo: 1, nextActionInHours: 1, comment: 'Подготовка к контрольной, удобно после 16:00' },
-  { name: 'Марк Олару', guardian: 'Денис Олару', subject: 'Английский язык', stage: 'NEW', source: 'MESSENGER', grade: 5, createdHoursAgo: 3, nextActionInHours: -1 },
-  { name: 'Виктория Пыслару', guardian: null, subject: 'Английский язык', stage: 'NEW', source: 'PHONE', grade: null, createdHoursAgo: 6, nextActionInHours: 2, audience: 'ADULT', comment: 'Разговорный английский для работы' },
-  { name: 'Давид Гылкэ', guardian: 'Светлана Гылкэ', subject: 'Физика', stage: 'IN_PROGRESS', source: 'REFERRAL', grade: 9, createdHoursAgo: 28, nextActionInHours: 4 },
-  { name: 'Арина Стратан', guardian: 'Павел Стратан', subject: 'Информатика', stage: 'IN_PROGRESS', source: 'SITE', grade: 8, createdHoursAgo: 50, nextActionInHours: -5 },
-  { name: 'Лев Ткачук', guardian: 'Ольга Ткачук', subject: 'Математика', stage: 'IN_PROGRESS', source: 'SITE', grade: 6, createdHoursAgo: 70, nextActionInHours: 20 },
-  { name: 'Алиса Морарь', guardian: 'Юлия Морарь', subject: 'История', stage: 'TRIAL', source: 'PHONE', grade: 10, createdHoursAgo: 96, nextActionInHours: 5, trialSlot: [1, 16], trialOutcome: 'PENDING' },
-  { name: 'Егор Цуркан', guardian: 'Андрей Цуркан', subject: 'Математика', stage: 'TRIAL', source: 'REFERRAL', grade: 4, createdHoursAgo: 120, nextActionInHours: 2, trialSlot: [-1, 15], trialOutcome: 'ATTENDED' },
-  { name: 'Ульяна Кожокару', guardian: 'Наталья Кожокару', subject: 'Химия', stage: 'TRIAL', source: 'MESSENGER', grade: 11, createdHoursAgo: 80, nextActionInHours: 26, trialSlot: [2, 17], trialOutcome: 'PENDING' },
-  { name: 'Роман Попеску', guardian: 'Инна Попеску', subject: 'Английский язык', stage: 'AWAITING_PAYMENT', source: 'SITE', grade: 3, createdHoursAgo: 150, nextActionInHours: 8 },
-  { name: 'Мирон Дабижа', guardian: 'Василий Дабижа', subject: 'Физика', stage: 'AWAITING_PAYMENT', source: 'REFERRAL', grade: 8, createdHoursAgo: 200, nextActionInHours: -26 },
-  { name: 'Злата Чорба', guardian: 'Оксана Чорба', subject: 'Математика', stage: 'CONVERTED', source: 'SITE', grade: 5, createdHoursAgo: 260, nextActionInHours: null },
-  { name: 'Глеб Рошка', guardian: 'Ирина Рошка', subject: 'Информатика', stage: 'LOST', source: 'PHONE', grade: 7, createdHoursAgo: 300, nextActionInHours: null },
+  {
+    name: 'Ева Лунгу',
+    guardian: 'Кристина Лунгу',
+    subject: 'Математика',
+    stage: 'NEW',
+    source: 'SITE',
+    grade: 7,
+    createdHoursAgo: 1,
+    nextActionInHours: 1,
+    comment: 'Подготовка к контрольной, удобно после 16:00',
+  },
+  {
+    name: 'Марк Олару',
+    guardian: 'Денис Олару',
+    subject: 'Английский язык',
+    stage: 'NEW',
+    source: 'MESSENGER',
+    grade: 5,
+    createdHoursAgo: 3,
+    nextActionInHours: -1,
+  },
+  {
+    name: 'Виктория Пыслару',
+    guardian: null,
+    subject: 'Английский язык',
+    stage: 'NEW',
+    source: 'PHONE',
+    grade: null,
+    createdHoursAgo: 6,
+    nextActionInHours: 2,
+    audience: 'ADULT',
+    comment: 'Разговорный английский для работы',
+  },
+  {
+    name: 'Давид Гылкэ',
+    guardian: 'Светлана Гылкэ',
+    subject: 'Физика',
+    stage: 'IN_PROGRESS',
+    source: 'REFERRAL',
+    grade: 9,
+    createdHoursAgo: 28,
+    nextActionInHours: 4,
+  },
+  {
+    name: 'Арина Стратан',
+    guardian: 'Павел Стратан',
+    subject: 'Информатика',
+    stage: 'IN_PROGRESS',
+    source: 'SITE',
+    grade: 8,
+    createdHoursAgo: 50,
+    nextActionInHours: -5,
+  },
+  {
+    name: 'Лев Ткачук',
+    guardian: 'Ольга Ткачук',
+    subject: 'Математика',
+    stage: 'IN_PROGRESS',
+    source: 'SITE',
+    grade: 6,
+    createdHoursAgo: 70,
+    nextActionInHours: 20,
+  },
+  {
+    name: 'Алиса Морарь',
+    guardian: 'Юлия Морарь',
+    subject: 'История',
+    stage: 'TRIAL',
+    source: 'PHONE',
+    grade: 10,
+    createdHoursAgo: 96,
+    nextActionInHours: 5,
+    trialSlot: [1, 16],
+    trialOutcome: 'PENDING',
+  },
+  {
+    name: 'Егор Цуркан',
+    guardian: 'Андрей Цуркан',
+    subject: 'Математика',
+    stage: 'TRIAL',
+    source: 'REFERRAL',
+    grade: 4,
+    createdHoursAgo: 120,
+    nextActionInHours: 2,
+    trialSlot: [-1, 15],
+    trialOutcome: 'ATTENDED',
+  },
+  {
+    name: 'Ульяна Кожокару',
+    guardian: 'Наталья Кожокару',
+    subject: 'Химия',
+    stage: 'TRIAL',
+    source: 'MESSENGER',
+    grade: 11,
+    createdHoursAgo: 80,
+    nextActionInHours: 26,
+    trialSlot: [2, 17],
+    trialOutcome: 'PENDING',
+  },
+  {
+    name: 'Роман Попеску',
+    guardian: 'Инна Попеску',
+    subject: 'Английский язык',
+    stage: 'AWAITING_PAYMENT',
+    source: 'SITE',
+    grade: 3,
+    createdHoursAgo: 150,
+    nextActionInHours: 8,
+  },
+  {
+    name: 'Мирон Дабижа',
+    guardian: 'Василий Дабижа',
+    subject: 'Физика',
+    stage: 'AWAITING_PAYMENT',
+    source: 'REFERRAL',
+    grade: 8,
+    createdHoursAgo: 200,
+    nextActionInHours: -26,
+  },
+  {
+    name: 'Злата Чорба',
+    guardian: 'Оксана Чорба',
+    subject: 'Математика',
+    stage: 'CONVERTED',
+    source: 'SITE',
+    grade: 5,
+    createdHoursAgo: 260,
+    nextActionInHours: null,
+  },
+  {
+    name: 'Глеб Рошка',
+    guardian: 'Ирина Рошка',
+    subject: 'Информатика',
+    stage: 'LOST',
+    source: 'PHONE',
+    grade: 7,
+    createdHoursAgo: 300,
+    nextActionInHours: null,
+  },
 ];
 
 /**
@@ -100,15 +370,33 @@ const LEADS: LeadSeed[] = [
  * Deterministic: [name, subject, hours ago, converted?].
  */
 const CLOSED_HISTORY: [string, string, number, boolean][] = [
-  ['Ника Бурлаку', 'Математика', 30, true], ['Тимофей Ганя', 'Физика', 52, false], ['Мария Кироган', 'Английский язык', 75, true],
-  ['Артур Лупашку', 'Информатика', 98, false], ['Дарина Мунтяну', 'Математика', 121, true], ['Платон Рябой', 'История', 146, false],
-  ['Василиса Гуцу', 'Английский язык', 170, true], ['Матвей Чобану', 'Химия', 196, false], ['Ксения Попа', 'Математика', 219, false],
-  ['Фёдор Дабижа', 'Физика', 243, true], ['Агата Стратан', 'Английский язык', 268, true], ['Илья Морарь', 'Информатика', 290, false],
-  ['Алина Цуркан', 'Математика', 318, true], ['Степан Олару', 'История', 343, false], ['Вера Лунгу', 'Английский язык', 365, true],
-  ['Савва Пыслару', 'Физика', 392, false], ['Милана Рошка', 'Математика', 414, true], ['Ян Кожокару', 'Химия', 440, false],
-  ['Таисия Гылкэ', 'Английский язык', 463, false], ['Богдан Попеску', 'Информатика', 487, true], ['Ева Ткачук', 'Математика', 512, false],
-  ['Лука Чорба', 'Физика', 536, true], ['Аня Бужор', 'Английский язык', 560, true], ['Дамир Урсу', 'История', 585, false],
-  ['Соня Балан', 'Математика', 608, true], ['Кирилл Ника', 'Английский язык', 633, false], ['Елизавета Сырбу', 'Физика', 657, true],
+  ['Ника Бурлаку', 'Математика', 30, true],
+  ['Тимофей Ганя', 'Физика', 52, false],
+  ['Мария Кироган', 'Английский язык', 75, true],
+  ['Артур Лупашку', 'Информатика', 98, false],
+  ['Дарина Мунтяну', 'Математика', 121, true],
+  ['Платон Рябой', 'История', 146, false],
+  ['Василиса Гуцу', 'Английский язык', 170, true],
+  ['Матвей Чобану', 'Химия', 196, false],
+  ['Ксения Попа', 'Математика', 219, false],
+  ['Фёдор Дабижа', 'Физика', 243, true],
+  ['Агата Стратан', 'Английский язык', 268, true],
+  ['Илья Морарь', 'Информатика', 290, false],
+  ['Алина Цуркан', 'Математика', 318, true],
+  ['Степан Олару', 'История', 343, false],
+  ['Вера Лунгу', 'Английский язык', 365, true],
+  ['Савва Пыслару', 'Физика', 392, false],
+  ['Милана Рошка', 'Математика', 414, true],
+  ['Ян Кожокару', 'Химия', 440, false],
+  ['Таисия Гылкэ', 'Английский язык', 463, false],
+  ['Богдан Попеску', 'Информатика', 487, true],
+  ['Ева Ткачук', 'Математика', 512, false],
+  ['Лука Чорба', 'Физика', 536, true],
+  ['Аня Бужор', 'Английский язык', 560, true],
+  ['Дамир Урсу', 'История', 585, false],
+  ['Соня Балан', 'Математика', 608, true],
+  ['Кирилл Ника', 'Английский язык', 633, false],
+  ['Елизавета Сырбу', 'Физика', 657, true],
   ['Марк Казаку', 'Информатика', 682, false],
 ];
 const SOURCES: LeadSource[] = ['SITE', 'PHONE', 'REFERRAL', 'MESSENGER'];
@@ -165,7 +453,12 @@ export function createSeed(nowDate = new Date()): ManagerState {
       maskedPhone: maskPhone(s.phone),
       activeSubscription:
         sub.status === 'ACTIVE' || sub.status === 'FROZEN'
-          ? { id: sub.id, endsAt: sub.endsAt, remainingLessons: sub.remainingLessons, currency: 'MDL' }
+          ? {
+              id: sub.id,
+              endsAt: sub.endsAt,
+              remainingLessons: sub.remainingLessons,
+              currency: 'MDL',
+            }
           : null,
       balance: s.balance,
       balanceCurrency: 'MDL',
@@ -185,7 +478,7 @@ export function createSeed(nowDate = new Date()): ManagerState {
   let lessonN = 0;
   STUDENTS.forEach((s, i) => {
     if (s.status !== 'ACTIVE' && s.status !== 'FROZEN') return;
-    const days = [i % 5, (i + 2) % 5 + (i % 2 ? 0 : 2)];
+    const days = [i % 5, ((i + 2) % 5) + (i % 2 ? 0 : 2)];
     days.forEach((day, k) => {
       const hour = SLOT_HOURS[(i + k * 3) % SLOT_HOURS.length] ?? 16;
       const startsAt = monday + day * D + hour * H;
@@ -221,7 +514,16 @@ export function createSeed(nowDate = new Date()): ManagerState {
   // Today's guaranteed upcoming lessons so the dashboard is never empty.
   // Today's and tomorrow's lessons at fixed daytime hours so the dashboard
   // always has a realistic day, whatever time the demo is opened.
-  ([[0, 10], [0, 13], [0, 17], [0, 19], [1, 11], [1, 16]] as const).forEach(([dayOffset, hour], k) => {
+  (
+    [
+      [0, 10],
+      [0, 13],
+      [0, 17],
+      [0, 19],
+      [1, 11],
+      [1, 16],
+    ] as const
+  ).forEach(([dayOffset, hour], k) => {
     const s = STUDENTS[[0, 6, 8, 2, 9, 11][k]!]!;
     const startMs = startOfToday.getTime() + dayOffset * D + hour * H;
     const idx = STUDENTS.indexOf(s);
@@ -251,12 +553,21 @@ export function createSeed(nowDate = new Date()): ManagerState {
     const leadId = uid(7, i + 1);
     const created = slot - l.createdHoursAgo * H;
     const teacher = TEACHERS[i % TEACHERS.length]!;
-    const trialStart = l.trialSlot ? startOfToday.getTime() + l.trialSlot[0] * D + l.trialSlot[1] * H : null;
-    const history: Lead['history'] = [{ from: null, to: 'NEW', at: iso(created, 0), byManager: false }];
+    const trialStart = l.trialSlot
+      ? startOfToday.getTime() + l.trialSlot[0] * D + l.trialSlot[1] * H
+      : null;
+    const history: Lead['history'] = [
+      { from: null, to: 'NEW', at: iso(created, 0), byManager: false },
+    ];
     const order: LeadStage[] = ['NEW', 'IN_PROGRESS', 'TRIAL', 'AWAITING_PAYMENT', 'CONVERTED'];
     const reach = l.stage === 'LOST' ? 1 : order.indexOf(l.stage);
     for (let k = 1; k <= reach; k++)
-      history.push({ from: order[k - 1]!, to: order[k]!, at: iso(created, k * 6 * H), byManager: true });
+      history.push({
+        from: order[k - 1]!,
+        to: order[k]!,
+        at: iso(created, k * 6 * H),
+        byManager: true,
+      });
     if (l.stage === 'LOST')
       history.push({ from: 'IN_PROGRESS', to: 'LOST', at: iso(created, 30 * H), byManager: true });
 
@@ -363,37 +674,121 @@ export function createSeed(nowDate = new Date()): ManagerState {
   });
   const dispLesson = lessons.find((l) => l.status === 'DISPUTED');
   const tasks: ManagerTask[] = [
-    task(1, 'LEAD_FOLLOWUP', 'Марк Олару', -1, { kind: 'TaskLeadPayloadDto', leadId: uid(7, 2) }, { leadId: uid(7, 2) }),
-    task(2, 'LEAD_FOLLOWUP', 'Арина Стратан', -5, { kind: 'TaskLeadPayloadDto', leadId: uid(7, 5) }, { leadId: uid(7, 5), status: 'IN_PROGRESS' }),
-    task(3, 'ASSIGN_TEACHER', 'Егор Цуркан', 2, { kind: 'TaskLeadPayloadDto', leadId: uid(7, 8) }, { leadId: uid(7, 8) }),
-    task(4, 'RESCHEDULE_REQUEST', 'Анастасия Мунтян', 5, {
-      kind: 'TaskReschedulePayloadDto',
-      lessonId: lessons.find((l) => l.studentId === uid(2, 7))?.lessonId ?? uid(6, 1),
-      currentStartsAt: at(2, 17),
-      studentComment: 'В четверг соревнования, можно перенести на пятницу вечером?',
-      preferredWindows: [{ from: at(3, 17), to: at(3, 20) }],
-      preferredDate: null,
-    }, { studentId: uid(2, 7) }),
-    task(5, 'CHARGE_DISPUTE', 'Вероника Гуцан', -26, {
-      kind: 'TaskDisputePayloadDto',
-      lessonId: dispLesson?.lessonId ?? uid(6, 2),
-      ledgerRef: 'LDG-2026-11-0418',
-      chargedLessons: 1,
-      chargedAmount: '300.00',
-      currency: 'MDL',
-      studentComment: 'Преподаватель подключился через 25 минут, урок фактически не состоялся.',
-    }, { studentId: uid(2, 5), status: 'IN_PROGRESS', escalatedAt: iso(slot, -3 * H), approvalStatus: 'AWAITING_DIRECTOR' }),
-    task(6, 'SUBSCRIPTION_EXPIRING', 'Максим Чебан', 20, { kind: 'TaskExpiringPayloadDto', subscriptionId: uid(3, 2), endsAt: at(3, 20) }, { studentId: uid(2, 2) }),
-    task(7, 'SUBSCRIPTION_EXPIRING', 'Вероника Гуцан', 44, { kind: 'TaskExpiringPayloadDto', subscriptionId: uid(3, 5), endsAt: at(5, 20) }, { studentId: uid(2, 5) }),
-    task(8, 'GENERAL', 'Никита Урсу', 26, { kind: 'TaskGeneralPayloadDto', text: 'Выдать доступ в личный кабинет и отправить инструкцию родителю.' }, { studentId: uid(2, 6) }),
-    task(9, 'GENERAL', 'Мирон Дабижа', -26, { kind: 'TaskGeneralPayloadDto', text: 'Напомнить о счёте за первый абонемент, уточнить удобный способ оплаты.' }, { leadId: uid(7, 11) }),
-    task(10, 'LEAD_FOLLOWUP', 'Глеб Рошка', -200, { kind: 'TaskLeadPayloadDto', leadId: uid(7, 13) }, { leadId: uid(7, 13), status: 'RESOLVED', isOverdue: false }),
+    task(
+      1,
+      'LEAD_FOLLOWUP',
+      'Марк Олару',
+      -1,
+      { kind: 'TaskLeadPayloadDto', leadId: uid(7, 2) },
+      { leadId: uid(7, 2) },
+    ),
+    task(
+      2,
+      'LEAD_FOLLOWUP',
+      'Арина Стратан',
+      -5,
+      { kind: 'TaskLeadPayloadDto', leadId: uid(7, 5) },
+      { leadId: uid(7, 5), status: 'IN_PROGRESS' },
+    ),
+    task(
+      3,
+      'ASSIGN_TEACHER',
+      'Егор Цуркан',
+      2,
+      { kind: 'TaskLeadPayloadDto', leadId: uid(7, 8) },
+      { leadId: uid(7, 8) },
+    ),
+    task(
+      4,
+      'RESCHEDULE_REQUEST',
+      'Анастасия Мунтян',
+      5,
+      {
+        kind: 'TaskReschedulePayloadDto',
+        lessonId: lessons.find((l) => l.studentId === uid(2, 7))?.lessonId ?? uid(6, 1),
+        currentStartsAt: at(2, 17),
+        studentComment: 'В четверг соревнования, можно перенести на пятницу вечером?',
+        preferredWindows: [{ from: at(3, 17), to: at(3, 20) }],
+        preferredDate: null,
+      },
+      { studentId: uid(2, 7) },
+    ),
+    task(
+      5,
+      'CHARGE_DISPUTE',
+      'Вероника Гуцан',
+      -26,
+      {
+        kind: 'TaskDisputePayloadDto',
+        lessonId: dispLesson?.lessonId ?? uid(6, 2),
+        ledgerRef: 'LDG-2026-11-0418',
+        chargedLessons: 1,
+        chargedAmount: '300.00',
+        currency: 'MDL',
+        studentComment: 'Преподаватель подключился через 25 минут, урок фактически не состоялся.',
+      },
+      {
+        studentId: uid(2, 5),
+        status: 'IN_PROGRESS',
+        escalatedAt: iso(slot, -3 * H),
+        approvalStatus: 'AWAITING_DIRECTOR',
+      },
+    ),
+    task(
+      6,
+      'SUBSCRIPTION_EXPIRING',
+      'Максим Чебан',
+      20,
+      { kind: 'TaskExpiringPayloadDto', subscriptionId: uid(3, 2), endsAt: at(3, 20) },
+      { studentId: uid(2, 2) },
+    ),
+    task(
+      7,
+      'SUBSCRIPTION_EXPIRING',
+      'Вероника Гуцан',
+      44,
+      { kind: 'TaskExpiringPayloadDto', subscriptionId: uid(3, 5), endsAt: at(5, 20) },
+      { studentId: uid(2, 5) },
+    ),
+    task(
+      8,
+      'GENERAL',
+      'Никита Урсу',
+      26,
+      {
+        kind: 'TaskGeneralPayloadDto',
+        text: 'Выдать доступ в личный кабинет и отправить инструкцию родителю.',
+      },
+      { studentId: uid(2, 6) },
+    ),
+    task(
+      9,
+      'GENERAL',
+      'Мирон Дабижа',
+      -26,
+      {
+        kind: 'TaskGeneralPayloadDto',
+        text: 'Напомнить о счёте за первый абонемент, уточнить удобный способ оплаты.',
+      },
+      { leadId: uid(7, 11) },
+    ),
+    task(
+      10,
+      'LEAD_FOLLOWUP',
+      'Глеб Рошка',
+      -200,
+      { kind: 'TaskLeadPayloadDto', leadId: uid(7, 13) },
+      { leadId: uid(7, 13), status: 'RESOLVED', isOverdue: false },
+    ),
   ];
   for (const lead of leads)
     lead.openTasks = tasks
-      .filter((t) => t.leadId === lead.leadId && (t.status === 'OPEN' || t.status === 'IN_PROGRESS'))
-      .filter((t): t is ManagerTask & { type: 'LEAD_FOLLOWUP' | 'ASSIGN_TEACHER' } =>
-        t.type === 'LEAD_FOLLOWUP' || t.type === 'ASSIGN_TEACHER',
+      .filter(
+        (t) => t.leadId === lead.leadId && (t.status === 'OPEN' || t.status === 'IN_PROGRESS'),
+      )
+      .filter(
+        (t): t is ManagerTask & { type: 'LEAD_FOLLOWUP' | 'ASSIGN_TEACHER' } =>
+          t.type === 'LEAD_FOLLOWUP' || t.type === 'ASSIGN_TEACHER',
       )
       .map((t) => ({ taskId: t.taskId, type: t.type, dueAt: t.dueAt }));
 
@@ -437,7 +832,9 @@ export function createSeed(nowDate = new Date()): ManagerState {
   students.forEach((st, i) => {
     const seed = STUDENTS[i]!;
     const own = lessons
-      .filter((l) => l.studentId === st.studentId && l.status === 'SCHEDULED' && l.startsAt > iso(now, 0))
+      .filter(
+        (l) => l.studentId === st.studentId && l.status === 'SCHEDULED' && l.startsAt > iso(now, 0),
+      )
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
     st.nextLessonAt = own[0]?.startsAt ?? null;
     const openT = tasks.filter(

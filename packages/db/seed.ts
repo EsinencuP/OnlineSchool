@@ -36,6 +36,12 @@ export const QA = {
 
 const date = (value: string): Date => new Date(value);
 const effective = date('2026-10-01T00:00:00Z');
+// The open period must contain "today" on whatever day the profile is seeded, and never end before
+// the synthetic lessons do.
+const openPeriodEnd = (now = new Date()): Date =>
+  new Date(
+    Math.max(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 1), Date.UTC(2026, 11, 1)),
+  );
 const money = (value: string): Prisma.Decimal => new Prisma.Decimal(value);
 const command = (label: string) => ({
   id: qaId(label),
@@ -364,7 +370,7 @@ export async function seedQA(
             data: {
               ...command('period-001'),
               starts_at: effective,
-              ends_at: date('2026-12-01T00:00:00Z'),
+              ends_at: openPeriodEnd(),
             },
           }));
         const lessons = [

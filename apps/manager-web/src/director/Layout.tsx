@@ -27,9 +27,26 @@ export function DirectorLayout() {
       }}
       nav={[
         { group: 'Управление', to: '/director', label: 'Обзор', icon: <LayoutGrid size={18} /> },
-        { group: 'Управление', to: '/director/decisions', label: 'Решения', icon: <Gavel size={18} />, count: decisions },
-        { group: 'Управление', to: '/director/team', label: 'Команда', icon: <Users size={18} />, count: openEsc },
-        { group: 'Управление', to: '/director/finance', label: 'Финансы', icon: <Wallet size={18} /> },
+        {
+          group: 'Управление',
+          to: '/director/decisions',
+          label: 'Решения',
+          icon: <Gavel size={18} />,
+          count: decisions,
+        },
+        {
+          group: 'Управление',
+          to: '/director/team',
+          label: 'Команда',
+          icon: <Users size={18} />,
+          count: openEsc,
+        },
+        {
+          group: 'Управление',
+          to: '/director/finance',
+          label: 'Финансы',
+          icon: <Wallet size={18} />,
+        },
       ]}
     />
   );

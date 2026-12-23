@@ -1,4 +1,13 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Columns3, List, Search, Video, VideoOff } from 'lucide-react';
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Columns3,
+  List,
+  Search,
+  Video,
+  VideoOff,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Segmented, SortTh, useSort } from '../../shared/analytics';
@@ -37,11 +46,14 @@ const COLS: [Col, string][] = [
   ['meet', 'Видеовстреча'],
 ];
 const COLS_KEY = 'teacher.lessons.columns';
-const isDate = (v: string | null) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`));
+const isDate = (v: string | null) =>
+  !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`));
 const readCols = (): Col[] => {
   try {
     const v = JSON.parse(window.localStorage.getItem(COLS_KEY) ?? 'null') as unknown;
-    return Array.isArray(v) ? (v.filter((c) => COLS.some(([k]) => k === c)) as Col[]) : COLS.map(([k]) => k);
+    return Array.isArray(v)
+      ? (v.filter((c) => COLS.some(([k]) => k === c)) as Col[])
+      : COLS.map(([k]) => k);
   } catch {
     return COLS.map(([k]) => k);
   }
@@ -73,10 +85,15 @@ export function TeacherLessons() {
   const from = isDate(params.get('from')) ? params.get('from')! : null;
   const to = isDate(params.get('to')) ? params.get('to')! : null;
   const rawRange = params.get('range') as Range | null;
-  const range: Range = from || to ? 'custom' : RANGES.some(([k]) => k === rawRange) ? rawRange! : 'upcoming';
+  const range: Range =
+    from || to ? 'custom' : RANGES.some(([k]) => k === rawRange) ? rawRange! : 'upcoming';
   const rawStatus = params.get('status') as Status | null;
-  const status: Status = rawStatus && (rawStatus === 'ALL' || rawStatus in STATUS) ? rawStatus : 'ALL';
-  const kind = params.get('kind') === 'TRIAL' || params.get('kind') === 'REGULAR' ? params.get('kind')! : 'ALL';
+  const status: Status =
+    rawStatus && (rawStatus === 'ALL' || rawStatus in STATUS) ? rawStatus : 'ALL';
+  const kind =
+    params.get('kind') === 'TRIAL' || params.get('kind') === 'REGULAR'
+      ? params.get('kind')!
+      : 'ALL';
   const studentId = params.get('student');
   const selected = params.get('lesson');
 
@@ -118,10 +135,18 @@ export function TeacherLessons() {
       (!needle || `${l.studentName} ${l.subjectName}`.toLowerCase().includes(needle)),
   );
   const rows = base.filter((l) => status === 'ALL' || statusOf(l) === status);
-  const { sorted, sort, toggle } = useSort<TeacherLesson, SortKey>(rows, { key: 'date', dir: range === 'upcoming' ? 'asc' : 'desc' }, (l, k) => (k === 'date' ? l.startsAt : l.studentName));
-  const students = [...new Map(state.lessons.map((l) => [l.studentId, l.studentName])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'ru'));
+  const { sorted, sort, toggle } = useSort<TeacherLesson, SortKey>(
+    rows,
+    { key: 'date', dir: range === 'upcoming' ? 'asc' : 'desc' },
+    (l, k) => (k === 'date' ? l.startsAt : l.studentName),
+  );
+  const students = [
+    ...new Map(state.lessons.map((l) => [l.studentId, l.studentName])).entries(),
+  ].sort((a, b) => a[1].localeCompare(b[1], 'ru'));
   const lesson = state.lessons.find((l) => l.lessonId === selected) ?? null;
-  const calMonth = isDate(params.get('month')) ? params.get('month')! : from ?? (range === 'last' ? addMonths(today, -1) : today);
+  const calMonth = isDate(params.get('month'))
+    ? params.get('month')!
+    : (from ?? (range === 'last' ? addMonths(today, -1) : today));
   const show = (c: Col) => cols.includes(c);
   const toggleCol = (c: Col) => {
     const next = show(c) ? cols.filter((x) => x !== c) : [...cols, c];
@@ -147,8 +172,18 @@ export function TeacherLessons() {
             value={view}
             onChange={(v) => set({ view: v === 'list' ? null : v })}
             options={[
-              ['list', <span key="l" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><List size={15} /> Список</span>],
-              ['calendar', <span key="c" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><CalendarDays size={15} /> Календарь</span>],
+              [
+                'list',
+                <span key="l" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                  <List size={15} /> Список
+                </span>,
+              ],
+              [
+                'calendar',
+                <span key="c" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                  <CalendarDays size={15} /> Календарь
+                </span>,
+              ],
             ]}
           />
         </div>
@@ -159,11 +194,18 @@ export function TeacherLessons() {
           <label className="filter-search grow">
             <Search size={15} aria-hidden="true" />
             <span className="sr-only">Поиск по ученику или предмету</span>
-            <input value={q} placeholder="Ученик или предмет" onChange={(e) => set({ q: e.target.value })} />
+            <input
+              value={q}
+              placeholder="Ученик или предмет"
+              onChange={(e) => set({ q: e.target.value })}
+            />
           </label>
           <label className="filter-select">
             <span className="sr-only">Ученик</span>
-            <select value={studentId ?? ''} onChange={(e) => set({ student: e.target.value || null })}>
+            <select
+              value={studentId ?? ''}
+              onChange={(e) => set({ student: e.target.value || null })}
+            >
               <option value="">Все ученики</option>
               {students.map(([id, name]) => (
                 <option key={id} value={id}>
@@ -172,12 +214,29 @@ export function TeacherLessons() {
               ))}
             </select>
           </label>
-          <Segmented label="Тип урока" value={kind} onChange={(v) => set({ kind: v === 'ALL' ? null : v })} options={[['ALL', 'Все'], ['REGULAR', 'Регулярные'], ['TRIAL', 'Пробные']]} />
+          <Segmented
+            label="Тип урока"
+            value={kind}
+            onChange={(v) => set({ kind: v === 'ALL' ? null : v })}
+            options={[
+              ['ALL', 'Все'],
+              ['REGULAR', 'Регулярные'],
+              ['TRIAL', 'Пробные'],
+            ]}
+          />
         </div>
         <div className="toolbar">
           <div className="chips" role="group" aria-label="Период">
             {RANGES.map(([k, label]) => (
-              <button key={k} type="button" className="chip" aria-pressed={range === k} onClick={() => set({ range: k === 'upcoming' ? null : k, from: null, to: null, month: null })}>
+              <button
+                key={k}
+                type="button"
+                className="chip"
+                aria-pressed={range === k}
+                onClick={() =>
+                  set({ range: k === 'upcoming' ? null : k, from: null, to: null, month: null })
+                }
+              >
                 {label}
               </button>
             ))}
@@ -185,22 +244,42 @@ export function TeacherLessons() {
           <span className="grow" />
           <label className="date-field">
             <span>с</span>
-            <input type="date" value={from ?? ''} onChange={(e) => set({ from: e.target.value || null, range: null, month: null })} />
+            <input
+              type="date"
+              value={from ?? ''}
+              onChange={(e) => set({ from: e.target.value || null, range: null, month: null })}
+            />
           </label>
           <label className="date-field">
             <span>по</span>
-            <input type="date" value={to ?? ''} onChange={(e) => set({ to: e.target.value || null, range: null, month: null })} />
+            <input
+              type="date"
+              value={to ?? ''}
+              onChange={(e) => set({ to: e.target.value || null, range: null, month: null })}
+            />
           </label>
         </div>
         <div className="toolbar">
           <div className="chips" role="group" aria-label="Статус">
-            <button type="button" className="chip" aria-pressed={status === 'ALL'} onClick={() => set({ status: null })}>
+            <button
+              type="button"
+              className="chip"
+              aria-pressed={status === 'ALL'}
+              onClick={() => set({ status: null })}
+            >
               Все статусы <span className="n">{base.length}</span>
             </button>
             {(Object.keys(STATUS) as Exclude<Status, 'ALL'>[]).map((s) => {
               const n = base.filter((l) => statusOf(l) === s).length;
               return (
-                <button key={s} type="button" className="chip" aria-pressed={status === s} onClick={() => set({ status: s })} disabled={n === 0 && status !== s}>
+                <button
+                  key={s}
+                  type="button"
+                  className="chip"
+                  aria-pressed={status === s}
+                  onClick={() => set({ status: s })}
+                  disabled={n === 0 && status !== s}
+                >
                   {STATUS[s].label} <span className="n">{n}</span>
                 </button>
               );
@@ -208,20 +287,32 @@ export function TeacherLessons() {
           </div>
           <span className="grow" />
           {filtered && (
-            <button type="button" className="link" onClick={() => setParams(view === 'calendar' ? { view: 'calendar' } : {}, { replace: true })}>
+            <button
+              type="button"
+              className="link"
+              onClick={() =>
+                setParams(view === 'calendar' ? { view: 'calendar' } : {}, { replace: true })
+              }
+            >
               Сбросить фильтры
             </button>
           )}
           {view === 'list' && (
             <div className="cols-menu">
-              <button type="button" className="btn btn-ghost btn-sm" aria-expanded={colsOpen} onClick={() => setColsOpen((v) => !v)}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                aria-expanded={colsOpen}
+                onClick={() => setColsOpen((v) => !v)}
+              >
                 <Columns3 size={15} /> Колонки
               </button>
               {colsOpen && (
                 <div className="cols-pop" role="group" aria-label="Видимые колонки">
                   {COLS.map(([k, label]) => (
                     <label key={k} className="check">
-                      <input type="checkbox" checked={show(k)} onChange={() => toggleCol(k)} /> {label}
+                      <input type="checkbox" checked={show(k)} onChange={() => toggleCol(k)} />{' '}
+                      {label}
                     </label>
                   ))}
                 </div>
@@ -234,10 +325,20 @@ export function TeacherLessons() {
       {view === 'calendar' ? (
         <section className="card" style={{ display: 'grid', gap: 12 }}>
           <div className="ncal-bar">
-            <button type="button" className="icon-btn" aria-label="Предыдущий месяц" onClick={() => set({ month: addMonths(calMonth, -1) })}>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Предыдущий месяц"
+              onClick={() => set({ month: addMonths(calMonth, -1) })}
+            >
               <ChevronLeft size={16} />
             </button>
-            <button type="button" className="icon-btn" aria-label="Следующий месяц" onClick={() => set({ month: addMonths(calMonth, 1) })}>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Следующий месяц"
+              onClick={() => set({ month: addMonths(calMonth, 1) })}
+            >
               <ChevronRight size={16} />
             </button>
             <h2 className="ncal-title">{monthLabel(calMonth)}</h2>
@@ -253,8 +354,25 @@ export function TeacherLessons() {
             onDay={(k) => set({ from: k, to: k, range: null, view: null, month: null })}
             items={rows.map((l) => {
               const st = statusOf(l);
-              const c = st === 'DONE' ? ['var(--teal)', 'var(--teal-tint)'] : st === 'OVERDUE' ? ['var(--coral)', 'var(--coral-tint)'] : st === 'AWAITING' ? ['var(--yellow)', 'var(--yellow-tint)'] : st === 'CANCELLED' ? ['#b9b3a6', 'var(--surface-3)'] : ['var(--blue)', 'var(--blue-tint)'];
-              return { id: l.lessonId, startsAt: l.startsAt, title: l.studentName, color: c[0]!, tint: c[1]!, cancelled: st === 'CANCELLED', label: `${fmtDateTime(l.startsAt)} ${l.studentName}, ${STATUS[st].label}` };
+              const c =
+                st === 'DONE'
+                  ? ['var(--teal)', 'var(--teal-tint)']
+                  : st === 'OVERDUE'
+                    ? ['var(--coral)', 'var(--coral-tint)']
+                    : st === 'AWAITING'
+                      ? ['var(--yellow)', 'var(--yellow-tint)']
+                      : st === 'CANCELLED'
+                        ? ['#b9b3a6', 'var(--surface-3)']
+                        : ['var(--blue)', 'var(--blue-tint)'];
+              return {
+                id: l.lessonId,
+                startsAt: l.startsAt,
+                title: l.studentName,
+                color: c[0]!,
+                tint: c[1]!,
+                cancelled: st === 'CANCELLED',
+                label: `${fmtDateTime(l.startsAt)} ${l.studentName}, ${STATUS[st].label}`,
+              };
             })}
           />
         </section>
@@ -267,8 +385,12 @@ export function TeacherLessons() {
           <table>
             <thead>
               <tr>
-                <SortTh k="date" sort={sort} onSort={toggle}>Дата и время</SortTh>
-                <SortTh k="student" sort={sort} onSort={toggle}>Ученик</SortTh>
+                <SortTh k="date" sort={sort} onSort={toggle}>
+                  Дата и время
+                </SortTh>
+                <SortTh k="student" sort={sort} onSort={toggle}>
+                  Ученик
+                </SortTh>
                 {show('subject') && <th scope="col">Предмет</th>}
                 {show('kind') && <th scope="col">Тип</th>}
                 <th scope="col">Статус</th>
@@ -281,7 +403,15 @@ export function TeacherLessons() {
                 const st = statusOf(l);
                 const r = state.reports[l.lessonId];
                 return (
-                  <tr key={l.lessonId} tabIndex={0} onClick={() => set({ lesson: l.lessonId })} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), set({ lesson: l.lessonId }))}>
+                  <tr
+                    key={l.lessonId}
+                    tabIndex={0}
+                    onClick={() => set({ lesson: l.lessonId })}
+                    onKeyDown={(e) =>
+                      (e.key === 'Enter' || e.key === ' ') &&
+                      (e.preventDefault(), set({ lesson: l.lessonId }))
+                    }
+                  >
                     <td className="num" style={{ whiteSpace: 'nowrap' }}>
                       {fmtDateTime(l.startsAt)}–{fmtTime(l.endsAt)}
                     </td>
@@ -289,18 +419,41 @@ export function TeacherLessons() {
                       <b>{l.studentName}</b>
                     </td>
                     {show('subject') && <td>{l.subjectName}</td>}
-                    {show('kind') && <td>{l.kind === 'TRIAL' ? <Badge tone="yellow">Пробный</Badge> : 'Регулярный'}</td>}
+                    {show('kind') && (
+                      <td>
+                        {l.kind === 'TRIAL' ? <Badge tone="yellow">Пробный</Badge> : 'Регулярный'}
+                      </td>
+                    )}
                     <td>
                       <Badge tone={STATUS[st].tone}>{STATUS[st].label}</Badge>
                     </td>
                     {show('report') && (
-                      <td className="muted" style={{ fontSize: 12, maxWidth: 320, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <td
+                        className="muted"
+                        style={{
+                          fontSize: 12,
+                          maxWidth: 320,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
                         {r?.note ?? '—'}
                       </td>
                     )}
                     {show('meet') && (
                       <td>
-                        {l.status === 'CANCELLED' ? '—' : l.meetLinkState === 'MISSING' ? <Badge tone="coral"><VideoOff size={12} /> Нет</Badge> : <span className="muted"><Video size={14} aria-label="Ссылка есть" /></span>}
+                        {l.status === 'CANCELLED' ? (
+                          '—'
+                        ) : l.meetLinkState === 'MISSING' ? (
+                          <Badge tone="coral">
+                            <VideoOff size={12} /> Нет
+                          </Badge>
+                        ) : (
+                          <span className="muted">
+                            <Video size={14} aria-label="Ссылка есть" />
+                          </span>
+                        )}
                       </td>
                     )}
                   </tr>
@@ -359,7 +512,13 @@ function LessonPanel({
           <dt>Предмет</dt>
           <dd>{l.subjectName}</dd>
           <dt>Видеовстреча</dt>
-          <dd>{l.meetLinkState === 'MISSING' ? <span className="neg">Ссылка не добавлена</span> : 'Ссылка есть'}</dd>
+          <dd>
+            {l.meetLinkState === 'MISSING' ? (
+              <span className="neg">Ссылка не добавлена</span>
+            ) : (
+              'Ссылка есть'
+            )}
+          </dd>
           {r && (
             <>
               <dt>Результат</dt>
@@ -385,7 +544,11 @@ function LessonPanel({
           </button>
         )}
         {enrollment && (
-          <button type="button" className="btn btn-ghost" onClick={() => onStudent(enrollment.enrollmentId)}>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => onStudent(enrollment.enrollmentId)}
+          >
             Карточка ученика
           </button>
         )}
@@ -393,4 +556,3 @@ function LessonPanel({
     </Panel>
   );
 }
-

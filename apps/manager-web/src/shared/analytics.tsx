@@ -87,9 +87,24 @@ export interface BarRow {
 }
 
 /** Ranked horizontal bars: the default for comparing categories (length encodes quantity). */
-export function HBarList({ rows, label, max, empty = 'Нет данных' }: { rows: BarRow[]; label: string; max?: number; empty?: string }) {
+export function HBarList({
+  rows,
+  label,
+  max,
+  empty = 'Нет данных',
+}: {
+  rows: BarRow[];
+  label: string;
+  max?: number;
+  empty?: string;
+}) {
   const top = max ?? Math.max(0, ...rows.map((r) => r.value));
-  if (rows.length === 0) return <p className="muted" style={{ fontSize: 13 }}>{empty}</p>;
+  if (rows.length === 0)
+    return (
+      <p className="muted" style={{ fontSize: 13 }}>
+        {empty}
+      </p>
+    );
   return (
     <ul className="hbars" aria-label={label}>
       {rows.map((r) => {
@@ -138,15 +153,27 @@ export function DailyColumns({
   height?: number;
 }) {
   const max = Math.max(1, ...series.flatMap((s) => s.values));
-  const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
+  const fmt = (d: string) =>
+    new Date(`${d}T12:00:00Z`)
+      .toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
+      .replace('.', '');
   return (
     <figure className="dcols" aria-label={label}>
       <div className="dcols-plot" style={{ height }}>
-        <span className="dcols-max num" aria-hidden="true">{max}</span>
+        <span className="dcols-max num" aria-hidden="true">
+          {max}
+        </span>
         {days.map((d, i) => (
-          <div key={d} className="dcols-day" title={`${fmt(d)}: ${series.map((s) => `${s.name} ${s.values[i] ?? 0}`).join(', ')}`}>
+          <div
+            key={d}
+            className="dcols-day"
+            title={`${fmt(d)}: ${series.map((s) => `${s.name} ${s.values[i] ?? 0}`).join(', ')}`}
+          >
             {series.map((s) => (
-              <i key={s.name} style={{ height: `${((s.values[i] ?? 0) / max) * 100}%`, background: s.color }} />
+              <i
+                key={s.name}
+                style={{ height: `${((s.values[i] ?? 0) / max) * 100}%`, background: s.color }}
+              />
             ))}
           </div>
         ))}
@@ -165,30 +192,42 @@ export function DailyColumns({
       </figcaption>
       <div className="sr-only">
         <table>
-        <caption>{label}</caption>
-        <tbody>
-          {days.map((d, i) => (
-            <tr key={d}>
-              <th scope="row">{d}</th>
-              {series.map((s) => (
-                <td key={s.name}>{s.values[i] ?? 0}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          <caption>{label}</caption>
+          <tbody>
+            {days.map((d, i) => (
+              <tr key={d}>
+                <th scope="row">{d}</th>
+                {series.map((s) => (
+                  <td key={s.name}>{s.values[i] ?? 0}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </figure>
   );
 }
 
 /** Segmented share bar: composition of a whole with few parts (instead of a donut). */
-export function ShareBar({ parts, label }: { parts: { key: string; label: string; value: number; color: string; display?: string }[]; label: string }) {
+export function ShareBar({
+  parts,
+  label,
+}: {
+  parts: { key: string; label: string; value: number; color: string; display?: string }[];
+  label: string;
+}) {
   const total = parts.reduce((a, p) => a + p.value, 0);
   return (
     <div className="share" aria-label={label} role="img">
       <div className="share-track">
-        {total === 0 ? <i style={{ flex: 1, background: 'var(--surface-3)' }} /> : parts.filter((p) => p.value > 0).map((p) => <i key={p.key} style={{ flex: p.value, background: p.color }} />)}
+        {total === 0 ? (
+          <i style={{ flex: 1, background: 'var(--surface-3)' }} />
+        ) : (
+          parts
+            .filter((p) => p.value > 0)
+            .map((p) => <i key={p.key} style={{ flex: p.value, background: p.color }} />)
+        )}
       </div>
       <div className="legend">
         {parts.map((p) => (
@@ -232,7 +271,11 @@ export interface SortState<K extends string> {
 }
 
 /** Client-side sort for small, fully loaded lists. `get` returns a comparable value per column. */
-export function useSort<T, K extends string>(rows: T[], initial: SortState<K>, get: (row: T, key: K) => string | number | null) {
+export function useSort<T, K extends string>(
+  rows: T[],
+  initial: SortState<K>,
+  get: (row: T, key: K) => string | number | null,
+) {
   const [sort, setSort] = useState(initial);
   const sorted = useMemo(() => {
     const out = [...rows];
@@ -242,12 +285,18 @@ export function useSort<T, K extends string>(rows: T[], initial: SortState<K>, g
       if (va === vb) return 0;
       if (va === null) return 1; // missing values always last
       if (vb === null) return -1;
-      const c = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb), 'ru');
+      const c =
+        typeof va === 'number' && typeof vb === 'number'
+          ? va - vb
+          : String(va).localeCompare(String(vb), 'ru');
       return sort.dir === 'asc' ? c : -c;
     });
     return out;
   }, [rows, sort, get]);
-  const toggle = (key: K) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' }));
+  const toggle = (key: K) =>
+    setSort((s) =>
+      s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' },
+    );
   return { sorted, sort, toggle };
 }
 
@@ -267,7 +316,11 @@ export function SortTh<K extends string>({
   const active = sort.key === k;
   const Icon = !active ? ArrowUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown;
   return (
-    <th className={align} aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} scope="col">
+    <th
+      className={align}
+      aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+      scope="col"
+    >
       <button type="button" className="sort-btn" onClick={() => onSort(k)}>
         {children}
         <Icon size={12} aria-hidden="true" style={{ opacity: active ? 1 : 0.4 }} />
@@ -277,7 +330,19 @@ export function SortTh<K extends string>({
 }
 
 /** Attention row: problem → context → action, the action on the row itself. */
-export function AttentionItem({ tone, title, meta, to, action }: { tone: 'problem' | 'warn' | 'info'; title: ReactNode; meta?: ReactNode; to: string; action: string }) {
+export function AttentionItem({
+  tone,
+  title,
+  meta,
+  to,
+  action,
+}: {
+  tone: 'problem' | 'warn' | 'info';
+  title: ReactNode;
+  meta?: ReactNode;
+  to: string;
+  action: string;
+}) {
   return (
     <li>
       <Link to={to} className={`attn attn-${tone}`}>

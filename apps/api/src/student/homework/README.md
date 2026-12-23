@@ -4,13 +4,13 @@
 
 All routes are under `/api/v1/student/homework`. They use the existing server session, STUDENT role, forced-password-change and active-access guards. Students do not use WebAuthn. Each mutation requires `X-CSRF-Token` and a UUID `Idempotency-Key`; a new draft edit uses a new key. Ownership is checked before execution and again inside the SERIALIZABLE critical transaction, including cached replay.
 
-| Method | Path | Result |
-|---|---|---|
-| GET | `?page=1&pageSize=20&status=...` | Newest-first `{ items, total, page, pageSize }`, optional status, maximum page size 100 |
-| PATCH | `/:hwId/draft` | Overwrites one server draft; `{ homeworkId, status: 'SAVED', expiresAt }` |
-| POST | `/:hwId/upload-url` | Creates PENDING `S3Object`; `{ fileId, uploadUrl }`, PUT expiry 900 seconds |
-| POST | `/:hwId/files/:fileId/confirm` | Checks actual uploaded bytes/type and seals final object; `{ fileId, status: 'VERIFIED' }` |
-| POST | `/:hwId/submit` | Creates a version and erases the draft; `{ submissionId, status: 'SUBMITTED', isLate, versionNumber }` |
+| Method | Path                             | Result                                                                                                 |
+| ------ | -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| GET    | `?page=1&pageSize=20&status=...` | Newest-first `{ items, total, page, pageSize }`, optional status, maximum page size 100                |
+| PATCH  | `/:hwId/draft`                   | Overwrites one server draft; `{ homeworkId, status: 'SAVED', expiresAt }`                              |
+| POST   | `/:hwId/upload-url`              | Creates PENDING `S3Object`; `{ fileId, uploadUrl }`, PUT expiry 900 seconds                            |
+| POST   | `/:hwId/files/:fileId/confirm`   | Checks actual uploaded bytes/type and seals final object; `{ fileId, status: 'VERIFIED' }`             |
+| POST   | `/:hwId/submit`                  | Creates a version and erases the draft; `{ submissionId, status: 'SUBMITTED', isLate, versionNumber }` |
 
 `hwId` is the existing `HomeworkDelivery.id`, not the shared assignment ID. Owner identity comes from `StudentSubjectEnrollment.student_id` and the session context. Read SQL filters that identity before pagination and excludes withdrawn, future and archived assignments. The response contains no storage key, bucket, grading value or presigned download URL. Financial records are untouched.
 

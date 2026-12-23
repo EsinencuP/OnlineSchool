@@ -37,7 +37,18 @@ interface ShellProps {
 }
 
 /** One shell for all three cabinets: same structure, role-specific accent and navigation. */
-export function Shell({ role, nav, person, now, search, bell, toasts, dismiss, onReset, sidebarExtra }: ShellProps) {
+export function Shell({
+  role,
+  nav,
+  person,
+  now,
+  search,
+  bell,
+  toasts,
+  dismiss,
+  onReset,
+  sidebarExtra,
+}: ShellProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
@@ -59,7 +70,12 @@ export function Shell({ role, nav, person, now, search, bell, toasts, dismiss, o
             return (
               <div key={item.to} style={{ display: 'contents' }}>
                 {head && <div className="nav-group">{head}</div>}
-                <NavLink to={item.to} end={item.to.split('/').length === 2} className="nav-link" onClick={() => setOpen(false)}>
+                <NavLink
+                  to={item.to}
+                  end={item.to.split('/').length === 2}
+                  className="nav-link"
+                  onClick={() => setOpen(false)}
+                >
                   {item.icon}
                   {item.label}
                   {item.count ? (
@@ -74,7 +90,12 @@ export function Shell({ role, nav, person, now, search, bell, toasts, dismiss, o
         </nav>
         <div className="sidebar-foot">
           {sidebarExtra}
-          <button type="button" className="nav-link" style={{ background: 'none', border: 0 }} onClick={onReset}>
+          <button
+            type="button"
+            className="nav-link"
+            style={{ background: 'none', border: 0 }}
+            onClick={onReset}
+          >
             <RotateCcw size={18} /> Сбросить демо-данные
           </button>
           <div className="me-card">
@@ -90,7 +111,13 @@ export function Shell({ role, nav, person, now, search, bell, toasts, dismiss, o
 
       <div className="main">
         <header className="topbar">
-          <button type="button" className="icon-btn menu-btn" aria-label="Открыть меню" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <button
+            type="button"
+            className="icon-btn menu-btn"
+            aria-label="Открыть меню"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
             <Menu size={18} />
           </button>
           <form
@@ -107,12 +134,22 @@ export function Shell({ role, nav, person, now, search, bell, toasts, dismiss, o
             <label htmlFor="global-search" className="sr-only">
               Поиск
             </label>
-            <input id="global-search" placeholder={search.placeholder} value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input
+              id="global-search"
+              placeholder={search.placeholder}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
           </form>
           <div className="top-actions">
             <RoleSwitch role={role} />
             <span className="date-pill">{fmtDayLong(now)}</span>
-            <button type="button" className="icon-btn" aria-label={bell.label} onClick={() => navigate(bell.to)}>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={bell.label}
+              onClick={() => navigate(bell.to)}
+            >
               <Bell size={18} />
               {bell.count > 0 && <span className="dot" />}
             </button>
@@ -125,10 +162,19 @@ export function Shell({ role, nav, person, now, search, bell, toasts, dismiss, o
 
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} className={`toast ${t.tone}`} role={t.tone === 'error' ? 'alert' : 'status'}>
+          <div
+            key={t.id}
+            className={`toast ${t.tone}`}
+            role={t.tone === 'error' ? 'alert' : 'status'}
+          >
             {t.tone === 'ok' ? <CircleCheck size={18} /> : <CircleAlert size={18} />}
             <span>{t.text}</span>
-            <button type="button" className="link" style={{ color: '#fff', marginLeft: 'auto' }} onClick={() => dismiss(t.id)}>
+            <button
+              type="button"
+              className="link"
+              style={{ color: '#fff', marginLeft: 'auto' }}
+              onClick={() => dismiss(t.id)}
+            >
               OK
             </button>
           </div>

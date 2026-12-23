@@ -302,7 +302,10 @@ export class CriticalCommandInterceptor implements NestInterceptor {
             code: result.error.code,
           }),
         );
-      return fail({ ...result.error, code: command.errorCodeMap?.[result.error.code] ?? result.error.code });
+      return fail({
+        ...result.error,
+        code: command.errorCodeMap?.[result.error.code] ?? result.error.code,
+      });
     }
     res.status(
       replayed

@@ -19,7 +19,10 @@ export type SkillStatus = Skill['status'];
 export type EducationalReport = S['EducationalReportDto'];
 export type NotificationItem = S['NotificationItemDto'];
 export type SubjectAccess = S['StudentSubjectDto'];
-export type SubscriptionDetails = S['SubscriptionDetailsDto'] & { subjectName: string; teacherName: string };
+export type SubscriptionDetails = S['SubscriptionDetailsDto'] & {
+  subjectName: string;
+  teacherName: string;
+};
 export type LedgerEntry = S['StudentSubscriptionLedgerEntryDto'] & { subjectName: string };
 
 /** Goals are agreed with the teacher (rule 9.10) and shown read-only to the student. */

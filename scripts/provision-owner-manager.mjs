@@ -133,12 +133,11 @@ async function main() {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
   void main().catch((error) => {
-    const code =
-      /^MANAGER_SETUP_[A-Z_]+$/.test(error?.message ?? '')
-        ? error.message
-        : /^P\d{4}$/.test(error?.code ?? '')
-          ? error.code
-          : 'UNKNOWN';
+    const code = /^MANAGER_SETUP_[A-Z_]+$/.test(error?.message ?? '')
+      ? error.message
+      : /^P\d{4}$/.test(error?.code ?? '')
+        ? error.code
+        : 'UNKNOWN';
     console.error(`MANAGER_SETUP_FAILED (${code})`);
     process.exitCode = 1;
   });

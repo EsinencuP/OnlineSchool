@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "cabinets-web",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "@online-school/manager-web", "dev"],
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["apps/manager-web/node_modules/vite/bin/vite.js", "apps/manager-web", "--port", "5174", "--strictPort"],
       "port": 5174
     }
   ]

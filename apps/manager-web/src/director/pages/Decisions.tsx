@@ -24,9 +24,23 @@ export function DirectorDecisions() {
   const [openId, setOpenId] = useState<string | null>(null);
 
   const all = allDecisions(state, manager);
-  const rows = all.filter((d) => (!kind || d.kind === kind) && (ready === 'ALL' || (ready === 'READY' ? d.ready : !d.ready)));
-  const { sorted, sort, toggle } = useSort<DecisionItem, SortKey>(rows, { key: 'age', dir: 'desc' }, (d, k) =>
-    k === 'age' ? -new Date(d.requestedAt).getTime() : k === 'amount' ? (d.amount ? Number(d.amount) : null) : k === 'student' ? d.studentName : decisionKind[d.kind].label,
+  const rows = all.filter(
+    (d) =>
+      (!kind || d.kind === kind) && (ready === 'ALL' || (ready === 'READY' ? d.ready : !d.ready)),
+  );
+  const { sorted, sort, toggle } = useSort<DecisionItem, SortKey>(
+    rows,
+    { key: 'age', dir: 'desc' },
+    (d, k) =>
+      k === 'age'
+        ? -new Date(d.requestedAt).getTime()
+        : k === 'amount'
+          ? d.amount
+            ? Number(d.amount)
+            : null
+          : k === 'student'
+            ? d.studentName
+            : decisionKind[d.kind].label,
   );
   const open = all.find((d) => `${d.kind}:${d.id}` === openId) ?? null;
   const setParam = (k: string, v: string | null) => {
@@ -41,19 +55,34 @@ export function DirectorDecisions() {
       <div className="page-head">
         <div>
           <h1>Решения</h1>
-          <p>Всё, что ждёт руководителя: оплаты, распределения, исключения в расписании, споры, доступы и возвраты. Сначала самые старые.</p>
+          <p>
+            Всё, что ждёт руководителя: оплаты, распределения, исключения в расписании, споры,
+            доступы и возвраты. Сначала самые старые.
+          </p>
         </div>
       </div>
 
       <div className="toolbar">
         <div className="chips" role="group" aria-label="Тип решения">
-          <button type="button" className="chip" aria-pressed={!kind} onClick={() => setParam('kind', null)}>
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={!kind}
+            onClick={() => setParam('kind', null)}
+          >
             Все <span className="n">{all.length}</span>
           </button>
           {DECISION_KINDS.map((k) => {
             const n = all.filter((d) => d.kind === k).length;
             return (
-              <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setParam('kind', k)} disabled={n === 0 && kind !== k}>
+              <button
+                key={k}
+                type="button"
+                className="chip"
+                aria-pressed={kind === k}
+                onClick={() => setParam('kind', k)}
+                disabled={n === 0 && kind !== k}
+              >
                 {decisionKind[k].short} <span className="n">{n}</span>
               </button>
             );
@@ -64,26 +93,43 @@ export function DirectorDecisions() {
           label="Готовность"
           value={ready}
           onChange={(v) => setParam('ready', v === 'ALL' ? null : v)}
-          options={[['ALL', 'Все'], ['READY', 'Можно решить'], ['BLOCKED', 'Заблокированы']]}
+          options={[
+            ['ALL', 'Все'],
+            ['READY', 'Можно решить'],
+            ['BLOCKED', 'Заблокированы'],
+          ]}
         />
       </div>
 
       {sorted.length === 0 ? (
         <section className="card">
-          <Empty title="Нет решений по этому фильтру" text={all.length ? 'Сбросьте фильтр, чтобы увидеть остальные.' : 'Очередь пуста.'} />
+          <Empty
+            title="Нет решений по этому фильтру"
+            text={all.length ? 'Сбросьте фильтр, чтобы увидеть остальные.' : 'Очередь пуста.'}
+          />
         </section>
       ) : (
         <div className="table-wrap boxed">
           <table>
             <thead>
               <tr>
-                <SortTh k="kind" sort={sort} onSort={toggle}>Тип</SortTh>
-                <SortTh k="student" sort={sort} onSort={toggle}>Ученик</SortTh>
-                <SortTh k="amount" sort={sort} onSort={toggle} align="r">Сумма</SortTh>
+                <SortTh k="kind" sort={sort} onSort={toggle}>
+                  Тип
+                </SortTh>
+                <SortTh k="student" sort={sort} onSort={toggle}>
+                  Ученик
+                </SortTh>
+                <SortTh k="amount" sort={sort} onSort={toggle} align="r">
+                  Сумма
+                </SortTh>
                 <th scope="col">Запросил</th>
-                <SortTh k="age" sort={sort} onSort={toggle} align="r">Ждёт</SortTh>
+                <SortTh k="age" sort={sort} onSort={toggle} align="r">
+                  Ждёт
+                </SortTh>
                 <th scope="col">Готовность</th>
-                <th scope="col"><span className="sr-only">Действия</span></th>
+                <th scope="col">
+                  <span className="sr-only">Действия</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -92,14 +138,51 @@ export function DirectorDecisions() {
                 const key = `${d.kind}:${d.id}`;
                 return (
                   <tr key={key} onClick={() => setOpenId(key)}>
-                    <td><Badge tone={decisionKind[d.kind].tone}>{decisionKind[d.kind].label}</Badge></td>
-                    <td><b>{d.studentName ?? '—'}</b></td>
-                    <td className="r">{d.amount && d.currency ? fmtMoney(d.amount, d.currency) : '—'}</td>
-                    <td>{d.requestedBy ?? '—'}</td>
-                    <td className="r">{age === 0 ? <span className="muted">сегодня</span> : <span className={age >= 3 ? 'neg' : undefined}>{age} {plural(age, 'день', 'дня', 'дней')}</span>}</td>
-                    <td>{d.ready ? <Badge tone="teal">Можно решить</Badge> : <span className="muted" style={{ display: 'inline-flex', gap: 4, alignItems: 'center', fontSize: 12 }}><Lock size={12} /> {d.blockedBy}</span>}</td>
+                    <td>
+                      <Badge tone={decisionKind[d.kind].tone}>{decisionKind[d.kind].label}</Badge>
+                    </td>
+                    <td>
+                      <b>{d.studentName ?? '—'}</b>
+                    </td>
                     <td className="r">
-                      <button type="button" className="btn btn-ghost btn-sm" onClick={(e) => { e.stopPropagation(); setOpenId(key); }}>
+                      {d.amount && d.currency ? fmtMoney(d.amount, d.currency) : '—'}
+                    </td>
+                    <td>{d.requestedBy ?? '—'}</td>
+                    <td className="r">
+                      {age === 0 ? (
+                        <span className="muted">сегодня</span>
+                      ) : (
+                        <span className={age >= 3 ? 'neg' : undefined}>
+                          {age} {plural(age, 'день', 'дня', 'дней')}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      {d.ready ? (
+                        <Badge tone="teal">Можно решить</Badge>
+                      ) : (
+                        <span
+                          className="muted"
+                          style={{
+                            display: 'inline-flex',
+                            gap: 4,
+                            alignItems: 'center',
+                            fontSize: 12,
+                          }}
+                        >
+                          <Lock size={12} /> {d.blockedBy}
+                        </span>
+                      )}
+                    </td>
+                    <td className="r">
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenId(key);
+                        }}
+                      >
                         Открыть
                       </button>
                     </td>
@@ -126,7 +209,12 @@ function DecisionDrawer({ d, onClose }: { d: DecisionItem; onClose: () => void }
   const decide = (approve: boolean) => {
     const ok =
       d.kind === 'PAYMENT'
-        ? manager.run({ type: 'payment.decide', paymentId: d.id, decision: approve ? 'CONFIRM' : 'REJECT', reason }).ok
+        ? manager.run({
+            type: 'payment.decide',
+            paymentId: d.id,
+            decision: approve ? 'CONFIRM' : 'REJECT',
+            reason,
+          }).ok
         : approve
           ? director.run({ type: 'decision.approve', kind: d.kind, id: d.id }).ok
           : director.run({ type: 'decision.decline', kind: d.kind, id: d.id, reason }).ok;
@@ -137,7 +225,11 @@ function DecisionDrawer({ d, onClose }: { d: DecisionItem; onClose: () => void }
     <Panel title={meta.label} onClose={onClose}>
       <div className="chips">
         <Badge tone={meta.tone}>{meta.label}</Badge>
-        {d.ready ? <Badge tone="teal">Можно решить</Badge> : <Badge tone="neutral">Заблокировано</Badge>}
+        {d.ready ? (
+          <Badge tone="teal">Можно решить</Badge>
+        ) : (
+          <Badge tone="neutral">Заблокировано</Badge>
+        )}
       </div>
       <section className="card">
         <dl className="kv">
@@ -151,7 +243,11 @@ function DecisionDrawer({ d, onClose }: { d: DecisionItem; onClose: () => void }
           <dd>{fmtDateTime(d.requestedAt)}</dd>
         </dl>
       </section>
-      {!d.ready && d.blockedBy && <Notice tone="yellow" icon={<Lock size={16} />}>Пока нельзя выполнить: {d.blockedBy.toLowerCase()}.</Notice>}
+      {!d.ready && d.blockedBy && (
+        <Notice tone="yellow" icon={<Lock size={16} />}>
+          Пока нельзя выполнить: {d.blockedBy.toLowerCase()}.
+        </Notice>
+      )}
       {declining ? (
         <form
           className="card"
@@ -163,17 +259,35 @@ function DecisionDrawer({ d, onClose }: { d: DecisionItem; onClose: () => void }
         >
           <div className="field">
             <label htmlFor="decline-reason">Причина отказа</label>
-            <textarea id="decline-reason" rows={3} required minLength={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
+            <textarea
+              id="decline-reason"
+              rows={3}
+              required
+              minLength={3}
+              maxLength={500}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              autoFocus
+            />
             <span className="hint">Её увидит менеджер. От 3 до 500 символов.</span>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button type="submit" className="btn btn-danger">Отклонить</button>
-            <button type="button" className="btn btn-ghost" onClick={() => setDeclining(false)}>Назад</button>
+            <button type="submit" className="btn btn-danger">
+              Отклонить
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={() => setDeclining(false)}>
+              Назад
+            </button>
           </div>
         </form>
       ) : (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-dark" disabled={!d.ready} onClick={() => decide(true)}>
+          <button
+            type="button"
+            className="btn btn-dark"
+            disabled={!d.ready}
+            onClick={() => decide(true)}
+          >
             {meta.approve}
           </button>
           {DECLINABLE.has(d.kind) && (

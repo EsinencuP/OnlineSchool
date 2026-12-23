@@ -1,4 +1,14 @@
-import { BookOpenCheck, CalendarDays, ClipboardCheck, FolderOpen, House, ListChecks, NotebookPen, Users, Wallet } from 'lucide-react';
+import {
+  BookOpenCheck,
+  CalendarDays,
+  ClipboardCheck,
+  FolderOpen,
+  House,
+  ListChecks,
+  NotebookPen,
+  Users,
+  Wallet,
+} from 'lucide-react';
 import { Shell } from '../shared/Shell';
 import { selectJournal } from './logic';
 import { useTeacher } from './store';
@@ -14,7 +24,10 @@ export function TeacherLayout() {
     <Shell
       role="teacher"
       now={state.now}
-      person={{ name: state.me.displayName, caption: `${state.me.subjects.join(', ')} · ${state.me.activeStudentCount} учеников` }}
+      person={{
+        name: state.me.displayName,
+        caption: `${state.me.subjects.join(', ')} · ${state.me.activeStudentCount} учеников`,
+      }}
       search={{ placeholder: 'Найти ученика…', to: '/teacher/students' }}
       bell={{ count: unread, to: '/teacher', label: `Уведомления: ${unread} новых` }}
       toasts={toasts}
@@ -22,14 +35,47 @@ export function TeacherLayout() {
       onReset={reset}
       nav={[
         { group: 'Работа', to: '/teacher', label: 'Сегодня', icon: <House size={18} /> },
-        { group: 'Работа', to: '/teacher/schedule', label: 'Расписание', icon: <CalendarDays size={18} /> },
+        {
+          group: 'Работа',
+          to: '/teacher/schedule',
+          label: 'Расписание',
+          icon: <CalendarDays size={18} />,
+        },
         { group: 'Работа', to: '/teacher/lessons', label: 'Уроки', icon: <ListChecks size={18} /> },
-        { group: 'Работа', to: '/teacher/journal', label: 'Журнал уроков', icon: <BookOpenCheck size={18} />, count: awaitingReport },
+        {
+          group: 'Работа',
+          to: '/teacher/journal',
+          label: 'Журнал уроков',
+          icon: <BookOpenCheck size={18} />,
+          count: awaitingReport,
+        },
         { group: 'Ученики', to: '/teacher/students', label: 'Ученики', icon: <Users size={18} /> },
-        { group: 'Ученики', to: '/teacher/homework', label: 'Задания', icon: <NotebookPen size={18} />, count: toReview },
-        { group: 'Ученики', to: '/teacher/checkpoints', label: 'Контрольные точки', icon: <ClipboardCheck size={18} />, count: checkpoints },
-        { group: 'Ученики', to: '/teacher/materials', label: 'Материалы', icon: <FolderOpen size={18} /> },
-        { group: 'Финансы', to: '/teacher/payroll', label: 'Начисления', icon: <Wallet size={18} /> },
+        {
+          group: 'Ученики',
+          to: '/teacher/homework',
+          label: 'Задания',
+          icon: <NotebookPen size={18} />,
+          count: toReview,
+        },
+        {
+          group: 'Ученики',
+          to: '/teacher/checkpoints',
+          label: 'Контрольные точки',
+          icon: <ClipboardCheck size={18} />,
+          count: checkpoints,
+        },
+        {
+          group: 'Ученики',
+          to: '/teacher/materials',
+          label: 'Материалы',
+          icon: <FolderOpen size={18} />,
+        },
+        {
+          group: 'Финансы',
+          to: '/teacher/payroll',
+          label: 'Начисления',
+          icon: <Wallet size={18} />,
+        },
       ]}
     />
   );

@@ -20,7 +20,12 @@ import { StudentLayout } from './student/Layout';
 import { StudentHome } from './student/pages/Home';
 import { StudentHomework } from './student/pages/Homework';
 import { StudentLessons } from './student/pages/Lessons';
-import { StudentMaterials, StudentNotifications, StudentReports, StudentSubscription } from './student/pages/More';
+import {
+  StudentMaterials,
+  StudentNotifications,
+  StudentReports,
+  StudentSubscription,
+} from './student/pages/More';
 import { StudentProgress } from './student/pages/Progress';
 import { StudentStoreProvider } from './student/store';
 import { TeacherLayout } from './teacher/Layout';
@@ -29,7 +34,12 @@ import { TeacherLessons } from './teacher/pages/Lessons';
 import { TeacherSchedule } from './teacher/pages/Schedule';
 import { TeacherStudents } from './teacher/pages/Students';
 import { TeacherToday } from './teacher/pages/Today';
-import { TeacherCheckpoints, TeacherHomework, TeacherMaterials, TeacherPayroll } from './teacher/pages/Work';
+import {
+  TeacherCheckpoints,
+  TeacherHomework,
+  TeacherMaterials,
+  TeacherPayroll,
+} from './teacher/pages/Work';
 import { TeacherStoreProvider } from './teacher/store';
 import './styles.css';
 
@@ -109,4 +119,3 @@ createRoot(document.getElementById('root')!).render(
     <Root />
   </StrictMode>,
 );
-

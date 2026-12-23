@@ -36,14 +36,22 @@ const TEXT: Record<string, string> = {
   DISPUTE_NOT_ALLOWED: 'Оспорить можно только списанный урок за последние 30 дней.',
   DISPUTE_ALREADY_OPEN: 'Обращение по этому уроку уже рассматривается.',
 };
-const fail = (code: string): R => ({ ok: false, code, message: TEXT[code] ?? 'Не удалось выполнить действие.' });
+const fail = (code: string): R => ({
+  ok: false,
+  code,
+  message: TEXT[code] ?? 'Не удалось выполнить действие.',
+});
 
-export function joinState(lesson: Pick<LessonCard, 'scheduledAt' | 'durationMinutes' | 'status' | 'meetLink'>, nowIso: string) {
+export function joinState(
+  lesson: Pick<LessonCard, 'scheduledAt' | 'durationMinutes' | 'status' | 'meetLink'>,
+  nowIso: string,
+) {
   const start = new Date(lesson.scheduledAt).getTime();
   const now = new Date(nowIso).getTime();
   const opensAt = start - JOIN_OPENS_MIN * 60_000;
   const endsAt = start + lesson.durationMinutes * 60_000;
-  const canJoin = lesson.status === 'SCHEDULED' && Boolean(lesson.meetLink) && now >= opensAt && now < endsAt;
+  const canJoin =
+    lesson.status === 'SCHEDULED' && Boolean(lesson.meetLink) && now >= opensAt && now < endsAt;
   return { canJoin, opensAt: new Date(opensAt).toISOString(), live: now >= start && now < endsAt };
 }
 
@@ -57,15 +65,23 @@ export function selectLessons(state: StudentState): LessonCard[] {
   return state.lessons.map((l) => ({
     ...l,
     canJoin: joinState(l, state.now).canJoin,
-    canRequestReschedule: canRequestReschedule(l, state) && !state.rescheduleRequests.some((r) => r.lessonId === l.lessonId),
+    canRequestReschedule:
+      canRequestReschedule(l, state) &&
+      !state.rescheduleRequests.some((r) => r.lessonId === l.lessonId),
   }));
 }
 
 /** Client-side equivalent of GET /api/v1/student/dashboard. */
 export function selectDashboard(state: StudentState): StudentDashboard {
-  const next = selectLessons(state).find((l) => new Date(l.scheduledAt).getTime() + l.durationMinutes * 60_000 > new Date(state.now).getTime());
+  const next = selectLessons(state).find(
+    (l) =>
+      new Date(l.scheduledAt).getTime() + l.durationMinutes * 60_000 >
+      new Date(state.now).getTime(),
+  );
   const active = state.subscriptions.filter((s) => s.status === 'ACTIVE' || s.status === 'FROZEN');
-  const soonest = [...active].sort((a, b) => (a.validUntil ?? '').localeCompare(b.validUntil ?? ''))[0];
+  const soonest = [...active].sort((a, b) =>
+    (a.validUntil ?? '').localeCompare(b.validUntil ?? ''),
+  )[0];
   const count = (s: HomeworkItem['status']) => state.homework.filter((h) => h.status === s).length;
   const skill = (s: string) => state.skills.filter((k) => k.status === s).length;
   return {
@@ -105,7 +121,11 @@ export function selectDashboard(state: StudentState): StudentDashboard {
   };
 }
 
-function patchHomework(state: StudentState, id: string, patch: (h: HomeworkItem) => HomeworkItem): StudentState {
+function patchHomework(
+  state: StudentState,
+  id: string,
+  patch: (h: HomeworkItem) => HomeworkItem,
+): StudentState {
   return { ...state, homework: state.homework.map((h) => (h.homeworkId === id ? patch(h) : h)) };
 }
 
@@ -115,7 +135,11 @@ export function executeStudent(state: StudentState, cmd: StudentCommand): R {
       const h = state.homework.find((x) => x.homeworkId === cmd.homeworkId);
       if (!h) return fail('NOT_FOUND');
       if (h.status === 'REVIEWED') return fail('HOMEWORK_ALREADY_REVIEWED');
-      return { ok: true, state: patchHomework(state, h.homeworkId, (x) => ({ ...x, draftContent: cmd.content })), message: 'Черновик сохранён' };
+      return {
+        ok: true,
+        state: patchHomework(state, h.homeworkId, (x) => ({ ...x, draftContent: cmd.content })),
+        message: 'Черновик сохранён',
+      };
     }
     case 'homework.submit': {
       const h = state.homework.find((x) => x.homeworkId === cmd.homeworkId);
@@ -147,7 +171,8 @@ export function executeStudent(state: StudentState, cmd: StudentCommand): R {
     case 'lesson.requestReschedule': {
       const l = state.lessons.find((x) => x.lessonId === cmd.lessonId);
       if (!l) return fail('NOT_FOUND');
-      if (state.rescheduleRequests.some((r) => r.lessonId === l.lessonId)) return fail('RESCHEDULE_ALREADY_REQUESTED');
+      if (state.rescheduleRequests.some((r) => r.lessonId === l.lessonId))
+        return fail('RESCHEDULE_ALREADY_REQUESTED');
       if (!canRequestReschedule(l, state)) return fail('RESCHEDULE_TOO_LATE');
       if (cmd.comment.trim().length < 10) return fail('REASON_REQUIRED');
       return {
@@ -156,7 +181,13 @@ export function executeStudent(state: StudentState, cmd: StudentCommand): R {
           ...state,
           rescheduleRequests: [
             ...state.rescheduleRequests,
-            { lessonId: l.lessonId, createdAt: state.now, preferredDate: cmd.preferredDate, comment: cmd.comment.trim(), status: 'SENT' },
+            {
+              lessonId: l.lessonId,
+              createdAt: state.now,
+              preferredDate: cmd.preferredDate,
+              comment: cmd.comment.trim(),
+              status: 'SENT',
+            },
           ],
         },
         message: 'Запрос отправлен менеджеру. Урок остаётся в расписании до подтверждения.',
@@ -174,7 +205,9 @@ export function executeStudent(state: StudentState, cmd: StudentCommand): R {
         state: {
           ...state,
           disputes: [...state.disputes, h.lessonId],
-          history: state.history.map((x) => (x.lessonId === h.lessonId ? { ...x, canDispute: false } : x)),
+          history: state.history.map((x) =>
+            x.lessonId === h.lessonId ? { ...x, canDispute: false } : x,
+          ),
         },
         message: 'Обращение передано менеджеру. Решение по списанию принимает руководитель.',
       };
@@ -182,20 +215,45 @@ export function executeStudent(state: StudentState, cmd: StudentCommand): R {
     case 'report.read':
       return {
         ok: true,
-        state: { ...state, reports: state.reports.map((r) => (r.reportId === cmd.reportId ? { ...r, isNew: false } : r)) },
+        state: {
+          ...state,
+          reports: state.reports.map((r) =>
+            r.reportId === cmd.reportId ? { ...r, isNew: false } : r,
+          ),
+        },
         message: 'Отчёт отмечен прочитанным',
       };
     case 'notification.read':
       return {
         ok: true,
-        state: { ...state, notifications: state.notifications.map((n) => (n.notificationId === cmd.notificationId ? { ...n, isRead: true } : n)) },
+        state: {
+          ...state,
+          notifications: state.notifications.map((n) =>
+            n.notificationId === cmd.notificationId ? { ...n, isRead: true } : n,
+          ),
+        },
         message: 'Уведомление прочитано',
       };
     case 'notification.readAll':
-      return { ok: true, state: { ...state, notifications: state.notifications.map((n) => ({ ...n, isRead: true })) }, message: 'Все уведомления прочитаны' };
+      return {
+        ok: true,
+        state: {
+          ...state,
+          notifications: state.notifications.map((n) => ({ ...n, isRead: true })),
+        },
+        message: 'Все уведомления прочитаны',
+      };
     case 'reports.exportPdf':
-      return { ok: true, state: { ...state, pdfExport: 'PREPARING' }, message: 'Готовим PDF с образовательной историей…' };
+      return {
+        ok: true,
+        state: { ...state, pdfExport: 'PREPARING' },
+        message: 'Готовим PDF с образовательной историей…',
+      };
     case 'reports.exportReady':
-      return { ok: true, state: { ...state, pdfExport: 'READY' }, message: 'PDF готов к скачиванию' };
+      return {
+        ok: true,
+        state: { ...state, pdfExport: 'READY' },
+        message: 'PDF готов к скачиванию',
+      };
   }
 }

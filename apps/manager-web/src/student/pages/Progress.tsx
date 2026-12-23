@@ -20,13 +20,22 @@ export function StudentProgress() {
       <div className="page-head">
         <div>
           <h1>Навыки и цели</h1>
-          <p>Путь каждого навыка: «Знакомлюсь» → «Практикую» → «Применяю». Статус меняет преподаватель по понятным критериям — автоматического повышения нет.</p>
+          <p>
+            Путь каждого навыка: «Знакомлюсь» → «Практикую» → «Применяю». Статус меняет
+            преподаватель по понятным критериям — автоматического повышения нет.
+          </p>
         </div>
       </div>
 
       <div className="chips" role="group" aria-label="Предмет">
         {subjects.map((s) => (
-          <button key={s} type="button" className="chip" aria-pressed={subject === s} onClick={() => setSubject(s)}>
+          <button
+            key={s}
+            type="button"
+            className="chip"
+            aria-pressed={subject === s}
+            onClick={() => setSubject(s)}
+          >
             <img src={SUBJECT_ICON[s]} alt="" className="subject-art xs" />
             {s}
           </button>
@@ -37,29 +46,53 @@ export function StudentProgress() {
         <section className="card" aria-labelledby="h-map">
           <div className="card-head">
             <h3 id="h-map">Карта навыков: {subject}</h3>
-            <span className="right muted num" style={{ fontSize: 13 }}>{applied} из {skills.length} применяю</span>
+            <span className="right muted num" style={{ fontSize: 13 }}>
+              {applied} из {skills.length} применяю
+            </span>
           </div>
           <div style={{ display: 'grid', gap: 18 }}>
             {categories.map((c) => (
               <div key={c} style={{ display: 'grid', gap: 8 }}>
-                <span className="muted" style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '.06em' }}>{c}</span>
-                {skills.filter((s) => s.category === c).map((s) => {
-                  const idx = SKILL_STAGES.indexOf(s.status);
-                  return (
-                    <div key={s.skillId} className="skill-row">
-                      <div>
-                        <b>{s.name}</b>
-                        <span className="sub">обновлено {fmtDay(s.lastUpdatedAt)} · {s.lastUpdatedByTeacherName}</span>
+                <span
+                  className="muted"
+                  style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '.06em' }}
+                >
+                  {c}
+                </span>
+                {skills
+                  .filter((s) => s.category === c)
+                  .map((s) => {
+                    const idx = SKILL_STAGES.indexOf(s.status);
+                    return (
+                      <div key={s.skillId} className="skill-row">
+                        <div>
+                          <b>{s.name}</b>
+                          <span className="sub">
+                            обновлено {fmtDay(s.lastUpdatedAt)} · {s.lastUpdatedByTeacherName}
+                          </span>
+                        </div>
+                        <div
+                          className="stepper"
+                          role="img"
+                          aria-label={`${s.name}: ${skillStatus[s.status].label}`}
+                        >
+                          {SKILL_STAGES.map((st, i) => (
+                            <span
+                              key={st}
+                              className={i < idx ? 'done' : i === idx ? 'current' : ''}
+                            >
+                              {skillStatus[st].label}
+                            </span>
+                          ))}
+                        </div>
+                        {s.status === 'NOT_STUDIED' ? (
+                          <Badge tone="neutral">Ещё не изучали</Badge>
+                        ) : (
+                          <span />
+                        )}
                       </div>
-                      <div className="stepper" role="img" aria-label={`${s.name}: ${skillStatus[s.status].label}`}>
-                        {SKILL_STAGES.map((st, i) => (
-                          <span key={st} className={i < idx ? 'done' : i === idx ? 'current' : ''}>{skillStatus[st].label}</span>
-                        ))}
-                      </div>
-                      {s.status === 'NOT_STUDIED' ? <Badge tone="neutral">Ещё не изучали</Badge> : <span />}
-                    </div>
-                  );
-                })}
+                    );
+                  })}
               </div>
             ))}
           </div>
@@ -67,7 +100,9 @@ export function StudentProgress() {
 
         <aside className="stack">
           <section className="card" aria-labelledby="h-goals">
-            <div className="card-head"><h3 id="h-goals">Цели</h3></div>
+            <div className="card-head">
+              <h3 id="h-goals">Цели</h3>
+            </div>
             {goals.length === 0 ? (
               <p className="muted">Цели по предмету ещё не согласованы.</p>
             ) : (
@@ -75,12 +110,20 @@ export function StudentProgress() {
                 {goals.map((g) => (
                   <div key={g.goalId} style={{ display: 'grid', gap: 6 }}>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                      {g.status === 'ACHIEVED' && <CircleCheck size={18} color="var(--teal)" aria-label="Достигнута" />}
+                      {g.status === 'ACHIEVED' && (
+                        <CircleCheck size={18} color="var(--teal)" aria-label="Достигнута" />
+                      )}
                       <b style={{ fontWeight: 600 }}>{g.text}</b>
                     </div>
-                    <Bar value={g.progress} max={100} color={g.status === 'ACHIEVED' ? 'var(--teal)' : 'var(--violet)'} />
+                    <Bar
+                      value={g.progress}
+                      max={100}
+                      color={g.status === 'ACHIEVED' ? 'var(--teal)' : 'var(--violet)'}
+                    />
                     <span className="muted" style={{ fontSize: 12 }}>
-                      {g.status === 'ACHIEVED' ? `Достигнута ${fmtDay(g.updatedAt)} — поздравляем!` : `${g.progress}%${g.targetDate ? ` · к ${fmtDay(g.targetDate)}` : ''}`}
+                      {g.status === 'ACHIEVED'
+                        ? `Достигнута ${fmtDay(g.updatedAt)} — поздравляем!`
+                        : `${g.progress}%${g.targetDate ? ` · к ${fmtDay(g.targetDate)}` : ''}`}
                     </span>
                   </div>
                 ))}
@@ -88,13 +131,19 @@ export function StudentProgress() {
             )}
           </section>
           <section className="card">
-            <div className="card-head"><h3>Как читать карту</h3></div>
+            <div className="card-head">
+              <h3>Как читать карту</h3>
+            </div>
             <div style={{ display: 'grid', gap: 8, fontSize: 13 }}>
               {(['FAMILIARIZING', 'PRACTICING', 'APPLYING'] as const).map((s) => (
                 <div key={s} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <Badge tone={skillStatus[s].tone}>{skillStatus[s].label}</Badge>
                   <span className="muted">
-                    {s === 'FAMILIARIZING' ? 'разобрали тему на уроке' : s === 'PRACTICING' ? 'решаю с подсказками' : 'решаю самостоятельно'}
+                    {s === 'FAMILIARIZING'
+                      ? 'разобрали тему на уроке'
+                      : s === 'PRACTICING'
+                        ? 'решаю с подсказками'
+                        : 'решаю самостоятельно'}
                   </span>
                 </div>
               ))}

@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # A weekly run catches tests that depend on today's date and newly published vulnerabilities.
+    - cron: '0 5 * * 1'
 
 permissions:
   contents: read
@@ -13,24 +16,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  typecheck:
+  static:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with: { persist-credentials: false }
       - uses: ./.github/actions/setup
+      - run: pnpm audit --audit-level=high
+      - run: pnpm run format:check
+      - run: pnpm run lint
       - run: pnpm -r typecheck
-
-  lint:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/setup
-      - run: pnpm -r lint
-      - run: pnpm exec eslint infra scripts --max-warnings 0
 
   unit-test:
     runs-on: ubuntu-24.04
@@ -40,8 +36,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: ./.github/actions/setup
       - run: pnpm --filter @online-school/worker... build
-      - run: pnpm test:fnd:unit
-      - run: pnpm test:unit
+      - run: pnpm test
 
   migration-syntax:
     runs-on: ubuntu-24.04
@@ -99,40 +94,6 @@ jobs:
       - run: pnpm generate:client
       - run: git diff --exit-code -- packages/api-contracts/openapi packages/api-contracts/src/generated
 
-  student-module:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/setup
-      - run: pnpm --filter @online-school/api build && pnpm --filter @online-school/worker build
-      # Contract/HTTP tests use mock Prisma; they do not claim real CRM/payment acceptance.
-      - run: pnpm test:stu01
-      - run: pnpm test:stu02
-      - run: pnpm test:stu03
-      - run: pnpm test:stu04
-      - run: pnpm test:stu05
-      - run: pnpm test:stu06
-      - run: pnpm test:stu07
-      - run: pnpm test:stu08
-      - run: pnpm test:stu09
-      - run: pnpm test:stu10
-      - run: pnpm test:stu11
-
-  foundation-gate:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    env:
-      FND_WORKING_ORIGIN: https://onlineschool-xi.vercel.app
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/setup
-      - run: pnpm --filter @online-school/api build && pnpm --filter @online-school/worker build
-      # No PostgreSQL service or working database credentials. Missing acceptance groups fail visibly.
-      - run: pnpm test:fnd:ci
-
   docker-build:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -143,3 +104,16 @@ jobs:
       - run: docker compose config --quiet
       - run: docker compose build
       # No env files, Docker save, database dumps, traces or secret-bearing artifacts are uploaded.
+
+  ci-passed:
+    # The single check to require in branch protection: red, cancelled or skipped jobs all fail it.
+    if: always()
+    needs: [static, unit-test, migration-syntax, integration-test, build, docker-build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done

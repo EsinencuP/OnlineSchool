@@ -1,0 +1,5 @@
+# Same bytes on Windows, Linux and CI.
+* text=auto eol=lf
+# Prisma compares migration checksums, so their bytes must never be converted.
+packages/db/prisma/migrations/** -text
+packages/db/prisma/migrations-history/** -text
