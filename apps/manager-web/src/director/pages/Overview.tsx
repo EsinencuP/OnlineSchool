@@ -4,7 +4,17 @@ import { useManager } from '../../manager/store';
 import { AttentionItem, HBarList, KpiCard } from '../../shared/analytics';
 import { fmtDay, fmtMoney, fmtTime, plural, relative } from '../../shared/format';
 import { Avatar, Badge } from '../../shared/ui';
-import { ageDays, allDecisions, availability, DECISION_KINDS, decisionKind, liveStaff, managerMetrics, teacherMetrics, unresolvedKind } from '../logic';
+import {
+  ageDays,
+  allDecisions,
+  availability,
+  DECISION_KINDS,
+  decisionKind,
+  liveStaff,
+  managerMetrics,
+  teacherMetrics,
+  unresolvedKind,
+} from '../logic';
 import { useDirector } from '../store';
 import type { UnresolvedKind } from '../types';
 
@@ -36,7 +46,11 @@ export function DirectorOverview() {
           <span className="stale">Данные на {fmtTime(state.now)}</span>
         </div>
         <div className="actions">
-          <button type="button" className="btn btn-dark" onClick={() => navigate('/director/decisions')}>
+          <button
+            type="button"
+            className="btn btn-dark"
+            onClick={() => navigate('/director/decisions')}
+          >
             Очередь решений <ArrowUpRight size={16} />
           </button>
         </div>
@@ -47,7 +61,11 @@ export function DirectorOverview() {
           label="Ждут вашего решения"
           color="yellow"
           value={decisions.length}
-          context={oldest ? `старейшее — ${oldestDays ? `${oldestDays} ${plural(oldestDays, 'день', 'дня', 'дней')}` : 'сегодня'}${blocked ? ` · ${blocked} заблок.` : ''}` : 'очередь пуста'}
+          context={
+            oldest
+              ? `старейшее — ${oldestDays ? `${oldestDays} ${plural(oldestDays, 'день', 'дня', 'дней')}` : 'сегодня'}${blocked ? ` · ${blocked} заблок.` : ''}`
+              : 'очередь пуста'
+          }
           tone={oldestDays >= 3 ? 'problem' : decisions.length ? 'warn' : 'ok'}
           to="/director/decisions"
         />
@@ -55,23 +73,42 @@ export function DirectorOverview() {
           label="Открытые эскалации"
           color="coral"
           value={openEsc.length}
-          context={openEsc.length ? `${openEsc.filter((e) => e.reason === 'MANAGER_UNAVAILABLE').length} — менеджер недоступен` : 'все приняты'}
+          context={
+            openEsc.length
+              ? `${openEsc.filter((e) => e.reason === 'MANAGER_UNAVAILABLE').length} — менеджер недоступен`
+              : 'все приняты'
+          }
           tone={openEsc.length ? 'problem' : 'ok'}
           to="/director/team?tab=escalations"
         />
-        <KpiCard color="teal" label="Менеджеры на связи" value={`${available} / ${managers.length}`} context="сейчас" tone={available < managers.length ? 'warn' : 'neutral'} to="/director/team" />
+        <KpiCard
+          color="teal"
+          label="Менеджеры на связи"
+          value={`${available} / ${managers.length}`}
+          context="сейчас"
+          tone={available < managers.length ? 'warn' : 'neutral'}
+          to="/director/team"
+        />
         <KpiCard
           label="Долг перед преподавателями"
           color="blue"
           value={payroll ? fmtMoney(payroll.outstanding, payroll.currency) : '—'}
-          context={payroll ? `начислено ${fmtMoney(payroll.accrued, payroll.currency)} · выплачено ${fmtMoney(payroll.paid, payroll.currency)}` : 'нет данных'}
+          context={
+            payroll
+              ? `начислено ${fmtMoney(payroll.accrued, payroll.currency)} · выплачено ${fmtMoney(payroll.paid, payroll.currency)}`
+              : 'нет данных'
+          }
           to="/director/finance"
         />
         <KpiCard
           label="Блокеры закрытия периода"
           color="violet"
           value={period ? period.blockers : '—'}
-          context={period ? `период ${fmtDay(period.startsAt)} — ${fmtDay(new Date(new Date(period.endsAt).getTime() - 12 * 3600_000).toISOString())}` : 'нет периода'}
+          context={
+            period
+              ? `период ${fmtDay(period.startsAt)} — ${fmtDay(new Date(new Date(period.endsAt).getTime() - 12 * 3600_000).toISOString())}`
+              : 'нет периода'
+          }
           tone={period && period.blockers > 0 ? 'warn' : 'neutral'}
           to="/director/finance"
         />
@@ -97,7 +134,9 @@ export function DirectorOverview() {
                 to: `/director/decisions?kind=${k}`,
                 tone: old ? ('problem' as const) : undefined,
               };
-            }).filter((r) => r.value > 0).sort((a, b) => b.value - a.value)}
+            })
+              .filter((r) => r.value > 0)
+              .sort((a, b) => b.value - a.value)}
           />
         </section>
 
@@ -107,7 +146,9 @@ export function DirectorOverview() {
             <Badge tone={openEsc.length ? 'coral' : 'teal'}>{openEsc.length}</Badge>
           </div>
           {openEsc.length === 0 ? (
-            <p className="muted" style={{ fontSize: 13 }}>Все эскалации приняты.</p>
+            <p className="muted" style={{ fontSize: 13 }}>
+              Все эскалации приняты.
+            </p>
           ) : (
             <ul className="attn-list">
               {openEsc.map((e) => (
@@ -139,28 +180,47 @@ export function DirectorOverview() {
                 <tr>
                   <th scope="col">Менеджер</th>
                   <th scope="col">Статус</th>
-                  <th scope="col" className="r">Ученики</th>
-                  <th scope="col" className="r">Заявки</th>
-                  <th scope="col" className="r">Задачи</th>
-                  <th scope="col" className="r">Эскал.</th>
+                  <th scope="col" className="r">
+                    Ученики
+                  </th>
+                  <th scope="col" className="r">
+                    Заявки
+                  </th>
+                  <th scope="col" className="r">
+                    Задачи
+                  </th>
+                  <th scope="col" className="r">
+                    Эскал.
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {managers.map((m) => {
                   const mm = managerMetrics(m);
                   return (
-                    <tr key={m.id} tabIndex={0} onClick={() => navigate('/director/team')} onKeyDown={(e) => e.key === 'Enter' && navigate('/director/team')}>
+                    <tr
+                      key={m.id}
+                      tabIndex={0}
+                      onClick={() => navigate('/director/team')}
+                      onKeyDown={(e) => e.key === 'Enter' && navigate('/director/team')}
+                    >
                       <td>
                         <span className="cell-person">
                           <Avatar name={m.fullName} />
                           <b>{m.fullName}</b>
                         </span>
                       </td>
-                      <td><Badge tone={availability[mm.availability].tone}>{availability[mm.availability].label}</Badge></td>
+                      <td>
+                        <Badge tone={availability[mm.availability].tone}>
+                          {availability[mm.availability].label}
+                        </Badge>
+                      </td>
                       <td className="r">{mm.students}</td>
                       <td className="r">{mm.leads}</td>
                       <td className="r">{mm.openTasks}</td>
-                      <td className="r">{mm.openEscalations ? <span className="neg">{mm.openEscalations}</span> : 0}</td>
+                      <td className="r">
+                        {mm.openEscalations ? <span className="neg">{mm.openEscalations}</span> : 0}
+                      </td>
                     </tr>
                   );
                 })}
@@ -199,13 +259,20 @@ export function DirectorOverview() {
           label="Незакрытые финансовые факты по типам"
           empty="Блокеров нет — период можно закрывать"
           rows={(Object.keys(unresolvedKind) as UnresolvedKind[])
-            .map((k) => ({ key: k, label: unresolvedKind[k], value: state.unresolved.items.filter((i) => i.kind === k).length, to: `/director/finance?kind=${k}`, tone: 'warn' as const }))
+            .map((k) => ({
+              key: k,
+              label: unresolvedKind[k],
+              value: state.unresolved.items.filter((i) => i.kind === k).length,
+              to: `/director/finance?kind=${k}`,
+              tone: 'warn' as const,
+            }))
             .filter((r) => r.value > 0)}
         />
       </section>
 
       <p className="section-note">
-        Динамика выручки, удержание и отток учеников появятся после аналитических эндпоинтов API — сейчас у руководителя их нет, поэтому они не показаны.
+        Динамика выручки, удержание и отток учеников появятся после аналитических эндпоинтов API —
+        сейчас у руководителя их нет, поэтому они не показаны.
       </p>
     </div>
   );

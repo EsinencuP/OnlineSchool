@@ -69,14 +69,29 @@ export function Panel({
   }, [onClose]);
 
   return (
-    <div className={`overlay${variant === 'modal' ? ' center' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className={variant}>
+    <div
+      className={`overlay${variant === 'modal' ? ' center' : ''}`}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className={variant}
+      >
         <div className="drawer-head">
           {header}
           <div style={{ minWidth: 0 }}>
             <h2 id={titleId}>{title}</h2>
           </div>
-          <button type="button" className="icon-btn close-btn" onClick={onClose} aria-label="Закрыть">
+          <button
+            type="button"
+            className="icon-btn close-btn"
+            onClick={onClose}
+            aria-label="Закрыть"
+          >
             <X size={18} />
           </button>
         </div>
@@ -86,7 +101,15 @@ export function Panel({
   );
 }
 
-export function Notice({ tone, icon, children }: { tone: Tone; icon?: ReactNode; children: ReactNode }) {
+export function Notice({
+  tone,
+  icon,
+  children,
+}: {
+  tone: Tone;
+  icon?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <div className={`notice tone-${tone}`} role="note">
       {icon}

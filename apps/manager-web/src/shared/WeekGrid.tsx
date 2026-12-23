@@ -40,21 +40,38 @@ const noonKey = (d: Date) => d.toISOString().slice(0, 10);
 /** Monday-first week of day keys (YYYY-MM-DD, school timezone) around `nowIso`. */
 export function weekDays(nowIso: string, weekOffset: number): string[] {
   const today = keyToNoonUtc(dayKey(nowIso));
-  const monday = new Date(today.getTime() - ((today.getUTCDay() + 6) % 7) * 864e5 + weekOffset * 7 * 864e5);
+  const monday = new Date(
+    today.getTime() - ((today.getUTCDay() + 6) % 7) * 864e5 + weekOffset * 7 * 864e5,
+  );
   return Array.from({ length: 7 }, (_, i) => noonKey(new Date(monday.getTime() + i * 864e5)));
 }
 
 /** Day key shifted by n days. */
-export const addDays = (key: string, n: number) => noonKey(new Date(keyToNoonUtc(key).getTime() + n * 864e5));
+export const addDays = (key: string, n: number) =>
+  noonKey(new Date(keyToNoonUtc(key).getTime() + n * 864e5));
 
-const fmtKey = (key: string, opts: Intl.DateTimeFormatOptions) => keyToNoonUtc(key).toLocaleDateString('ru-RU', { timeZone: 'UTC', ...opts });
-export const dayLabel = (key: string) => fmtKey(key, { weekday: 'long', day: 'numeric', month: 'long' });
-export const weekRangeLabel = (days: string[]) => `${fmtKey(days[0]!, { day: 'numeric', month: 'long' })} — ${fmtKey(days[6]!, { day: 'numeric', month: 'long' })}`;
+const fmtKey = (key: string, opts: Intl.DateTimeFormatOptions) =>
+  keyToNoonUtc(key).toLocaleDateString('ru-RU', { timeZone: 'UTC', ...opts });
+export const dayLabel = (key: string) =>
+  fmtKey(key, { weekday: 'long', day: 'numeric', month: 'long' });
+export const weekRangeLabel = (days: string[]) =>
+  `${fmtKey(days[0]!, { day: 'numeric', month: 'long' })} — ${fmtKey(days[6]!, { day: 'numeric', month: 'long' })}`;
 
 export function dayColumns(days: string[]): GridColumn[] {
   return days.map((k) => {
     const wd = (keyToNoonUtc(k).getUTCDay() + 6) % 7;
-    return { key: k, day: k, head: <>{DOW[wd]}<b className="num">{keyToNoonUtc(k).getUTCDate()}</b></>, label: `${DOW[wd]} ${keyToNoonUtc(k).getUTCDate()}`, weekend: wd >= 5 };
+    return {
+      key: k,
+      day: k,
+      head: (
+        <>
+          {DOW[wd]}
+          <b className="num">{keyToNoonUtc(k).getUTCDate()}</b>
+        </>
+      ),
+      label: `${DOW[wd]} ${keyToNoonUtc(k).getUTCDate()}`,
+      weekend: wd >= 5,
+    };
   });
 }
 
@@ -64,7 +81,9 @@ export function dayColumns(days: string[]): GridColumn[] {
  */
 export function layoutLanes(items: { id: string; startsAt: string; endsAt: string }[]) {
   const out = new Map<string, { lane: number; of: number }>();
-  const sorted = [...items].sort((a, b) => a.startsAt.localeCompare(b.startsAt) || b.endsAt.localeCompare(a.endsAt));
+  const sorted = [...items].sort(
+    (a, b) => a.startsAt.localeCompare(b.startsAt) || b.endsAt.localeCompare(a.endsAt),
+  );
   let cluster: { id: string; lane: number }[] = [];
   let laneEnds: string[] = [];
   let clusterEnd = '';
@@ -109,16 +128,38 @@ export function WeekGrid({
   const todayKey = dayKey(now);
   // Widen the default 09–21 window so early or late lessons are never dropped.
   const shown = items.filter((it) => cols.some((c) => c.day === dayKey(it.startsAt)));
-  const startH = Math.max(0, Math.min(GRID_START_H, ...shown.map((it) => Math.floor(hourOf(it.startsAt)))));
-  const endH = Math.min(24, Math.max(GRID_END_H, ...shown.map((it) => Math.ceil(hourOf(it.startsAt) + (new Date(it.endsAt).getTime() - new Date(it.startsAt).getTime()) / 3600_000))));
+  const startH = Math.max(
+    0,
+    Math.min(GRID_START_H, ...shown.map((it) => Math.floor(hourOf(it.startsAt)))),
+  );
+  const endH = Math.min(
+    24,
+    Math.max(
+      GRID_END_H,
+      ...shown.map((it) =>
+        Math.ceil(
+          hourOf(it.startsAt) +
+            (new Date(it.endsAt).getTime() - new Date(it.startsAt).getTime()) / 3600_000,
+        ),
+      ),
+    ),
+  );
   const hours = endH - startH;
   const nowTop = (hourOf(now) - startH) * ROW;
 
   return (
-    <div className="week" role="region" aria-label="Расписание" style={{ ['--cols' as string]: cols.length }}>
+    <div
+      className="week"
+      role="region"
+      aria-label="Расписание"
+      style={{ ['--cols' as string]: cols.length }}
+    >
       <div />
       {cols.map((c) => (
-        <div key={c.key} className={`week-day-head${!columns && c.day === todayKey ? ' today' : ''}`}>
+        <div
+          key={c.key}
+          className={`week-day-head${!columns && c.day === todayKey ? ' today' : ''}`}
+        >
           {c.head}
         </div>
       ))}
@@ -130,10 +171,17 @@ export function WeekGrid({
         ))}
       </div>
       {cols.map((c, i) => {
-        const colItems = items.filter((it) => dayKey(it.startsAt) === c.day && (!columns || it.column === c.key));
+        const colItems = items.filter(
+          (it) => dayKey(it.startsAt) === c.day && (!columns || it.column === c.key),
+        );
         const lanes = layoutLanes(colItems);
         return (
-          <div key={c.key} className={`week-col${c.weekend ? ' weekend' : ''}`} role="group" aria-label={`${c.label}: ${colItems.length}`}>
+          <div
+            key={c.key}
+            className={`week-col${c.weekend ? ' weekend' : ''}`}
+            role="group"
+            aria-label={`${c.label}: ${colItems.length}`}
+          >
             {Array.from({ length: hours }, (_, h) => (
               <div key={h} className="week-slot-line" />
             ))}
@@ -141,15 +189,25 @@ export function WeekGrid({
               <div
                 key={k}
                 className="avail-shade"
-                style={{ top: (Math.max(w.from, startH) - startH) * ROW, height: Math.max(0, Math.min(w.to, endH) - Math.max(w.from, startH)) * ROW }}
+                style={{
+                  top: (Math.max(w.from, startH) - startH) * ROW,
+                  height: Math.max(0, Math.min(w.to, endH) - Math.max(w.from, startH)) * ROW,
+                }}
                 aria-hidden="true"
               />
             ))}
-            {c.day === todayKey && nowTop > 0 && nowTop < hours * ROW && <div className="now-marker" style={{ top: nowTop }} aria-hidden="true" />}
+            {c.day === todayKey && nowTop > 0 && nowTop < hours * ROW && (
+              <div className="now-marker" style={{ top: nowTop }} aria-hidden="true" />
+            )}
             {colItems.map((it) => {
               const { lane, of } = lanes.get(it.id) ?? { lane: 0, of: 1 };
               const top = (hourOf(it.startsAt) - startH) * ROW;
-              const height = Math.max(28, ((new Date(it.endsAt).getTime() - new Date(it.startsAt).getTime()) / 3600_000) * ROW - 4);
+              const height = Math.max(
+                28,
+                ((new Date(it.endsAt).getTime() - new Date(it.startsAt).getTime()) / 3600_000) *
+                  ROW -
+                  4,
+              );
               return (
                 <button
                   key={it.id}

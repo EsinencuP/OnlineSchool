@@ -19,7 +19,10 @@ function greeting(iso: string) {
   return 'Добрый вечер';
 }
 
-const dayLabel = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'short' }).replace('.', '');
+const dayLabel = (key: string) =>
+  new Date(`${key}T12:00:00Z`)
+    .toLocaleDateString('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'short' })
+    .replace('.', '');
 
 /**
  * Manager home. Question: "What do I have to do now, and how is my funnel doing?"
@@ -37,7 +40,9 @@ export function Dashboard() {
   const openTasks = state.tasks.filter((t) => t.status === 'OPEN' || t.status === 'IN_PROGRESS');
   const debtors = state.students.filter((s) => s.balance.startsWith('-'));
   const debtTotal = (-debtors.reduce((a, s) => a + Number(s.balance), 0)).toFixed(2);
-  const pendingTotal = d.pendingPayments.totalsByCurrency.map((t) => fmtMoney(t.amount, t.currency)).join(' · ') || '0 лей';
+  const pendingTotal =
+    d.pendingPayments.totalsByCurrency.map((t) => fmtMoney(t.amount, t.currency)).join(' · ') ||
+    '0 лей';
   const notSent = state.payments.filter((p) => p.status === 'PENDING');
   const atDirector = state.payments.filter((p) => p.status === 'AWAITING_APPROVAL');
   const rejected = state.payments.filter((p) => p.status === 'REJECTED');
@@ -48,21 +53,64 @@ export function Dashboard() {
 
   // 30-day cohort from the lead records (school days). "Стали учениками" counts leads created
   // that day that are CONVERTED now, so the last cumulative point equals the 30-day KPI.
-  const days = Array.from({ length: 30 }, (_, k) => dayKey(new Date(now - (29 - k) * D).toISOString()));
+  const days = Array.from({ length: 30 }, (_, k) =>
+    dayKey(new Date(now - (29 - k) * D).toISOString()),
+  );
   const inWindow = state.leads.filter((l) => now - new Date(l.createdAt).getTime() < 30 * D);
   const created = days.map((k) => inWindow.filter((l) => dayKey(l.createdAt) === k).length);
-  const converted = days.map((k) => inWindow.filter((l) => dayKey(l.createdAt) === k && l.stage === 'CONVERTED').length);
+  const converted = days.map(
+    (k) => inWindow.filter((l) => dayKey(l.createdAt) === k && l.stage === 'CONVERTED').length,
+  );
   const cum = (arr: number[], i: number) => arr.slice(0, i + 1).reduce((a, b) => a + b, 0);
   const wonTotal = cum(converted, 29);
   const conv30 = inWindow.length ? Math.round((wonTotal / inWindow.length) * 100) : null;
 
-  const critical = openTasks.filter((t) => t.isOverdue).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+  const critical = openTasks
+    .filter((t) => t.isOverdue)
+    .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
   const attention = [
-    ...critical.map((t) => ({ key: `t-${t.taskId}`, tone: 'problem' as const, title: `${t.studentName} · ${taskType[t.type].label}`, meta: `просрочена ${relative(t.dueAt, state.now).replace(' назад', '')}`, to: `/manager/tasks?task=${t.taskId}`, action: 'Открыть задачу' })),
-    ...noLink.map((l) => ({ key: `l-${l.lessonId}`, tone: 'problem' as const, title: `${l.studentName} · урок без ссылки на встречу`, meta: `${fmtDay(l.startsAt)}, ${fmtTime(l.startsAt)} · ${l.teacherName}`, to: `/manager/schedule?lesson=${l.lessonId}`, action: 'К уроку' })),
-    ...rejected.map((p) => ({ key: `r-${p.id}`, tone: 'warn' as const, title: `${p.studentName} · оплата отклонена директором`, meta: p.rejectionReason ?? fmtMoney(p.amount, p.currency), to: '/manager/payments', action: 'К платежу' })),
-    ...notSent.map((p) => ({ key: `p-${p.id}`, tone: 'warn' as const, title: `${p.studentName} · платёж не отправлен на подтверждение`, meta: fmtMoney(p.amount, p.currency), to: '/manager/payments', action: 'Отправить' })),
-    ...d.expiringSubscriptions.filter((s) => s.remainingLessons <= 2).map((s) => ({ key: `s-${s.subscriptionId}`, tone: 'info' as const, title: `${s.studentName} · абонемент заканчивается`, meta: `${s.remainingLessons} ${plural(s.remainingLessons, 'занятие', 'занятия', 'занятий')} · до ${fmtDay(s.endsAt)}`, to: `/manager/students?id=${s.studentId}`, action: 'Продлить' })),
+    ...critical.map((t) => ({
+      key: `t-${t.taskId}`,
+      tone: 'problem' as const,
+      title: `${t.studentName} · ${taskType[t.type].label}`,
+      meta: `просрочена ${relative(t.dueAt, state.now).replace(' назад', '')}`,
+      to: `/manager/tasks?task=${t.taskId}`,
+      action: 'Открыть задачу',
+    })),
+    ...noLink.map((l) => ({
+      key: `l-${l.lessonId}`,
+      tone: 'problem' as const,
+      title: `${l.studentName} · урок без ссылки на встречу`,
+      meta: `${fmtDay(l.startsAt)}, ${fmtTime(l.startsAt)} · ${l.teacherName}`,
+      to: `/manager/schedule?lesson=${l.lessonId}`,
+      action: 'К уроку',
+    })),
+    ...rejected.map((p) => ({
+      key: `r-${p.id}`,
+      tone: 'warn' as const,
+      title: `${p.studentName} · оплата отклонена директором`,
+      meta: p.rejectionReason ?? fmtMoney(p.amount, p.currency),
+      to: '/manager/payments',
+      action: 'К платежу',
+    })),
+    ...notSent.map((p) => ({
+      key: `p-${p.id}`,
+      tone: 'warn' as const,
+      title: `${p.studentName} · платёж не отправлен на подтверждение`,
+      meta: fmtMoney(p.amount, p.currency),
+      to: '/manager/payments',
+      action: 'Отправить',
+    })),
+    ...d.expiringSubscriptions
+      .filter((s) => s.remainingLessons <= 2)
+      .map((s) => ({
+        key: `s-${s.subscriptionId}`,
+        tone: 'info' as const,
+        title: `${s.studentName} · абонемент заканчивается`,
+        meta: `${s.remainingLessons} ${plural(s.remainingLessons, 'занятие', 'занятия', 'занятий')} · до ${fmtDay(s.endsAt)}`,
+        to: `/manager/students?id=${s.studentId}`,
+        action: 'Продлить',
+      })),
   ];
 
   return (
@@ -73,13 +121,26 @@ export function Dashboard() {
             {greeting(state.now)}, {firstName}
           </h1>
           <p>
-            {d.overdueTasks.count} {plural(d.overdueTasks.count, 'просроченная задача', 'просроченные задачи', 'просроченных задач')} из {openTasks.length} открытых, {d.leads.countsByStage.NEW}{' '}
-            {plural(d.leads.countsByStage.NEW, 'новая заявка', 'новые заявки', 'новых заявок')} и {d.pendingPayments.count} {plural(d.pendingPayments.count, 'платёж', 'платежа', 'платежей')} в работе.
+            {d.overdueTasks.count}{' '}
+            {plural(
+              d.overdueTasks.count,
+              'просроченная задача',
+              'просроченные задачи',
+              'просроченных задач',
+            )}{' '}
+            из {openTasks.length} открытых, {d.leads.countsByStage.NEW}{' '}
+            {plural(d.leads.countsByStage.NEW, 'новая заявка', 'новые заявки', 'новых заявок')} и{' '}
+            {d.pendingPayments.count}{' '}
+            {plural(d.pendingPayments.count, 'платёж', 'платежа', 'платежей')} в работе.
           </p>
           <span className="stale">Данные на {fmtTime(state.now)}</span>
         </div>
         <div className="actions">
-          <button type="button" className="btn btn-ghost" onClick={() => navigate('/manager/leads?new=1')}>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => navigate('/manager/leads?new=1')}
+          >
             Новая заявка
           </button>
           <button type="button" className="btn btn-dark" onClick={() => navigate('/manager/tasks')}>
@@ -101,7 +162,9 @@ export function Dashboard() {
                   <span>открытых</span>
                 </Link>
                 <Link to="/manager/leads?overdue=1" className="metric metric-link">
-                  <b className={`num${d.leads.overdueFollowups ? ' neg' : ''}`}>{d.leads.overdueFollowups}</b>
+                  <b className={`num${d.leads.overdueFollowups ? ' neg' : ''}`}>
+                    {d.leads.overdueFollowups}
+                  </b>
                   <span>без контакта в срок</span>
                 </Link>
                 <div className="metric">
@@ -149,10 +212,29 @@ export function Dashboard() {
                   label="Новые заявки по дням за 30 дней и сколько из них стали учениками"
                   height={170}
                   labels={days.map(dayLabel)}
-                  tipTitle={(i) => new Date(`${days[i]}T12:00:00Z`).toLocaleDateString('ru-RU', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'long' })}
+                  tipTitle={(i) =>
+                    new Date(`${days[i]}T12:00:00Z`).toLocaleDateString('ru-RU', {
+                      timeZone: 'UTC',
+                      weekday: 'short',
+                      day: 'numeric',
+                      month: 'long',
+                    })
+                  }
                   series={[
-                    { key: 'new', name: 'Новые заявки', color: 'rgb(13 26 56 / 30%)', type: 'bar', values: created },
-                    { key: 'won', name: 'Из них стали учениками', color: 'var(--ink)', type: 'bar', values: converted },
+                    {
+                      key: 'new',
+                      name: 'Новые заявки',
+                      color: 'rgb(13 26 56 / 30%)',
+                      type: 'bar',
+                      values: created,
+                    },
+                    {
+                      key: 'won',
+                      name: 'Из них стали учениками',
+                      color: 'var(--ink)',
+                      type: 'bar',
+                      values: converted,
+                    },
                   ]}
                   extra={(i) => {
                     const c = cum(created, i);
@@ -178,9 +260,12 @@ export function Dashboard() {
                   <span>заморожены</span>
                 </Link>
                 <Link to="/manager/students?status=DEBT" className="metric metric-link">
-                  <b className={`num${debtors.length ? ' neg' : ''}`}>{debtors.length ? fmtMoney(debtTotal, debtors[0]!.balanceCurrency) : '0'}</b>
+                  <b className={`num${debtors.length ? ' neg' : ''}`}>
+                    {debtors.length ? fmtMoney(debtTotal, debtors[0]!.balanceCurrency) : '0'}
+                  </b>
                   <span>
-                    долг · {debtors.length} {plural(debtors.length, 'ученик', 'ученика', 'учеников')}
+                    долг · {debtors.length}{' '}
+                    {plural(debtors.length, 'ученик', 'ученика', 'учеников')}
                   </span>
                 </Link>
               </div>
@@ -192,7 +277,8 @@ export function Dashboard() {
                 <Link to="/manager/payments" className="metric metric-link">
                   <b className="num">{pendingTotal}</b>
                   <span>
-                    {d.pendingPayments.count} {plural(d.pendingPayments.count, 'платёж', 'платежа', 'платежей')}
+                    {d.pendingPayments.count}{' '}
+                    {plural(d.pendingPayments.count, 'платёж', 'платежа', 'платежей')}
                   </span>
                 </Link>
                 <div className="metric">
@@ -211,10 +297,15 @@ export function Dashboard() {
             <div className="card-head">
               <h3 id="h-attn">Требует внимания</h3>
               <Badge tone={attention.length ? 'coral' : 'teal'}>{attention.length}</Badge>
-              {d.priority && d.priority.criticalCount > 0 && <span className="right section-note">срочную задачу нужно принять за 10 минут</span>}
+              {d.priority && d.priority.criticalCount > 0 && (
+                <span className="right section-note">срочную задачу нужно принять за 10 минут</span>
+              )}
             </div>
             {attention.length === 0 ? (
-              <Empty title="Всё под контролем" text="Просрочек, уроков без ссылки и зависших платежей нет." />
+              <Empty
+                title="Всё под контролем"
+                text="Просрочек, уроков без ссылки и зависших платежей нет."
+              />
             ) : (
               <ul className="attn-list">
                 {(showAll ? attention : attention.slice(0, 5)).map(({ key, ...a }) => (
@@ -223,7 +314,12 @@ export function Dashboard() {
               </ul>
             )}
             {attention.length > 5 && (
-              <button type="button" className="link" style={{ marginTop: 12 }} onClick={() => setShowAll((v) => !v)}>
+              <button
+                type="button"
+                className="link"
+                style={{ marginTop: 12 }}
+                onClick={() => setShowAll((v) => !v)}
+              >
                 {showAll ? 'Свернуть' : `Показать все · ${attention.length}`}
               </button>
             )}
@@ -240,15 +336,26 @@ export function Dashboard() {
               ) : (
                 <div className="list">
                   {d.expiringSubscriptions.map((s) => {
-                    const total = state.subscriptions.find((x) => x.id === s.subscriptionId)?.totalLessons ?? null;
+                    const total =
+                      state.subscriptions.find((x) => x.id === s.subscriptionId)?.totalLessons ??
+                      null;
                     return (
-                      <button key={s.subscriptionId} type="button" className="row-item" onClick={() => navigate(`/manager/students?id=${s.studentId}`)}>
+                      <button
+                        key={s.subscriptionId}
+                        type="button"
+                        className="row-item"
+                        onClick={() => navigate(`/manager/students?id=${s.studentId}`)}
+                      >
                         <Avatar name={s.studentName} />
                         <span className="grow">
                           <span className="title">{s.studentName}</span>
                           <span className="sub">
-                            <b className={s.remainingLessons <= 2 ? 'neg' : undefined}>{s.remainingLessons}</b>
-                            {total ? ` из ${total}` : ''} {plural(s.remainingLessons, 'занятие', 'занятия', 'занятий')} · до {fmtDay(s.endsAt)}
+                            <b className={s.remainingLessons <= 2 ? 'neg' : undefined}>
+                              {s.remainingLessons}
+                            </b>
+                            {total ? ` из ${total}` : ''}{' '}
+                            {plural(s.remainingLessons, 'занятие', 'занятия', 'занятий')} · до{' '}
+                            {fmtDay(s.endsAt)}
                           </span>
                         </span>
                         <span className="time-pill">{relative(s.endsAt, state.now)}</span>
@@ -268,7 +375,12 @@ export function Dashboard() {
               ) : (
                 <div className="list">
                   {d.upcomingLessons.slice(0, 5).map((l) => (
-                    <button key={l.lessonId} type="button" className="row-item" onClick={() => navigate(`/manager/schedule?lesson=${l.lessonId}`)}>
+                    <button
+                      key={l.lessonId}
+                      type="button"
+                      className="row-item"
+                      onClick={() => navigate(`/manager/schedule?lesson=${l.lessonId}`)}
+                    >
                       <span className="time-pill num">{fmtTime(l.startsAt)}</span>
                       <span className="grow">
                         <span className="title">{l.studentName}</span>
@@ -288,7 +400,12 @@ export function Dashboard() {
                     </button>
                   ))}
                   {d.upcomingLessons.length > 5 && (
-                    <button type="button" className="link" style={{ justifySelf: 'start' }} onClick={() => navigate('/manager/schedule')}>
+                    <button
+                      type="button"
+                      className="link"
+                      style={{ justifySelf: 'start' }}
+                      onClick={() => navigate('/manager/schedule')}
+                    >
                       Ещё {d.upcomingLessons.length - 5} в расписании
                     </button>
                   )}
@@ -299,7 +416,16 @@ export function Dashboard() {
         </div>
 
         <aside className="side-col" aria-label="Календарь и день">
-          <MiniCalendar now={state.now} busy={new Set(state.lessons.filter((l) => l.status !== 'CANCELLED').map((l) => dayKey(l.startsAt)))} />
+          <MiniCalendar
+            now={state.now}
+            busy={
+              new Set(
+                state.lessons
+                  .filter((l) => l.status !== 'CANCELLED')
+                  .map((l) => dayKey(l.startsAt)),
+              )
+            }
+          />
           <DayTimeline />
         </aside>
       </div>
@@ -311,7 +437,9 @@ function DayTimeline() {
   const { state } = useManager();
   const navigate = useNavigate();
   const todayKey = dayKey(state.now);
-  const items = state.lessons.filter((l) => dayKey(l.startsAt) === todayKey && l.status !== 'CANCELLED').sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const items = state.lessons
+    .filter((l) => dayKey(l.startsAt) === todayKey && l.status !== 'CANCELLED')
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const nowIdx = items.findIndex((l) => l.startsAt > state.now);
 
   return (
@@ -334,9 +462,15 @@ function DayTimeline() {
                   <i />
                 </div>
               )}
-              <button type="button" className="tl-item tl-btn" onClick={() => navigate(`/manager/schedule?lesson=${l.lessonId}`)}>
+              <button
+                type="button"
+                className="tl-item tl-btn"
+                onClick={() => navigate(`/manager/schedule?lesson=${l.lessonId}`)}
+              >
                 <span className="tl-time num">{fmtTime(l.startsAt)}</span>
-                <span className={`tl-card${l.kind === 'TRIAL' ? ' trial' : ''}${l.endsAt < state.now ? ' past' : ''}`}>
+                <span
+                  className={`tl-card${l.kind === 'TRIAL' ? ' trial' : ''}${l.endsAt < state.now ? ' past' : ''}`}
+                >
                   <b>{l.studentName}</b>
                   <span>
                     {l.kind === 'TRIAL' ? 'Пробный · ' : ''}
@@ -348,7 +482,12 @@ function DayTimeline() {
           ))}
         </div>
       )}
-      <button type="button" className="btn btn-dark" style={{ width: '100%', marginTop: 14 }} onClick={() => navigate('/manager/schedule')}>
+      <button
+        type="button"
+        className="btn btn-dark"
+        style={{ width: '100%', marginTop: 14 }}
+        onClick={() => navigate('/manager/schedule')}
+      >
         Открыть расписание
       </button>
     </section>

@@ -41,31 +41,66 @@ export function Tasks() {
       <div className="page-head">
         <div>
           <h1>Задачи</h1>
-          <p>Задачи создаются из событий платформы (заявки, переносы, споры, окончание абонемента) и вручную. Срочную задачу нужно принять в течение 10 минут.</p>
+          <p>
+            Задачи создаются из событий платформы (заявки, переносы, споры, окончание абонемента) и
+            вручную. Срочную задачу нужно принять в течение 10 минут.
+          </p>
         </div>
       </div>
 
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
         <div className="chips" role="group" aria-label="Очередь">
-          {([['active', 'Активные'], ['overdue', 'Просроченные'], ['done', 'Закрытые']] as const).map(([k, label]) => (
-            <button key={k} type="button" className="chip" aria-pressed={tab === k} onClick={() => setTab(k)}>
+          {(
+            [
+              ['active', 'Активные'],
+              ['overdue', 'Просроченные'],
+              ['done', 'Закрытые'],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              className="chip"
+              aria-pressed={tab === k}
+              onClick={() => setTab(k)}
+            >
               {label} <span className="n">{byTab[k].length}</span>
             </button>
           ))}
         </div>
-        <label htmlFor="task-type" className="sr-only">Тип задачи</label>
-        <select id="task-type" className="chip" style={{ marginLeft: 'auto' }} value={type} onChange={(e) => setType(e.target.value as TaskType | 'ALL')}>
+        <label htmlFor="task-type" className="sr-only">
+          Тип задачи
+        </label>
+        <select
+          id="task-type"
+          className="chip"
+          style={{ marginLeft: 'auto' }}
+          value={type}
+          onChange={(e) => setType(e.target.value as TaskType | 'ALL')}
+        >
           <option value="ALL">Все типы</option>
-          {Object.entries(taskType).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+          {Object.entries(taskType).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v.label}
+            </option>
+          ))}
         </select>
       </div>
 
       {rows.length === 0 ? (
-        <section className="card"><Empty title="Здесь пусто" text="Задач по выбранному фильтру нет." /></section>
+        <section className="card">
+          <Empty title="Здесь пусто" text="Задач по выбранному фильтру нет." />
+        </section>
       ) : (
         <div className="list" style={{ gap: 10 }}>
           {rows.map((t) => (
-            <button key={t.taskId} type="button" className="row-item card" style={{ padding: 16, borderRadius: 20 }} onClick={() => open(t.taskId)}>
+            <button
+              key={t.taskId}
+              type="button"
+              className="row-item card"
+              style={{ padding: 16, borderRadius: 20 }}
+              onClick={() => open(t.taskId)}
+            >
               <Avatar name={t.studentName} />
               <span className="grow">
                 <span className="title">{t.studentName}</span>
@@ -74,7 +109,9 @@ export function Tasks() {
               <span className="chips" style={{ justifyContent: 'flex-end' }}>
                 <Badge tone={taskType[t.type].tone}>{taskType[t.type].label}</Badge>
                 <Badge tone={taskStatus[t.status].tone}>{taskStatus[t.status].label}</Badge>
-                {t.approvalStatus !== 'NONE' && <Badge tone="violet">{approvalStatus[t.approvalStatus]}</Badge>}
+                {t.approvalStatus !== 'NONE' && (
+                  <Badge tone="violet">{approvalStatus[t.approvalStatus]}</Badge>
+                )}
               </span>
               {(t.status === 'OPEN' || t.status === 'IN_PROGRESS') && (
                 <span className={`time-pill${t.isOverdue ? ' overdue' : ''}`}>
@@ -119,7 +156,9 @@ function TaskDrawer({ task, onClose }: { task: ManagerTask; onClose: () => void 
       <div className="chips">
         <Badge tone={taskStatus[task.status].tone}>{taskStatus[task.status].label}</Badge>
         {task.isOverdue && <Badge tone="coral">Просрочена</Badge>}
-        {task.approvalStatus !== 'NONE' && <Badge tone="violet">{approvalStatus[task.approvalStatus]}</Badge>}
+        {task.approvalStatus !== 'NONE' && (
+          <Badge tone="violet">{approvalStatus[task.approvalStatus]}</Badge>
+        )}
       </div>
 
       <section className="card">
@@ -130,7 +169,8 @@ function TaskDrawer({ task, onClose }: { task: ManagerTask; onClose: () => void 
           <dd>{fmtDateTime(task.createdAt)}</dd>
           <dt>Срок</dt>
           <dd>
-            {fmtDateTime(task.dueAt)} <span className="muted">({relative(task.dueAt, state.now)})</span>
+            {fmtDateTime(task.dueAt)}{' '}
+            <span className="muted">({relative(task.dueAt, state.now)})</span>
           </dd>
           {task.escalatedAt && (
             <>
@@ -142,16 +182,32 @@ function TaskDrawer({ task, onClose }: { task: ManagerTask; onClose: () => void 
       </section>
 
       <section className="card">
-        <div className="card-head"><h3>Детали</h3></div>
+        <div className="card-head">
+          <h3>Детали</h3>
+        </div>
         {p.kind === 'TaskGeneralPayloadDto' && <p>{p.text}</p>}
-        {p.kind === 'TaskLeadPayloadDto' && <p>Свяжитесь с семьёй и зафиксируйте результат контакта. Стадия заявки меняется в разделе «Заявки».</p>}
-        {p.kind === 'TaskExpiringPayloadDto' && <p>Абонемент заканчивается {fmtDateTime(p.endsAt)}. Предложите продление и зарегистрируйте платёж.</p>}
+        {p.kind === 'TaskLeadPayloadDto' && (
+          <p>
+            Свяжитесь с семьёй и зафиксируйте результат контакта. Стадия заявки меняется в разделе
+            «Заявки».
+          </p>
+        )}
+        {p.kind === 'TaskExpiringPayloadDto' && (
+          <p>
+            Абонемент заканчивается {fmtDateTime(p.endsAt)}. Предложите продление и зарегистрируйте
+            платёж.
+          </p>
+        )}
         {p.kind === 'TaskReschedulePayloadDto' && (
           <dl className="kv">
             <dt>Текущее время</dt>
             <dd>{fmtDateTime(p.currentStartsAt)}</dd>
             <dt>Пожелания</dt>
-            <dd>{p.preferredWindows.map((w) => `${fmtDateTime(w.from)}–${fmtDateTime(w.to).split(', ')[1]}`).join('; ') || '—'}</dd>
+            <dd>
+              {p.preferredWindows
+                .map((w) => `${fmtDateTime(w.from)}–${fmtDateTime(w.to).split(', ')[1]}`)
+                .join('; ') || '—'}
+            </dd>
             {p.studentComment && (
               <>
                 <dt>Комментарий</dt>
@@ -164,14 +220,18 @@ function TaskDrawer({ task, onClose }: { task: ManagerTask; onClose: () => void 
           <div style={{ display: 'grid', gap: 12 }}>
             <dl className="kv">
               <dt>Списано</dt>
-              <dd className="num">{p.chargedLessons} зан.{p.chargedAmount ? ` · ${fmtMoney(p.chargedAmount, p.currency ?? 'MDL')}` : ''}</dd>
+              <dd className="num">
+                {p.chargedLessons} зан.
+                {p.chargedAmount ? ` · ${fmtMoney(p.chargedAmount, p.currency ?? 'MDL')}` : ''}
+              </dd>
               <dt>Проводка</dt>
               <dd className="num">{p.ledgerRef ?? '—'}</dd>
               <dt>Жалоба</dt>
               <dd>«{p.studentComment}»</dd>
             </dl>
             <Notice tone="violet" icon={<TriangleAlert size={16} />}>
-              Менеджер предлагает решение, полную отмену списания исполняет директор. Частичный возврат уходит на ручную финансовую проверку.
+              Менеджер предлагает решение, полную отмену списания исполняет директор. Частичный
+              возврат уходит на ручную финансовую проверку.
             </Notice>
           </div>
         )}
@@ -180,7 +240,11 @@ function TaskDrawer({ task, onClose }: { task: ManagerTask; onClose: () => void 
       {active && (
         <section className="card" aria-label="Действия по задаче">
           {task.status === 'OPEN' ? (
-            <button type="button" className="btn btn-dark" onClick={() => run({ type: 'task.claim', taskId: task.taskId })}>
+            <button
+              type="button"
+              className="btn btn-dark"
+              onClick={() => run({ type: 'task.claim', taskId: task.taskId })}
+            >
               <Clock size={16} /> Взять в работу
             </button>
           ) : task.approvalStatus === 'AWAITING_DIRECTOR' ? (
@@ -195,10 +259,21 @@ function TaskDrawer({ task, onClose }: { task: ManagerTask; onClose: () => void 
             >
               <div className="field">
                 <label htmlFor="task-note">Результат</label>
-                <textarea id="task-note" rows={3} required minLength={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Что сделано и о чём договорились" />
+                <textarea
+                  id="task-note"
+                  rows={3}
+                  required
+                  minLength={3}
+                  maxLength={500}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Что сделано и о чём договорились"
+                />
                 <span className="hint">Сохраняется в истории задачи. {note.length}/500</span>
               </div>
-              <button type="submit" className="btn btn-dark">Закрыть задачу</button>
+              <button type="submit" className="btn btn-dark">
+                Закрыть задачу
+              </button>
             </form>
           )}
         </section>

@@ -23,7 +23,10 @@ export type TeacherSkill = S['TeacherSkillDto'] & { internalComment: string | nu
 export type SkillStatus = TeacherSkill['status'];
 export type Goal = S['TeacherGoalDto'] & { enrollmentId: string };
 export type Material = S['TeacherMaterialDto'] & { grantedTo: string[] };
-export type ScheduleRequest = S['TeacherScheduleRequestDto'] & { kind: RequestKind; emergency: boolean };
+export type ScheduleRequest = S['TeacherScheduleRequestDto'] & {
+  kind: RequestKind;
+  emergency: boolean;
+};
 export type TeacherNotification = S['TeacherNotificationDto'];
 export type PayrollLine = S['PayrollLineDto'];
 export type PayrollTotal = S['PayrollTotalDto'];

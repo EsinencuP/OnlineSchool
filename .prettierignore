@@ -9,3 +9,6 @@ packages/api-contracts/src/generated/
 docs/
 AGENTS.md
 .codex/
+# Generated from the running API and the Prisma schema.
+packages/api-contracts/openapi/openapi.json
+packages/db/schema.contract.json

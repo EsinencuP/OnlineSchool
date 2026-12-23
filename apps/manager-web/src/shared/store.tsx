@@ -1,9 +1,16 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
 /** Same success/failure shape for every cabinet; error codes mirror backend codes. */
 export type CommandResult<S> =
-  | { ok: true; state: S; message: string }
-  | { ok: false; code: string; message: string };
+  { ok: true; state: S; message: string } | { ok: false; code: string; message: string };
 
 export interface Toast {
   id: number;
@@ -42,14 +49,20 @@ export function createCabinetStore<S, C>(seed: () => S, execute: (s: S, c: C) =>
           setState(result.state);
         }
         const id = ++seq.current;
-        setToasts((t) => [...t.slice(-2), { id, tone: result.ok ? 'ok' : 'error', text: result.message }]);
+        setToasts((t) => [
+          ...t.slice(-2),
+          { id, tone: result.ok ? 'ok' : 'error', text: result.message },
+        ]);
         window.setTimeout(() => dismiss(id), 4200);
         return result;
       },
       [dismiss],
     );
     const reset = useCallback(() => setState(seed()), []);
-    const value = useMemo(() => ({ state, run, toasts, dismiss, reset }), [state, run, toasts, dismiss, reset]);
+    const value = useMemo(
+      () => ({ state, run, toasts, dismiss, reset }),
+      [state, run, toasts, dismiss, reset],
+    );
     return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
   }
 
@@ -63,4 +76,8 @@ export function createCabinetStore<S, C>(seed: () => S, execute: (s: S, c: C) =>
 }
 
 /** Pure helper for tests and command handlers. */
-export const fail = <S,>(code: string, message: string): CommandResult<S> => ({ ok: false, code, message });
+export const fail = <S,>(code: string, message: string): CommandResult<S> => ({
+  ok: false,
+  code,
+  message,
+});

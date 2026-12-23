@@ -14,7 +14,8 @@ export const addMonths = (key: string, n: number) => {
   d.setUTCMonth(d.getUTCMonth() + n);
   return d.toISOString().slice(0, 10);
 };
-export const monthLabel = (key: string) => noon(key).toLocaleDateString('ru-RU', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+export const monthLabel = (key: string) =>
+  noon(key).toLocaleDateString('ru-RU', { timeZone: 'UTC', month: 'long', year: 'numeric' });
 
 /** 6 Monday-first weeks (42 school-day keys) covering the month of `key`. */
 export function monthKeys(key: string): string[] {
@@ -46,10 +47,20 @@ export function MonthPicker({
     <div className="mpick" aria-label="Выбор даты">
       <div className="mpick-head">
         <b>{monthLabel(anchor)}</b>
-        <button type="button" className="icon-btn sm" aria-label="Предыдущий месяц" onClick={() => onMonth(addMonths(anchor, -1))}>
+        <button
+          type="button"
+          className="icon-btn sm"
+          aria-label="Предыдущий месяц"
+          onClick={() => onMonth(addMonths(anchor, -1))}
+        >
           <ChevronLeft size={14} />
         </button>
-        <button type="button" className="icon-btn sm" aria-label="Следующий месяц" onClick={() => onMonth(addMonths(anchor, 1))}>
+        <button
+          type="button"
+          className="icon-btn sm"
+          aria-label="Следующий месяц"
+          onClick={() => onMonth(addMonths(anchor, 1))}
+        >
           <ChevronRight size={14} />
         </button>
       </div>
@@ -63,7 +74,13 @@ export function MonthPicker({
           <button
             key={k}
             type="button"
-            className={['mpick-day', k.slice(0, 7) !== month ? 'out' : '', k === today ? 'today' : '', inRange(k) ? 'sel' : '', busy.has(k) ? 'busy' : ''].join(' ')}
+            className={[
+              'mpick-day',
+              k.slice(0, 7) !== month ? 'out' : '',
+              k === today ? 'today' : '',
+              inRange(k) ? 'sel' : '',
+              busy.has(k) ? 'busy' : '',
+            ].join(' ')}
             aria-label={`${noon(k).getUTCDate()} ${monthLabel(k)}${busy.has(k) ? ', есть уроки' : ''}`}
             aria-current={k === today ? 'date' : undefined}
             onClick={() => onPick(k)}
@@ -120,8 +137,18 @@ export function MonthGrid({
       {keys.map((k) => {
         const list = byDay.get(k) ?? [];
         return (
-          <div key={k} className={`mgrid-cell${k.slice(0, 7) !== month ? ' out' : ''}${k === today ? ' today' : ''}`} role="group" aria-label={`${noon(k).getUTCDate()}: ${list.length}`}>
-            <button type="button" className="mgrid-num" onClick={() => onDay(k)} aria-label={`Открыть день ${noon(k).getUTCDate()}`}>
+          <div
+            key={k}
+            className={`mgrid-cell${k.slice(0, 7) !== month ? ' out' : ''}${k === today ? ' today' : ''}`}
+            role="group"
+            aria-label={`${noon(k).getUTCDate()}: ${list.length}`}
+          >
+            <button
+              type="button"
+              className="mgrid-num"
+              onClick={() => onDay(k)}
+              aria-label={`Открыть день ${noon(k).getUTCDate()}`}
+            >
               {noon(k).getUTCDate()}
             </button>
             {list.slice(0, max).map((it) => (

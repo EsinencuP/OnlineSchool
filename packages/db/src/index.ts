@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { err, ok } from '@online-school/shared';
 import type { Result } from '@online-school/shared';
+import type { ClientBase } from 'pg';
 import { PrismaClient } from './generated/prisma/client.js';
 
 export { PrismaClient, Prisma } from './generated/prisma/client.js';
@@ -40,6 +41,11 @@ function createClient(
       max: variable === 'DIRECT_URL' ? 1 : 10,
       connectionTimeoutMillis: 5_000,
       idleTimeoutMillis: 30_000,
+      // Business SQL casts timestamps in the session time zone. The hook is awaited before the
+      // connection is handed out, and a failure rejects it, so no query ever runs outside UTC.
+      onConnect: async (client: ClientBase) => {
+        await client.query("SET TIME ZONE 'UTC'");
+      },
     });
     return ok(new PrismaClient({ adapter }));
   } catch {

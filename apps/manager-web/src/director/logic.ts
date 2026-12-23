@@ -2,7 +2,15 @@ import type { ManagerState } from '../manager/types';
 import type { CommandResult as SharedResult } from '../shared/store';
 import type { Tone } from '../shared/ui';
 import { PORTFOLIO_MANAGER_ID } from './seed';
-import type { DecisionItem, DecisionKind, DirectorState, ManagerMetrics, StaffItem, TeacherMetrics, UnresolvedKind } from './types';
+import type {
+  DecisionItem,
+  DecisionKind,
+  DirectorState,
+  ManagerMetrics,
+  StaffItem,
+  TeacherMetrics,
+  UnresolvedKind,
+} from './types';
 
 /**
  * Pure command handlers mirroring /api/v1/director/* rules:
@@ -21,15 +29,43 @@ export type Command =
 const fail = (code: string, message: string): CommandResult => ({ ok: false, code, message });
 
 /** Request-type decisions have a decline endpoint (/director/requests/{id}/decline, refund decide). */
-export const DECLINABLE: ReadonlySet<DecisionKind> = new Set(['PAYMENT', 'SCHEDULE_EXCEPTION', 'TEMPORARY_ACCESS', 'REFUND_REQUEST']);
+export const DECLINABLE: ReadonlySet<DecisionKind> = new Set([
+  'PAYMENT',
+  'SCHEDULE_EXCEPTION',
+  'TEMPORARY_ACCESS',
+  'REFUND_REQUEST',
+]);
 
-export const decisionKind: Record<DecisionKind, { label: string; short: string; tone: Tone; approve: string }> = {
+export const decisionKind: Record<
+  DecisionKind,
+  { label: string; short: string; tone: Tone; approve: string }
+> = {
   PAYMENT: { label: 'Подтверждение оплаты', short: 'Оплаты', tone: 'blue', approve: 'Подтвердить' },
-  DISTRIBUTION: { label: 'Распределение оплаты', short: 'Распределения', tone: 'teal', approve: 'Одобрить' },
-  SCHEDULE_EXCEPTION: { label: 'Исключение в расписании', short: 'Расписание', tone: 'violet', approve: 'Одобрить' },
+  DISTRIBUTION: {
+    label: 'Распределение оплаты',
+    short: 'Распределения',
+    tone: 'teal',
+    approve: 'Одобрить',
+  },
+  SCHEDULE_EXCEPTION: {
+    label: 'Исключение в расписании',
+    short: 'Расписание',
+    tone: 'violet',
+    approve: 'Одобрить',
+  },
   DISPUTE: { label: 'Спорное списание', short: 'Споры', tone: 'coral', approve: 'Одобрить' },
-  TEMPORARY_ACCESS: { label: 'Временный доступ', short: 'Доступ', tone: 'neutral', approve: 'Выдать' },
-  REFUND_REQUEST: { label: 'Возврат средств', short: 'Возвраты', tone: 'yellow', approve: 'Одобрить' },
+  TEMPORARY_ACCESS: {
+    label: 'Временный доступ',
+    short: 'Доступ',
+    tone: 'neutral',
+    approve: 'Выдать',
+  },
+  REFUND_REQUEST: {
+    label: 'Возврат средств',
+    short: 'Возвраты',
+    tone: 'yellow',
+    approve: 'Одобрить',
+  },
 };
 export const DECISION_KINDS = Object.keys(decisionKind) as DecisionKind[];
 
@@ -53,16 +89,29 @@ export function execute(state: DirectorState, cmd: Command): CommandResult {
       const d = state.decisions.find((x) => x.kind === cmd.kind && x.id === cmd.id);
       if (!d) return fail('NOT_FOUND', 'Решение уже принято или не найдено.');
       if (cmd.type === 'decision.decline') {
-        if (!DECLINABLE.has(d.kind)) return fail('DECLINE_NOT_SUPPORTED', 'Это решение можно только одобрить.');
+        if (!DECLINABLE.has(d.kind))
+          return fail('DECLINE_NOT_SUPPORTED', 'Это решение можно только одобрить.');
         const reason = cmd.reason.trim();
-        if (reason.length < 3 || reason.length > 500) return fail('REASON_REQUIRED', 'Укажите причину — от 3 до 500 символов, её увидит менеджер.');
+        if (reason.length < 3 || reason.length > 500)
+          return fail(
+            'REASON_REQUIRED',
+            'Укажите причину — от 3 до 500 символов, её увидит менеджер.',
+          );
       } else if (!d.ready) {
-        return fail('DECISION_NOT_READY', d.blockedBy ? `Пока нельзя: ${d.blockedBy.toLowerCase()}.` : 'Решение пока нельзя выполнить.');
+        return fail(
+          'DECISION_NOT_READY',
+          d.blockedBy
+            ? `Пока нельзя: ${d.blockedBy.toLowerCase()}.`
+            : 'Решение пока нельзя выполнить.',
+        );
       }
       return {
         ok: true,
         state: { ...state, decisions: state.decisions.filter((x) => x !== d) },
-        message: cmd.type === 'decision.approve' ? `${decisionKind[d.kind].label}: одобрено` : `${decisionKind[d.kind].label}: отклонено`,
+        message:
+          cmd.type === 'decision.approve'
+            ? `${decisionKind[d.kind].label}: одобрено`
+            : `${decisionKind[d.kind].label}: отклонено`,
       };
     }
     case 'escalation.accept': {
@@ -74,7 +123,14 @@ export function execute(state: DirectorState, cmd: Command): CommandResult {
         state: {
           ...state,
           escalations: state.escalations.map((x) =>
-            x === e ? { ...x, state: 'ACCEPTED', acceptedAt: state.now, acceptedByName: state.me.displayName } : x,
+            x === e
+              ? {
+                  ...x,
+                  state: 'ACCEPTED',
+                  acceptedAt: state.now,
+                  acceptedByName: state.me.displayName,
+                }
+              : x,
           ),
         },
         message: 'Задача принята вами',
@@ -103,7 +159,9 @@ export function paymentDecisions(manager: ManagerState): DecisionItem[] {
 
 /** Oldest first, like the backend queue. */
 export const allDecisions = (state: DirectorState, manager: ManagerState): DecisionItem[] =>
-  [...paymentDecisions(manager), ...state.decisions].sort((a, b) => a.requestedAt.localeCompare(b.requestedAt));
+  [...paymentDecisions(manager), ...state.decisions].sort((a, b) =>
+    a.requestedAt.localeCompare(b.requestedAt),
+  );
 
 export const managerMetrics = (s: StaffItem) => s.metrics as unknown as ManagerMetrics;
 export const teacherMetrics = (s: StaffItem) => s.metrics as unknown as TeacherMetrics;
@@ -113,15 +171,19 @@ export const teacherMetrics = (s: StaffItem) => s.metrics as unknown as TeacherM
  * state, so both cabinets show the same numbers after any action.
  */
 export function liveStaff(state: DirectorState, manager: ManagerState): StaffItem[] {
-  const openEsc = (id: string) => state.escalations.filter((e) => e.state === 'OPEN' && e.primaryManagerId === id).length;
+  const openEsc = (id: string) =>
+    state.escalations.filter((e) => e.state === 'OPEN' && e.primaryManagerId === id).length;
   return state.staff.map((s) => {
     if (s.kind !== 'MANAGER') return s;
     const base = managerMetrics(s);
-    if (s.id !== PORTFOLIO_MANAGER_ID) return { ...s, metrics: { ...base, openEscalations: openEsc(s.id) } };
+    if (s.id !== PORTFOLIO_MANAGER_ID)
+      return { ...s, metrics: { ...base, openEscalations: openEsc(s.id) } };
     const m: ManagerMetrics = {
-      students: manager.students.filter((x) => x.status !== 'LEAD' && x.status !== 'ARCHIVED').length,
+      students: manager.students.filter((x) => x.status !== 'LEAD' && x.status !== 'ARCHIVED')
+        .length,
       leads: manager.leads.filter((l) => l.stage !== 'CONVERTED' && l.stage !== 'LOST').length,
-      openTasks: manager.tasks.filter((t) => t.status === 'OPEN' || t.status === 'IN_PROGRESS').length,
+      openTasks: manager.tasks.filter((t) => t.status === 'OPEN' || t.status === 'IN_PROGRESS')
+        .length,
       openEscalations: openEsc(s.id),
       availability: base.availability,
     };
@@ -130,7 +192,9 @@ export function liveStaff(state: DirectorState, manager: ManagerState): StaffIte
 }
 
 /** Whole days since `iso` (0 for less than a day). */
-export const ageDays = (iso: string, now: string) => Math.max(0, Math.floor((new Date(now).getTime() - new Date(iso).getTime()) / (24 * 3600_000)));
+export const ageDays = (iso: string, now: string) =>
+  Math.max(0, Math.floor((new Date(now).getTime() - new Date(iso).getTime()) / (24 * 3600_000)));
 
 /** Decimal-string sum for a single currency (display only; ledger maths stays on the server). */
-export const sumAmounts = (amounts: (string | null)[]) => amounts.reduce((a, x) => a + (x ? Number(x) : 0), 0).toFixed(2);
+export const sumAmounts = (amounts: (string | null)[]) =>
+  amounts.reduce((a, x) => a + (x ? Number(x) : 0), 0).toFixed(2);

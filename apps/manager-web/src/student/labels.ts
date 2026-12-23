@@ -1,5 +1,11 @@
 import type { Tone } from '../shared/ui';
-import type { HomeworkStatus, LessonHistoryItem, LessonStatus, NotificationItem, SkillStatus } from './types';
+import type {
+  HomeworkStatus,
+  LessonHistoryItem,
+  LessonStatus,
+  NotificationItem,
+  SkillStatus,
+} from './types';
 
 export const homeworkStatus: Record<HomeworkStatus, { label: string; tone: Tone }> = {
   NOT_SUBMITTED: { label: 'Нужно сдать', tone: 'blue' },
@@ -17,7 +23,10 @@ export const lessonStatus: Record<LessonStatus, { label: string; tone: Tone }> =
   DISPUTED: { label: 'Оспаривается', tone: 'violet' },
 };
 
-export const attendance: Record<LessonHistoryItem['attendanceStatus'], { label: string; tone: Tone }> = {
+export const attendance: Record<
+  LessonHistoryItem['attendanceStatus'],
+  { label: string; tone: Tone }
+> = {
   COMPLETED: { label: 'Проведён', tone: 'teal' },
   NO_SHOW: { label: 'Не подключился', tone: 'coral' },
   CANCELLED: { label: 'Отменён', tone: 'neutral' },

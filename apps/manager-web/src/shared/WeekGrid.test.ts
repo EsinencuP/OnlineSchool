@@ -18,7 +18,15 @@ describe('WeekGrid helpers', () => {
   });
 
   it('builds a Monday-first week of school-day keys across month boundaries', () => {
-    expect(weekDays('2026-12-02T10:00:00Z', 0)).toEqual(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
+    expect(weekDays('2026-12-02T10:00:00Z', 0)).toEqual([
+      '2026-11-30',
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+      '2026-12-04',
+      '2026-12-05',
+      '2026-12-06',
+    ]);
     expect(weekDays('2026-11-29T23:30:00Z', 0)[0]).toBe('2026-11-30'); // 01:30 Monday in Chisinau
     expect(addDays('2026-03-28', 2)).toBe('2026-03-30'); // across DST change
   });

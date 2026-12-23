@@ -30,11 +30,56 @@ interface StudentSeed {
 }
 
 const STUDENTS: StudentSeed[] = [
-  { name: 'Даниэла Ботнару', grade: 9, slots: [[1, 15], [3, 15]], confirmed: 12, sinceDays: 70 },
-  { name: 'София Бужор', grade: 8, slots: [[0, 16], [2, 16]], confirmed: 8, sinceDays: 50 },
-  { name: 'Егор Цуркан', grade: 4, slots: [[1, 17], [4, 17]], confirmed: 4, sinceDays: 20 },
-  { name: 'Марк Олару', grade: 7, slots: [[0, 18], [3, 18]], confirmed: 6, sinceDays: 35 },
-  { name: 'Ева Лунгу', grade: 7, slots: [[2, 14], [4, 15]], confirmed: 2, sinceDays: 9 },
+  {
+    name: 'Даниэла Ботнару',
+    grade: 9,
+    slots: [
+      [1, 15],
+      [3, 15],
+    ],
+    confirmed: 12,
+    sinceDays: 70,
+  },
+  {
+    name: 'София Бужор',
+    grade: 8,
+    slots: [
+      [0, 16],
+      [2, 16],
+    ],
+    confirmed: 8,
+    sinceDays: 50,
+  },
+  {
+    name: 'Егор Цуркан',
+    grade: 4,
+    slots: [
+      [1, 17],
+      [4, 17],
+    ],
+    confirmed: 4,
+    sinceDays: 20,
+  },
+  {
+    name: 'Марк Олару',
+    grade: 7,
+    slots: [
+      [0, 18],
+      [3, 18],
+    ],
+    confirmed: 6,
+    sinceDays: 35,
+  },
+  {
+    name: 'Ева Лунгу',
+    grade: 7,
+    slots: [
+      [2, 14],
+      [4, 15],
+    ],
+    confirmed: 2,
+    sinceDays: 9,
+  },
   { name: 'Тимур Казаку', grade: 10, slots: [[2, 19]], confirmed: 9, frozen: true, sinceDays: 90 },
 ];
 
@@ -95,7 +140,13 @@ export function createTeacherSeed(nowDate = new Date()): TeacherState {
         const past = endsAt <= now;
         // Two recent lessons are left without a report to show the 24 h rule.
         const unreported = past && now - endsAt < 3 * D && (i === 1 || i === 3);
-        const status: TeacherLesson['status'] = s.frozen ? 'CANCELLED' : past ? (unreported ? 'SCHEDULED' : 'CONDUCTED') : 'SCHEDULED';
+        const status: TeacherLesson['status'] = s.frozen
+          ? 'CANCELLED'
+          : past
+            ? unreported
+              ? 'SCHEDULED'
+              : 'CONDUCTED'
+            : 'SCHEDULED';
         lessons.push({
           lessonId,
           startsAt: iso(startsAt),
@@ -137,7 +188,13 @@ export function createTeacherSeed(nowDate = new Date()): TeacherState {
   });
   // Former students (no longer assigned) taught in the previous month: their lessons stay in
   // the teacher's history and payroll, but they have no enrollment here.
-  const FORMER = ['Ника Бурлаку', 'Тимофей Ганя', 'Мария Кироган', 'Артур Лупашку', 'Дарина Мунтяну'];
+  const FORMER = [
+    'Ника Бурлаку',
+    'Тимофей Ганя',
+    'Мария Кироган',
+    'Артур Лупашку',
+    'Дарина Мунтяну',
+  ];
   const prevEnd = new Date(nowDate.getFullYear(), nowDate.getMonth(), 1).getTime();
   for (let t = prevMonthStart; t < prevEnd; t += D) {
     const wd = (new Date(t).getDay() + 6) % 7;
@@ -160,7 +217,17 @@ export function createTeacherSeed(nowDate = new Date()): TeacherState {
         meetLinkState: 'PRESENT',
         outcomeRecorded: true,
       });
-      reports[lessonId] = { reportId: id(5, n), version: 1, result: 'CONDUCTED', studentNoShow: false, actualStartedAt: iso(startsAt), durationMin: 60, note: 'Урок проведён по плану.', reportedAt: iso(startsAt + 3 * H), current: true };
+      reports[lessonId] = {
+        reportId: id(5, n),
+        version: 1,
+        result: 'CONDUCTED',
+        studentNoShow: false,
+        actualStartedAt: iso(startsAt),
+        durationMin: 60,
+        note: 'Урок проведён по плану.',
+        reportedAt: iso(startsAt + 3 * H),
+        current: true,
+      };
     });
   }
 
@@ -182,13 +249,19 @@ export function createTeacherSeed(nowDate = new Date()): TeacherState {
   });
   lessons.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   for (const e of enrollments)
-    e.nextLessonAt = lessons.find((l) => l.studentId === e.studentId && l.status === 'SCHEDULED' && l.startsAt > iso(now))?.startsAt ?? null;
+    e.nextLessonAt =
+      lessons.find(
+        (l) => l.studentId === e.studentId && l.status === 'SCHEDULED' && l.startsAt > iso(now),
+      )?.startsAt ?? null;
 
   // ---- skills per enrollment ----
   const skills: Record<string, TeacherSkill[]> = {};
   enrollments.forEach((e, i) => {
     skills[e.enrollmentId] = SKILL_LIBRARY.map(([name, category], k) => {
-      const level = Math.max(0, Math.min(3, Math.round((STUDENTS[i]!.confirmed / 4) - k * 0.45 + (k > 4 ? 1 : 0))));
+      const level = Math.max(
+        0,
+        Math.min(3, Math.round(STUDENTS[i]!.confirmed / 4 - k * 0.45 + (k > 4 ? 1 : 0))),
+      );
       const status = STATUS_BY_LEVEL[level]!;
       return {
         skillId: id(6, k + 1),
@@ -216,14 +289,59 @@ export function createTeacherSeed(nowDate = new Date()): TeacherState {
   });
 
   const goals: Goal[] = [
-    { goalId: id(7, 1), enrollmentId: id(1, 1), text: 'Решать квадратные уравнения без ошибок к контрольной', targetDate: at(14, 0), status: 'ACTIVE', skillId: id(6, 2), createdAt: at(-20, 0), updatedAt: at(-2, 0) },
-    { goalId: id(7, 2), enrollmentId: id(1, 1), text: 'Подготовиться к экзамену по алгебре на 8+', targetDate: at(120, 0), status: 'ACTIVE', skillId: null, createdAt: at(-40, 0), updatedAt: at(-9, 0) },
-    { goalId: id(7, 3), enrollmentId: id(1, 2), text: 'Уверенно решать задачи на подобие', targetDate: at(30, 0), status: 'ACTIVE', skillId: id(6, 6), createdAt: at(-25, 0), updatedAt: at(-5, 0) },
-    { goalId: id(7, 4), enrollmentId: id(1, 3), text: 'Таблица умножения без пауз', targetDate: null, status: 'ACHIEVED', skillId: null, createdAt: at(-18, 0), updatedAt: at(-4, 0) },
+    {
+      goalId: id(7, 1),
+      enrollmentId: id(1, 1),
+      text: 'Решать квадратные уравнения без ошибок к контрольной',
+      targetDate: at(14, 0),
+      status: 'ACTIVE',
+      skillId: id(6, 2),
+      createdAt: at(-20, 0),
+      updatedAt: at(-2, 0),
+    },
+    {
+      goalId: id(7, 2),
+      enrollmentId: id(1, 1),
+      text: 'Подготовиться к экзамену по алгебре на 8+',
+      targetDate: at(120, 0),
+      status: 'ACTIVE',
+      skillId: null,
+      createdAt: at(-40, 0),
+      updatedAt: at(-9, 0),
+    },
+    {
+      goalId: id(7, 3),
+      enrollmentId: id(1, 2),
+      text: 'Уверенно решать задачи на подобие',
+      targetDate: at(30, 0),
+      status: 'ACTIVE',
+      skillId: id(6, 6),
+      createdAt: at(-25, 0),
+      updatedAt: at(-5, 0),
+    },
+    {
+      goalId: id(7, 4),
+      enrollmentId: id(1, 3),
+      text: 'Таблица умножения без пауз',
+      targetDate: null,
+      status: 'ACHIEVED',
+      skillId: null,
+      createdAt: at(-18, 0),
+      updatedAt: at(-4, 0),
+    },
   ];
 
   // ---- homework ----
-  const hw = (k: number, si: number, title: string, state: HomeworkItem['state'], issuedDays: number, dueDays: number | null, answer: string | null, reviews: HomeworkItem['reviews'] = []): HomeworkItem => {
+  const hw = (
+    k: number,
+    si: number,
+    title: string,
+    state: HomeworkItem['state'],
+    issuedDays: number,
+    dueDays: number | null,
+    answer: string | null,
+    reviews: HomeworkItem['reviews'] = [],
+  ): HomeworkItem => {
     const dueAt = dueDays === null ? null : at(dueDays, 21);
     const submitted = answer !== null;
     return {
@@ -246,29 +364,134 @@ export function createTeacherSeed(nowDate = new Date()): TeacherState {
   };
   const homework: HomeworkItem[] = [
     hw(1, 0, 'Квадратные уравнения через дискриминант', 'NOT_SUBMITTED', -2, 2, null),
-    hw(2, 1, 'Подобие: задачи 14–20', 'AWAITING_REVIEW', -3, 1, 'Задача 14: k = 3/2, AB = 9 см. Задача 15: …'),
+    hw(
+      2,
+      1,
+      'Подобие: задачи 14–20',
+      'AWAITING_REVIEW',
+      -3,
+      1,
+      'Задача 14: k = 3/2, AB = 9 см. Задача 15: …',
+    ),
     hw(3, 3, 'Проценты и пропорции', 'AWAITING_REVIEW', -4, -1, 'Ответы: 1) 240 2) 18% 3) 1,2 кг…'),
-    hw(4, 2, 'Умножение многозначных чисел', 'NEEDS_REVISION', -6, -2, 'Столбиком: 345 × 12 = 4130…', [
-      { reviewId: id(9, 1), result: 'NEEDS_REVISION', comment: 'Проверь перенос разряда во втором примере.', reviewedAt: at(-3, 18) },
-    ]),
+    hw(
+      4,
+      2,
+      'Умножение многозначных чисел',
+      'NEEDS_REVISION',
+      -6,
+      -2,
+      'Столбиком: 345 × 12 = 4130…',
+      [
+        {
+          reviewId: id(9, 1),
+          result: 'NEEDS_REVISION',
+          comment: 'Проверь перенос разряда во втором примере.',
+          reviewedAt: at(-3, 18),
+        },
+      ],
+    ),
     hw(5, 0, 'Теорема Виета', 'REVIEWED', -9, -6, 'x1 + x2 = 7, x1·x2 = 12 …', [
-      { reviewId: id(9, 2), result: 'ACCEPTED', comment: 'Отлично, всё верно.', reviewedAt: at(-6, 18) },
+      {
+        reviewId: id(9, 2),
+        result: 'ACCEPTED',
+        comment: 'Отлично, всё верно.',
+        reviewedAt: at(-6, 18),
+      },
     ]),
     hw(6, 4, 'Входная диагностика: дроби', 'NOT_SUBMITTED', -5, -1, null),
   ];
 
   const checkpoints: Checkpoint[] = [
-    { checkpointId: id(10, 1), type: 'LESSON_4', confirmedLessonCount: 12, triggeredAt: at(-2, 17), state: 'PENDING', completedAt: null, enrollmentId: id(1, 1), studentId: id(2, 1), studentName: STUDENTS[0]!.name, subjectName: 'Математика' },
-    { checkpointId: id(10, 2), type: 'LESSON_8', confirmedLessonCount: 8, triggeredAt: at(-3, 17), state: 'PENDING', completedAt: null, enrollmentId: id(1, 2), studentId: id(2, 2), studentName: STUDENTS[1]!.name, subjectName: 'Математика' },
-    { checkpointId: id(10, 3), type: 'LESSON_4', confirmedLessonCount: 4, triggeredAt: at(-4, 18), state: 'COMPLETED', completedAt: at(-3, 10), enrollmentId: id(1, 3), studentId: id(2, 3), studentName: STUDENTS[2]!.name, subjectName: 'Математика' },
+    {
+      checkpointId: id(10, 1),
+      type: 'LESSON_4',
+      confirmedLessonCount: 12,
+      triggeredAt: at(-2, 17),
+      state: 'PENDING',
+      completedAt: null,
+      enrollmentId: id(1, 1),
+      studentId: id(2, 1),
+      studentName: STUDENTS[0]!.name,
+      subjectName: 'Математика',
+    },
+    {
+      checkpointId: id(10, 2),
+      type: 'LESSON_8',
+      confirmedLessonCount: 8,
+      triggeredAt: at(-3, 17),
+      state: 'PENDING',
+      completedAt: null,
+      enrollmentId: id(1, 2),
+      studentId: id(2, 2),
+      studentName: STUDENTS[1]!.name,
+      subjectName: 'Математика',
+    },
+    {
+      checkpointId: id(10, 3),
+      type: 'LESSON_4',
+      confirmedLessonCount: 4,
+      triggeredAt: at(-4, 18),
+      state: 'COMPLETED',
+      completedAt: at(-3, 10),
+      enrollmentId: id(1, 3),
+      studentId: id(2, 3),
+      studentName: STUDENTS[2]!.name,
+      subjectName: 'Математика',
+    },
   ];
 
   const materials: Material[] = [
-    { fileId: id(11, 1), fileName: 'Квадратные уравнения — карточка.pdf', sizeBytes: 482_000, mimeType: 'application/pdf', status: 'VERIFIED', createdAt: at(-3, 12), activeGrants: 2, grantedTo: [id(2, 1), id(2, 4)] },
-    { fileId: id(11, 2), fileName: 'Конспект: теорема Виета.pdf', sizeBytes: 310_000, mimeType: 'application/pdf', status: 'VERIFIED', createdAt: at(-10, 12), activeGrants: 1, grantedTo: [id(2, 1)] },
-    { fileId: id(11, 3), fileName: 'Тренажёр — системы уравнений.xlsx', sizeBytes: 92_000, mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', status: 'VERIFIED', createdAt: at(-6, 12), activeGrants: 1, grantedTo: [id(2, 1)] },
-    { fileId: id(11, 4), fileName: 'Подобие треугольников — задачи.pdf', sizeBytes: 640_000, mimeType: 'application/pdf', status: 'VERIFIED', createdAt: at(-14, 12), activeGrants: 1, grantedTo: [id(2, 2)] },
-    { fileId: id(11, 5), fileName: 'Диагностика 7 класс.docx', sizeBytes: 51_000, mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', status: 'PENDING', createdAt: at(0, 9), activeGrants: 0, grantedTo: [] },
+    {
+      fileId: id(11, 1),
+      fileName: 'Квадратные уравнения — карточка.pdf',
+      sizeBytes: 482_000,
+      mimeType: 'application/pdf',
+      status: 'VERIFIED',
+      createdAt: at(-3, 12),
+      activeGrants: 2,
+      grantedTo: [id(2, 1), id(2, 4)],
+    },
+    {
+      fileId: id(11, 2),
+      fileName: 'Конспект: теорема Виета.pdf',
+      sizeBytes: 310_000,
+      mimeType: 'application/pdf',
+      status: 'VERIFIED',
+      createdAt: at(-10, 12),
+      activeGrants: 1,
+      grantedTo: [id(2, 1)],
+    },
+    {
+      fileId: id(11, 3),
+      fileName: 'Тренажёр — системы уравнений.xlsx',
+      sizeBytes: 92_000,
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      status: 'VERIFIED',
+      createdAt: at(-6, 12),
+      activeGrants: 1,
+      grantedTo: [id(2, 1)],
+    },
+    {
+      fileId: id(11, 4),
+      fileName: 'Подобие треугольников — задачи.pdf',
+      sizeBytes: 640_000,
+      mimeType: 'application/pdf',
+      status: 'VERIFIED',
+      createdAt: at(-14, 12),
+      activeGrants: 1,
+      grantedTo: [id(2, 2)],
+    },
+    {
+      fileId: id(11, 5),
+      fileName: 'Диагностика 7 класс.docx',
+      sizeBytes: 51_000,
+      mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      status: 'PENDING',
+      createdAt: at(0, 9),
+      activeGrants: 0,
+      grantedTo: [],
+    },
   ];
 
   const availability: AvailabilityWindow[] = [
@@ -310,7 +533,15 @@ export function createTeacherSeed(nowDate = new Date()): TeacherState {
     },
   ];
 
-  const note = (k: number, type: TeacherNotification['type'], si: number, hoursAgo: number, read: boolean, targetKind: TeacherNotification['targetKind'], lessonAt: string | null = null): TeacherNotification => ({
+  const note = (
+    k: number,
+    type: TeacherNotification['type'],
+    si: number,
+    hoursAgo: number,
+    read: boolean,
+    targetKind: TeacherNotification['targetKind'],
+    lessonAt: string | null = null,
+  ): TeacherNotification => ({
     key: id(15, k),
     type,
     occurredAt: iso(now - hoursAgo * H),
@@ -362,7 +593,12 @@ export function createTeacherSeed(nowDate = new Date()): TeacherState {
     if (back === 1) {
       const next = new Date(first.getFullYear(), first.getMonth() + 1, 1).getTime();
       const fromLessons: PayrollLine[] = lessons
-        .filter((l) => l.status === 'CONDUCTED' && new Date(l.startsAt).getTime() >= first.getTime() && new Date(l.startsAt).getTime() < next)
+        .filter(
+          (l) =>
+            l.status === 'CONDUCTED' &&
+            new Date(l.startsAt).getTime() >= first.getTime() &&
+            new Date(l.startsAt).getTime() < next,
+        )
         .map((l) => ({
           outcomeId: id(17, Number.parseInt(l.lessonId.slice(-6), 16)),
           lessonStartedAt: l.startsAt,
@@ -432,7 +668,10 @@ export function createTeacherSeed(nowDate = new Date()): TeacherState {
     limits: { perDay: 6, perWeek: 24, breakMin: 10 },
     requests,
     notifications,
-    payroll: { month: `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`, lines },
+    payroll: {
+      month: `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`,
+      lines,
+    },
     payrollHistory,
   };
 }

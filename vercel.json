@@ -4,9 +4,7 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "node infra/vercel/build.mjs",
   "outputDirectory": "apps/manager-web/dist",
-  "regions": [
-    "fra1"
-  ],
+  "regions": ["fra1"],
   "functions": {
     "api/handler.ts": {
       "maxDuration": 60

@@ -29,3 +29,16 @@ packageExtensions:
 peerDependencyRules:
   allowedVersions:
     'openapi-typescript>typescript': '6.0.3'
+
+# Security floors for transitive packages whose parents still pin or allow a vulnerable version.
+# Drop a line once `pnpm audit` stays clean without it.
+overrides:
+  'cross-spawn@>=7.0.0 <7.1.1': 7.1.1
+  'effect@<3.22.1': 3.22.1
+  'es-toolkit@>=1.26.0 <1.53.1': 1.53.1
+  'glob@>=9.0.0 <14.0.6': 14.0.6
+  'minimatch@>=7.0.0 <11.0.10': 11.0.10
+  'multer@>=2.0.0 <2.5.0': 2.5.0
+  'mysql2@<3.25.0': 3.25.0
+  'semver@>=6.0.0 <6.3.2': 6.3.2
+  'semver@>=7.0.0 <7.8.6': 7.8.6

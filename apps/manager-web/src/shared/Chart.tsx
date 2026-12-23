@@ -19,7 +19,8 @@ function niceMax(v: number) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
 }
 
-const compact = (v: number) => (v >= 1000 ? `${+(v / 1000).toFixed(v % 1000 ? 1 : 0)}k` : String(Math.round(v * 10) / 10));
+const compact = (v: number) =>
+  v >= 1000 ? `${+(v / 1000).toFixed(v % 1000 ? 1 : 0)}k` : String(Math.round(v * 10) / 10);
 
 /**
  * Interactive SVG chart (no library): bars and/or lines over shared categories.
@@ -65,7 +66,9 @@ export function Chart({
   const n = labels.length;
   const innerW = width - PAD.l - PAD.r;
   const innerH = height - PAD.t - PAD.b;
-  const max = niceMax(Math.max(0, ...series.flatMap((s) => s.values.filter((v): v is number => v !== null))));
+  const max = niceMax(
+    Math.max(0, ...series.flatMap((s) => s.values.filter((v): v is number => v !== null))),
+  );
   const band = innerW / Math.max(1, n);
   const x = (i: number) => PAD.l + band * i + band / 2;
   const y = (v: number) => PAD.t + innerH - (v / max) * innerH;
@@ -74,7 +77,8 @@ export function Chart({
   const barW = groupW / Math.max(1, bars.length);
   // As many x labels as fit (~64 px each); the last point is always labelled.
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(innerW / 64))));
-  const fmt = (s: ChartSeries, v: number | null) => (v === null ? '—' : s.format ? s.format(v) : String(v));
+  const fmt = (s: ChartSeries, v: number | null) =>
+    v === null ? '—' : s.format ? s.format(v) : String(v);
 
   const pick = (clientX: number) => {
     const r = ref.current?.getBoundingClientRect();
@@ -119,7 +123,14 @@ export function Chart({
       <svg width={width} height={height} role="img" aria-hidden="true">
         {[0, 0.5, 1].map((f) => (
           <g key={f}>
-            <line x1={PAD.l} x2={width - PAD.r} y1={y(max * f)} y2={y(max * f)} stroke="rgb(13 26 56 / 10%)" strokeDasharray={f === 0 ? undefined : '3 4'} />
+            <line
+              x1={PAD.l}
+              x2={width - PAD.r}
+              y1={y(max * f)}
+              y2={y(max * f)}
+              stroke="rgb(13 26 56 / 10%)"
+              strokeDasharray={f === 0 ? undefined : '3 4'}
+            />
             <text className="axis" x={PAD.l - 8} y={y(max * f) + 4} textAnchor="end">
               {compact(max * f)}
             </text>
@@ -132,31 +143,78 @@ export function Chart({
             </text>
           ) : null,
         )}
-        {hover !== null && <rect x={PAD.l + band * hover} y={PAD.t} width={band} height={innerH} fill="rgb(13 26 56 / 5%)" rx={6} />}
+        {hover !== null && (
+          <rect
+            x={PAD.l + band * hover}
+            y={PAD.t}
+            width={band}
+            height={innerH}
+            fill="rgb(13 26 56 / 5%)"
+            rx={6}
+          />
+        )}
         {bars.map((s, k) =>
           s.values.map((v, i) =>
             v === null || v <= 0 ? null : (
-              <rect key={`${s.key}${i}`} x={x(i) - groupW / 2 + k * barW + 1} y={y(v)} width={Math.max(2, barW - 2)} height={y(0) - y(v)} rx={Math.min(6, barW / 3)} fill={s.color} opacity={hover === null || hover === i ? 1 : 0.55} />
+              <rect
+                key={`${s.key}${i}`}
+                x={x(i) - groupW / 2 + k * barW + 1}
+                y={y(v)}
+                width={Math.max(2, barW - 2)}
+                height={y(0) - y(v)}
+                rx={Math.min(6, barW / 3)}
+                fill={s.color}
+                opacity={hover === null || hover === i ? 1 : 0.55}
+              />
             ),
           ),
         )}
         {series
           .filter((s) => s.type === 'area')
           .map((s) => (
-            <path key={`a${s.key}`} d={`${linePath(s)}L${x(n - 1)},${y(0)}L${x(0)},${y(0)}Z`} fill={s.color} opacity={0.16} />
+            <path
+              key={`a${s.key}`}
+              d={`${linePath(s)}L${x(n - 1)},${y(0)}L${x(0)},${y(0)}Z`}
+              fill={s.color}
+              opacity={0.16}
+            />
           ))}
         {series
           .filter((s) => s.type !== 'bar')
           .map((s) => (
-            <path key={`l${s.key}`} d={linePath(s)} fill="none" stroke={s.color} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+            <path
+              key={`l${s.key}`}
+              d={linePath(s)}
+              fill="none"
+              stroke={s.color}
+              strokeWidth={2.5}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
           ))}
         {hover !== null && (
           <>
-            <line x1={x(hover)} x2={x(hover)} y1={PAD.t} y2={PAD.t + innerH} stroke="var(--ink)" strokeDasharray="3 3" opacity={0.5} />
+            <line
+              x1={x(hover)}
+              x2={x(hover)}
+              y1={PAD.t}
+              y2={PAD.t + innerH}
+              stroke="var(--ink)"
+              strokeDasharray="3 3"
+              opacity={0.5}
+            />
             {series
               .filter((s) => s.type !== 'bar' && s.values[hover] !== null)
               .map((s) => (
-                <circle key={s.key} cx={x(hover)} cy={y(s.values[hover]!)} r={5} fill="#fff" stroke={s.color} strokeWidth={3} />
+                <circle
+                  key={s.key}
+                  cx={x(hover)}
+                  cy={y(s.values[hover]!)}
+                  r={5}
+                  fill="#fff"
+                  stroke={s.color}
+                  strokeWidth={3}
+                />
               ))}
           </>
         )}
@@ -186,26 +244,28 @@ export function Chart({
       </figcaption>
       <div className="sr-only">
         <table>
-        <caption>{label}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Точка</th>
-            {series.map((s) => (
-              <th key={s.key} scope="col">{s.name}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {labels.map((l, i) => (
-            <tr key={i}>
-              <th scope="row">{tipTitle ? tipTitle(i) : l}</th>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Точка</th>
               {series.map((s) => (
-                <td key={s.key}>{fmt(s, s.values[i] ?? null)}</td>
+                <th key={s.key} scope="col">
+                  {s.name}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {labels.map((l, i) => (
+              <tr key={i}>
+                <th scope="row">{tipTitle ? tipTitle(i) : l}</th>
+                {series.map((s) => (
+                  <td key={s.key}>{fmt(s, s.values[i] ?? null)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </figure>
   );

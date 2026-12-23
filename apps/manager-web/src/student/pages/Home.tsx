@@ -40,23 +40,39 @@ export function StudentHome() {
             </h1>
             {next ? (
               <p>
-                Следующий урок — <b>{next.subjectName}</b> с {next.teacherName}, {fmtDateTime(next.scheduledAt)} ({relative(next.scheduledAt, state.now)}).
-                {todo.length > 0 && ` До него стоит сдать ${todo.length} ${plural(todo.length, 'задание', 'задания', 'заданий')}.`}
+                Следующий урок — <b>{next.subjectName}</b> с {next.teacherName},{' '}
+                {fmtDateTime(next.scheduledAt)} ({relative(next.scheduledAt, state.now)}).
+                {todo.length > 0 &&
+                  ` До него стоит сдать ${todo.length} ${plural(todo.length, 'задание', 'задания', 'заданий')}.`}
               </p>
             ) : (
               <p>Ближайших уроков пока нет — менеджер сообщит, когда расписание обновится.</p>
             )}
             <div className="actions">
               {next && join?.canJoin ? (
-                <a className="btn btn-dark" href={next.meetLink ?? '#'} target="_blank" rel="noreferrer">
-                  <Video size={16} /> {join.live ? 'Урок идёт — подключиться' : 'Подключиться к уроку'}
+                <a
+                  className="btn btn-dark"
+                  href={next.meetLink ?? '#'}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Video size={16} />{' '}
+                  {join.live ? 'Урок идёт — подключиться' : 'Подключиться к уроку'}
                 </a>
               ) : next ? (
-                <span className="btn btn-ghost" aria-disabled="true" title="Ссылка откроется за 10 минут до начала">
+                <span
+                  className="btn btn-ghost"
+                  aria-disabled="true"
+                  title="Ссылка откроется за 10 минут до начала"
+                >
                   <Clock size={16} /> Ссылка откроется в {fmtTime(join!.opensAt)}
                 </span>
               ) : null}
-              <button type="button" className="btn btn-accent" onClick={() => navigate('/student/homework')}>
+              <button
+                type="button"
+                className="btn btn-accent"
+                onClick={() => navigate('/student/homework')}
+              >
                 Мои задания
               </button>
             </div>
@@ -65,7 +81,12 @@ export function StudentHome() {
         </section>
 
         {newReport && (
-          <button type="button" className="row-item" style={{ background: 'var(--violet-tint)', padding: '14px 18px' }} onClick={() => navigate('/student/reports')}>
+          <button
+            type="button"
+            className="row-item"
+            style={{ background: 'var(--violet-tint)', padding: '14px 18px' }}
+            onClick={() => navigate('/student/reports')}
+          >
             <span className="grow">
               <span className="title">Новый отчёт: {newReport.subjectName}</span>
               <span className="sub">{newReport.teacherName} подвела итоги последних 8 занятий</span>
@@ -76,10 +97,16 @@ export function StudentHome() {
 
         <div className="grid-3">
           {state.subscriptions.map((s) => (
-            <section key={s.subscriptionId} className={`tile has-art ${s.isFrozen ? 'tile-blue' : s.subjectName === 'Математика' ? 'tile-yellow' : 'tile-coral'}`} style={{ minHeight: 170 }}>
+            <section
+              key={s.subscriptionId}
+              className={`tile has-art ${s.isFrozen ? 'tile-blue' : s.subjectName === 'Математика' ? 'tile-yellow' : 'tile-coral'}`}
+              style={{ minHeight: 170 }}
+            >
               <img src={SUBJECT_ICON[s.subjectName]} alt="" className="subject-art lg" />
               <h3 style={{ fontSize: 16 }}>{s.subjectName}</h3>
-              <span className="muted" style={{ fontSize: 12 }}>{s.teacherName}</span>
+              <span className="muted" style={{ fontSize: 12 }}>
+                {s.teacherName}
+              </span>
               <div style={{ marginTop: 'auto' }}>
                 <div className="big-num num" style={{ fontSize: 36 }}>
                   {s.lessonsRemaining}
@@ -103,20 +130,36 @@ export function StudentHome() {
           <section className="card" aria-labelledby="h-todo">
             <div className="card-head">
               <h3 id="h-todo">Задания к сдаче</h3>
-              <button type="button" className="link right" onClick={() => navigate('/student/homework')}>Все</button>
+              <button
+                type="button"
+                className="link right"
+                onClick={() => navigate('/student/homework')}
+              >
+                Все
+              </button>
             </div>
             {todo.length === 0 ? (
               <Empty title="Всё сдано" text="Новых заданий нет." />
             ) : (
               <div className="list">
                 {todo.slice(0, 4).map((h) => (
-                  <button key={h.homeworkId} type="button" className="row-item" onClick={() => navigate(`/student/homework?id=${h.homeworkId}`)}>
+                  <button
+                    key={h.homeworkId}
+                    type="button"
+                    className="row-item"
+                    onClick={() => navigate(`/student/homework?id=${h.homeworkId}`)}
+                  >
                     <img src={SUBJECT_ICON[h.subjectName]} alt="" className="subject-art sm" />
                     <span className="grow">
                       <span className="title">{h.title}</span>
-                      <span className="sub">{h.subjectName}{h.dueAt ? ` · до ${fmtDay(h.dueAt)}` : ''}</span>
+                      <span className="sub">
+                        {h.subjectName}
+                        {h.dueAt ? ` · до ${fmtDay(h.dueAt)}` : ''}
+                      </span>
                     </span>
-                    <Badge tone={h.isLate ? 'coral' : homeworkStatus[h.status].tone}>{h.isLate ? 'Просрочено' : homeworkStatus[h.status].label}</Badge>
+                    <Badge tone={h.isLate ? 'coral' : homeworkStatus[h.status].tone}>
+                      {h.isLate ? 'Просрочено' : homeworkStatus[h.status].label}
+                    </Badge>
                   </button>
                 ))}
               </div>
@@ -126,12 +169,24 @@ export function StudentHome() {
           <section className="card" aria-labelledby="h-skills">
             <div className="card-head">
               <h3 id="h-skills">Карта навыков</h3>
-              <button type="button" className="link right" onClick={() => navigate('/student/progress')}>Открыть</button>
+              <button
+                type="button"
+                className="link right"
+                onClick={() => navigate('/student/progress')}
+              >
+                Открыть
+              </button>
             </div>
-            <div className="stack-bar" role="img" aria-label={`Навыки: ${SKILL_STAGES.map((s) => `${skillStatus[s].label} ${d.skillProgress[key(s)]}`).join(', ')}`}>
+            <div
+              className="stack-bar"
+              role="img"
+              aria-label={`Навыки: ${SKILL_STAGES.map((s) => `${skillStatus[s].label} ${d.skillProgress[key(s)]}`).join(', ')}`}
+            >
               {(['APPLYING', 'PRACTICING', 'FAMILIARIZING', 'NOT_STUDIED'] as const).map((s) => {
                 const v = d.skillProgress[key(s)];
-                return v ? <div key={s} style={{ flex: v, background: skillStatus[s].color }} /> : null;
+                return v ? (
+                  <div key={s} style={{ flex: v, background: skillStatus[s].color }} />
+                ) : null;
               })}
             </div>
             <div className="legend">
@@ -143,7 +198,8 @@ export function StudentHome() {
               ))}
             </div>
             <p className="muted" style={{ fontSize: 13, marginTop: 12 }}>
-              {d.skillProgress.applying} из {skillsTotal} навыков вы уже применяете самостоятельно. Статус меняет преподаватель после проверки.
+              {d.skillProgress.applying} из {skillsTotal} навыков вы уже применяете самостоятельно.
+              Статус меняет преподаватель после проверки.
             </p>
           </section>
         </div>
@@ -151,19 +207,32 @@ export function StudentHome() {
         <section className="card" aria-labelledby="h-goals">
           <div className="card-head">
             <h3 id="h-goals">Мои цели</h3>
-            <span className="right muted" style={{ fontSize: 12 }}>согласованы с преподавателем</span>
+            <span className="right muted" style={{ fontSize: 12 }}>
+              согласованы с преподавателем
+            </span>
           </div>
           <div className="list">
-            {state.goals.filter((g) => g.status === 'ACTIVE').map((g) => (
-              <div key={g.goalId} className="row-item" style={{ display: 'grid', gridTemplateColumns: '1fr 140px auto', gap: 14 }}>
-                <span>
-                  <span className="title" style={{ whiteSpace: 'normal' }}>{g.text}</span>
-                  <span className="sub">{g.subjectName}{g.targetDate ? ` · к ${fmtDay(g.targetDate)}` : ''}</span>
-                </span>
-                <Bar value={g.progress} max={100} color="var(--violet)" />
-                <b className="num">{g.progress}%</b>
-              </div>
-            ))}
+            {state.goals
+              .filter((g) => g.status === 'ACTIVE')
+              .map((g) => (
+                <div
+                  key={g.goalId}
+                  className="row-item"
+                  style={{ display: 'grid', gridTemplateColumns: '1fr 140px auto', gap: 14 }}
+                >
+                  <span>
+                    <span className="title" style={{ whiteSpace: 'normal' }}>
+                      {g.text}
+                    </span>
+                    <span className="sub">
+                      {g.subjectName}
+                      {g.targetDate ? ` · к ${fmtDay(g.targetDate)}` : ''}
+                    </span>
+                  </span>
+                  <Bar value={g.progress} max={100} color="var(--violet)" />
+                  <b className="num">{g.progress}%</b>
+                </div>
+              ))}
           </div>
         </section>
       </div>
@@ -191,23 +260,39 @@ export function StudentHome() {
               ))}
             </div>
           )}
-          <button type="button" className="btn btn-dark" style={{ width: '100%', marginTop: 14 }} onClick={() => navigate('/student/lessons')}>
+          <button
+            type="button"
+            className="btn btn-dark"
+            style={{ width: '100%', marginTop: 14 }}
+            onClick={() => navigate('/student/lessons')}
+          >
             Всё расписание
           </button>
         </section>
         <section className="card">
-          <div className="card-head"><h3>Посещаемость</h3></div>
+          <div className="card-head">
+            <h3>Посещаемость</h3>
+          </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             {(() => {
               const done = state.history.filter((h) => h.attendanceStatus === 'COMPLETED').length;
               const total = state.history.filter((h) => h.attendanceStatus !== 'CANCELLED').length;
               return (
                 <>
-                  <Ring value={done} max={total} size={92} color="var(--teal)" label={`Посещено ${done} из ${total}`}>
-                    <b className="num" style={{ fontSize: 20 }}>{Math.round((done / Math.max(1, total)) * 100)}%</b>
+                  <Ring
+                    value={done}
+                    max={total}
+                    size={92}
+                    color="var(--teal)"
+                    label={`Посещено ${done} из ${total}`}
+                  >
+                    <b className="num" style={{ fontSize: 20 }}>
+                      {Math.round((done / Math.max(1, total)) * 100)}%
+                    </b>
                   </Ring>
                   <p className="muted" style={{ fontSize: 13 }}>
-                    {done} из {total} уроков за последние недели. Пропуск без предупреждения списывается.
+                    {done} из {total} уроков за последние недели. Пропуск без предупреждения
+                    списывается.
                   </p>
                 </>
               );
@@ -220,4 +305,9 @@ export function StudentHome() {
 }
 
 const key = (s: 'APPLYING' | 'PRACTICING' | 'FAMILIARIZING' | 'NOT_STUDIED') =>
-  ({ APPLYING: 'applying', PRACTICING: 'practicing', FAMILIARIZING: 'familiarizing', NOT_STUDIED: 'notStudied' }) [s] as 'applying' | 'practicing' | 'familiarizing' | 'notStudied';
+  ({
+    APPLYING: 'applying',
+    PRACTICING: 'practicing',
+    FAMILIARIZING: 'familiarizing',
+    NOT_STUDIED: 'notStudied',
+  })[s] as 'applying' | 'practicing' | 'familiarizing' | 'notStudied';

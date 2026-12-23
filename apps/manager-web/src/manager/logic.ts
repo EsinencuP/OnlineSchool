@@ -20,11 +20,24 @@ const fail = (code: string, message: string): CommandResult => ({ ok: false, cod
 
 export type Command =
   | { type: 'lead.claim'; leadId: string }
-  | { type: 'lead.transition'; leadId: string; to: 'IN_PROGRESS' | 'AWAITING_PAYMENT'; skipTrialReason?: string }
+  | {
+      type: 'lead.transition';
+      leadId: string;
+      to: 'IN_PROGRESS' | 'AWAITING_PAYMENT';
+      skipTrialReason?: string;
+    }
   | { type: 'lead.trial'; leadId: string; startsAt: string; teacherId: string }
   | { type: 'lead.lose'; leadId: string; reason: LeadLostReason; comment?: string }
   | { type: 'lead.reopen'; leadId: string }
-  | { type: 'lead.create'; contactName: string; guardianName?: string; subjectName: string; phone: string; source: Lead['source']; comment?: string }
+  | {
+      type: 'lead.create';
+      contactName: string;
+      guardianName?: string;
+      subjectName: string;
+      phone: string;
+      source: Lead['source'];
+      comment?: string;
+    }
   | { type: 'task.claim'; taskId: string }
   | { type: 'task.resolve'; taskId: string; note: string }
   | { type: 'payment.requestApproval'; paymentId: string }
@@ -56,7 +69,11 @@ export function canMoveLead(lead: Lead, to: LeadStage, skipReason?: string): str
   const outcome = lead.trial?.outcome;
   if (lead.stage === 'TRIAL' && to === 'AWAITING_PAYMENT' && outcome !== 'ATTENDED')
     return 'TRIAL_OUTCOME_REQUIRED';
-  if (lead.stage === 'TRIAL' && to === 'IN_PROGRESS' && !['NO_SHOW', 'CANCELLED'].includes(outcome ?? ''))
+  if (
+    lead.stage === 'TRIAL' &&
+    to === 'IN_PROGRESS' &&
+    !['NO_SHOW', 'CANCELLED'].includes(outcome ?? '')
+  )
     return 'TRIAL_OUTCOME_REQUIRED';
   if (lead.stage === 'IN_PROGRESS' && to === 'AWAITING_PAYMENT' && !skipReason?.trim())
     return 'SKIP_TRIAL_REASON_REQUIRED';
@@ -84,7 +101,12 @@ export const errorText = (code: string) => ERROR_TEXT[code] ?? 'Не удало�
 
 const H = 3600_000;
 
-function patchLead(state: ManagerState, leadId: string, to: LeadStage, extra: Partial<Lead> = {}): ManagerState {
+function patchLead(
+  state: ManagerState,
+  leadId: string,
+  to: LeadStage,
+  extra: Partial<Lead> = {},
+): ManagerState {
   return {
     ...state,
     leads: state.leads.map((l) =>
@@ -107,8 +129,13 @@ export function execute(state: ManagerState, cmd: Command): CommandResult {
     case 'lead.claim': {
       const lead = state.leads.find((l) => l.leadId === cmd.leadId);
       if (!lead) return fail('NOT_FOUND', errorText('NOT_FOUND'));
-      if (lead.stage !== 'NEW') return fail('INVALID_STAGE_TRANSITION', errorText('INVALID_STAGE_TRANSITION'));
-      return { ok: true, state: patchLead(state, lead.leadId, 'IN_PROGRESS'), message: `Заявка «${lead.contactName}» взята в работу` };
+      if (lead.stage !== 'NEW')
+        return fail('INVALID_STAGE_TRANSITION', errorText('INVALID_STAGE_TRANSITION'));
+      return {
+        ok: true,
+        state: patchLead(state, lead.leadId, 'IN_PROGRESS'),
+        message: `Заявка «${lead.contactName}» взята в работу`,
+      };
     }
     case 'lead.transition': {
       const lead = state.leads.find((l) => l.leadId === cmd.leadId);
@@ -118,7 +145,10 @@ export function execute(state: ManagerState, cmd: Command): CommandResult {
       return {
         ok: true,
         state: patchLead(state, lead.leadId, cmd.to),
-        message: cmd.to === 'AWAITING_PAYMENT' ? 'Заявка переведена в «Ждём оплату»' : 'Заявка возвращена в работу',
+        message:
+          cmd.to === 'AWAITING_PAYMENT'
+            ? 'Заявка переведена в «Ждём оплату»'
+            : 'Заявка возвращена в работу',
       };
     }
     case 'lead.trial': {
@@ -146,31 +176,33 @@ export function execute(state: ManagerState, cmd: Command): CommandResult {
         },
       });
       const trialLesson: LessonView = {
-          kind: 'TRIAL',
-          lessonId,
-          studentId: lead.leadId,
-          studentName: lead.contactName,
+        kind: 'TRIAL',
+        lessonId,
+        studentId: lead.leadId,
+        studentName: lead.contactName,
+        subjectName: lead.subjectName,
+        teacherId: teacher.teacherId,
+        teacherName: teacher.name,
+        startsAt: cmd.startsAt,
+        endsAt,
+        status: 'SCHEDULED',
+        meetLink: null,
+        subscriptionId: null,
+        chargedLessons: 0,
+        pendingChangeId: null,
+        requiresApproval: false,
+        trialBrief: {
+          leadId: lead.leadId,
+          audience: lead.audience,
+          ageYears: lead.ageYears,
+          grade: lead.grade,
+          level: lead.level,
           subjectName: lead.subjectName,
-          teacherId: teacher.teacherId,
-          teacherName: teacher.name,
-          startsAt: cmd.startsAt,
-          endsAt,
-          status: 'SCHEDULED',
-          meetLink: null,
-          subscriptionId: null,
-          chargedLessons: 0,
-          pendingChangeId: null,
-          requiresApproval: false,
-          trialBrief: {
-            leadId: lead.leadId,
-            audience: lead.audience,
-            ageYears: lead.ageYears,
-            grade: lead.grade,
-            level: lead.level,
-            subjectName: lead.subjectName,
-          },
-        };
-      next.lessons = [...next.lessons, trialLesson].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+        },
+      };
+      next.lessons = [...next.lessons, trialLesson].sort((a, b) =>
+        a.startsAt.localeCompare(b.startsAt),
+      );
       return { ok: true, state: next, message: `Пробный урок назначен: ${teacher.name}` };
     }
     case 'lead.lose': {
@@ -192,10 +224,14 @@ export function execute(state: ManagerState, cmd: Command): CommandResult {
     case 'lead.reopen': {
       const lead = state.leads.find((l) => l.leadId === cmd.leadId);
       if (!lead) return fail('NOT_FOUND', errorText('NOT_FOUND'));
-      if (lead.stage !== 'LOST') return fail('INVALID_STAGE_TRANSITION', errorText('INVALID_STAGE_TRANSITION'));
+      if (lead.stage !== 'LOST')
+        return fail('INVALID_STAGE_TRANSITION', errorText('INVALID_STAGE_TRANSITION'));
       return {
         ok: true,
-        state: patchLead(state, lead.leadId, 'IN_PROGRESS', { lostReason: null, lostComment: null }),
+        state: patchLead(state, lead.leadId, 'IN_PROGRESS', {
+          lostReason: null,
+          lostComment: null,
+        }),
         message: 'Заявка снова в работе',
       };
     }
@@ -230,30 +266,46 @@ export function execute(state: ManagerState, cmd: Command): CommandResult {
         history: [{ from: null, to: 'NEW', at: state.now, byManager: true }],
         openTasks: [],
       };
-      return { ok: true, state: { ...state, leads: [lead, ...state.leads] }, message: 'Заявка создана' };
+      return {
+        ok: true,
+        state: { ...state, leads: [lead, ...state.leads] },
+        message: 'Заявка создана',
+      };
     }
     case 'task.claim': {
       const t = state.tasks.find((x) => x.taskId === cmd.taskId);
       if (!t) return fail('NOT_FOUND', errorText('NOT_FOUND'));
       if (t.status !== 'OPEN') return fail('TASK_NOT_CLAIMABLE', errorText('TASK_NOT_CLAIMABLE'));
-      return { ok: true, state: patchTask(state, t, { status: 'IN_PROGRESS' }), message: 'Задача взята в работу' };
+      return {
+        ok: true,
+        state: patchTask(state, t, { status: 'IN_PROGRESS' }),
+        message: 'Задача взята в работу',
+      };
     }
     case 'task.resolve': {
       const t = state.tasks.find((x) => x.taskId === cmd.taskId);
       if (!t) return fail('NOT_FOUND', errorText('NOT_FOUND'));
-      if (t.status !== 'IN_PROGRESS') return fail('TASK_NOT_RESOLVABLE', errorText('TASK_NOT_RESOLVABLE'));
+      if (t.status !== 'IN_PROGRESS')
+        return fail('TASK_NOT_RESOLVABLE', errorText('TASK_NOT_RESOLVABLE'));
       if (cmd.note.trim().length < 3) return fail('NOTE_TOO_SHORT', errorText('NOTE_TOO_SHORT'));
-      return { ok: true, state: patchTask(state, t, { status: 'RESOLVED', isOverdue: false }), message: 'Задача закрыта' };
+      return {
+        ok: true,
+        state: patchTask(state, t, { status: 'RESOLVED', isOverdue: false }),
+        message: 'Задача закрыта',
+      };
     }
     case 'payment.requestApproval': {
       const p = state.payments.find((x) => x.id === cmd.paymentId);
       if (!p) return fail('NOT_FOUND', errorText('NOT_FOUND'));
-      if (p.status !== 'PENDING') return fail('PAYMENT_NOT_PENDING', errorText('PAYMENT_NOT_PENDING'));
+      if (p.status !== 'PENDING')
+        return fail('PAYMENT_NOT_PENDING', errorText('PAYMENT_NOT_PENDING'));
       return {
         ok: true,
         state: {
           ...state,
-          payments: state.payments.map((x) => (x.id === p.id ? { ...x, status: 'AWAITING_APPROVAL' } : x)),
+          payments: state.payments.map((x) =>
+            x.id === p.id ? { ...x, status: 'AWAITING_APPROVAL' } : x,
+          ),
         },
         message: 'Платёж отправлен директору на подтверждение',
       };
@@ -261,27 +313,41 @@ export function execute(state: ManagerState, cmd: Command): CommandResult {
     case 'payment.decide': {
       const p = state.payments.find((x) => x.id === cmd.paymentId);
       if (!p) return fail('NOT_FOUND', errorText('NOT_FOUND'));
-      if (p.status !== 'AWAITING_APPROVAL') return fail('PAYMENT_NOT_AWAITING_APPROVAL', 'Платёж уже не ждёт решения директора.');
+      if (p.status !== 'AWAITING_APPROVAL')
+        return fail('PAYMENT_NOT_AWAITING_APPROVAL', 'Платёж уже не ждёт решения директора.');
       const reason = cmd.reason?.trim() ?? '';
       if (cmd.decision === 'REJECT' && (reason.length < 3 || reason.length > 500))
-        return fail('REASON_REQUIRED', 'Укажите причину — от 3 до 500 символов, её увидит менеджер.');
+        return fail(
+          'REASON_REQUIRED',
+          'Укажите причину — от 3 до 500 символов, её увидит менеджер.',
+        );
       const status = cmd.decision === 'CONFIRM' ? 'CONFIRMED' : 'REJECTED';
       return {
         ok: true,
         state: {
           ...state,
           payments: state.payments.map((x) =>
-            x.id === p.id ? { ...x, status, rejectionReason: status === 'REJECTED' ? reason : null } : x,
+            x.id === p.id
+              ? { ...x, status, rejectionReason: status === 'REJECTED' ? reason : null }
+              : x,
           ),
         },
-        message: status === 'CONFIRMED' ? 'Оплата подтверждена' : 'Оплата отклонена, менеджер увидит причину',
+        message:
+          status === 'CONFIRMED'
+            ? 'Оплата подтверждена'
+            : 'Оплата отклонена, менеджер увидит причину',
       };
     }
     case 'subscription.freeze': {
       const s = state.subscriptions.find((x) => x.id === cmd.subscriptionId);
       if (!s) return fail('NOT_FOUND', errorText('NOT_FOUND'));
-      if (s.status !== 'ACTIVE') return fail('SUBSCRIPTION_NOT_ACTIVE', errorText('SUBSCRIPTION_NOT_ACTIVE'));
-      if (cmd.days < 1 || cmd.days > FREEZE_MAX_DAYS || s.freezeDaysUsed + cmd.days > FREEZE_MAX_TOTAL_DAYS)
+      if (s.status !== 'ACTIVE')
+        return fail('SUBSCRIPTION_NOT_ACTIVE', errorText('SUBSCRIPTION_NOT_ACTIVE'));
+      if (
+        cmd.days < 1 ||
+        cmd.days > FREEZE_MAX_DAYS ||
+        s.freezeDaysUsed + cmd.days > FREEZE_MAX_TOTAL_DAYS
+      )
         return fail('FREEZE_LIMIT_EXCEEDED', errorText('FREEZE_LIMIT_EXCEEDED'));
       const until = new Date(new Date(state.now).getTime() + cmd.days * 24 * H).toISOString();
       const endsAt = new Date(new Date(s.endsAt).getTime() + cmd.days * 24 * H).toISOString();
@@ -291,7 +357,15 @@ export function execute(state: ManagerState, cmd: Command): CommandResult {
           {
             ...state,
             subscriptions: state.subscriptions.map((x) =>
-              x.id === s.id ? { ...x, status: 'FROZEN', frozenUntil: until, endsAt, freezeDaysUsed: x.freezeDaysUsed + cmd.days } : x,
+              x.id === s.id
+                ? {
+                    ...x,
+                    status: 'FROZEN',
+                    frozenUntil: until,
+                    endsAt,
+                    freezeDaysUsed: x.freezeDaysUsed + cmd.days,
+                  }
+                : x,
             ),
           },
           s.studentId,
@@ -304,13 +378,16 @@ export function execute(state: ManagerState, cmd: Command): CommandResult {
     case 'subscription.unfreeze': {
       const s = state.subscriptions.find((x) => x.id === cmd.subscriptionId);
       if (!s) return fail('NOT_FOUND', errorText('NOT_FOUND'));
-      if (s.status !== 'FROZEN') return fail('SUBSCRIPTION_NOT_FROZEN', errorText('SUBSCRIPTION_NOT_FROZEN'));
+      if (s.status !== 'FROZEN')
+        return fail('SUBSCRIPTION_NOT_FROZEN', errorText('SUBSCRIPTION_NOT_FROZEN'));
       return {
         ok: true,
         state: withStudentStatus(
           {
             ...state,
-            subscriptions: state.subscriptions.map((x) => (x.id === s.id ? { ...x, status: 'ACTIVE', frozenUntil: null } : x)),
+            subscriptions: state.subscriptions.map((x) =>
+              x.id === s.id ? { ...x, status: 'ACTIVE', frozenUntil: null } : x,
+            ),
           },
           s.studentId,
           'ACTIVE',
@@ -322,10 +399,16 @@ export function execute(state: ManagerState, cmd: Command): CommandResult {
     case 'lesson.cancel': {
       const l = state.lessons.find((x) => x.lessonId === cmd.lessonId);
       if (!l) return fail('NOT_FOUND', errorText('NOT_FOUND'));
-      if (l.status !== 'SCHEDULED') return fail('LESSON_NOT_CANCELLABLE', errorText('LESSON_NOT_CANCELLABLE'));
+      if (l.status !== 'SCHEDULED')
+        return fail('LESSON_NOT_CANCELLABLE', errorText('LESSON_NOT_CANCELLABLE'));
       return {
         ok: true,
-        state: { ...state, lessons: state.lessons.map((x) => (x.lessonId === l.lessonId ? { ...x, status: 'CANCELLED' } : x)) },
+        state: {
+          ...state,
+          lessons: state.lessons.map((x) =>
+            x.lessonId === l.lessonId ? { ...x, status: 'CANCELLED' } : x,
+          ),
+        },
         message: 'Урок отменён, ученик получит уведомление',
       };
     }
@@ -333,14 +416,20 @@ export function execute(state: ManagerState, cmd: Command): CommandResult {
 }
 
 function patchTask(state: ManagerState, t: ManagerTask, patch: Partial<ManagerTask>): ManagerState {
-  const tasks = state.tasks.map((x) => (x.taskId === t.taskId ? { ...x, ...patch, version: x.version + 1 } : x));
+  const tasks = state.tasks.map((x) =>
+    x.taskId === t.taskId ? { ...x, ...patch, version: x.version + 1 } : x,
+  );
   const open = (x: ManagerTask) => x.status === 'OPEN' || x.status === 'IN_PROGRESS';
   return {
     ...state,
     tasks,
     students: state.students.map((s) => {
       const own = tasks.filter((x) => x.studentId === s.studentId && open(x));
-      return { ...s, openTasksCount: own.length, overdueTasksCount: own.filter((x) => x.isOverdue).length };
+      return {
+        ...s,
+        openTasksCount: own.length,
+        overdueTasksCount: own.filter((x) => x.isOverdue).length,
+      };
     }),
     leads: state.leads.map((l) => ({
       ...l,
@@ -349,17 +438,33 @@ function patchTask(state: ManagerState, t: ManagerTask, patch: Partial<ManagerTa
   };
 }
 
-function withStudentStatus(state: ManagerState, studentId: string, status: 'ACTIVE' | 'FROZEN', endsAt: string): ManagerState {
+function withStudentStatus(
+  state: ManagerState,
+  studentId: string,
+  status: 'ACTIVE' | 'FROZEN',
+  endsAt: string,
+): ManagerState {
   const card = state.cards[studentId];
   return {
     ...state,
     students: state.students.map((s) =>
       s.studentId === studentId
-        ? { ...s, status, activeSubscription: s.activeSubscription && { ...s.activeSubscription, endsAt } }
+        ? {
+            ...s,
+            status,
+            activeSubscription: s.activeSubscription && { ...s.activeSubscription, endsAt },
+          }
         : s,
     ),
     cards: card
-      ? { ...state.cards, [studentId]: { ...card, status, subscription: card.subscription && { ...card.subscription, endsAt } } }
+      ? {
+          ...state.cards,
+          [studentId]: {
+            ...card,
+            status,
+            subscription: card.subscription && { ...card.subscription, endsAt },
+          },
+        }
       : state.cards,
   };
 }
@@ -368,12 +473,20 @@ function withStudentStatus(state: ManagerState, studentId: string, status: 'ACTI
  * Client-side equivalent of GET /api/v1/manager/dashboard
  * (lessonsHorizonHours=48, expiringDays=7).
  */
-export function selectDashboard(state: ManagerState, horizonHours = 48, expiringDays = 7): ManagerDashboard {
+export function selectDashboard(
+  state: ManagerState,
+  horizonHours = 48,
+  expiringDays = 7,
+): ManagerDashboard {
   const now = new Date(state.now).getTime();
   const todayKey = state.now.slice(0, 10);
   const openTasks = state.tasks.filter((t) => t.status === 'OPEN' || t.status === 'IN_PROGRESS');
-  const overdue = openTasks.filter((t) => t.isOverdue).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
-  const pending = state.payments.filter((p) => p.status === 'PENDING' || p.status === 'AWAITING_APPROVAL');
+  const overdue = openTasks
+    .filter((t) => t.isOverdue)
+    .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+  const pending = state.payments.filter(
+    (p) => p.status === 'PENDING' || p.status === 'AWAITING_APPROVAL',
+  );
   const totals = new Map<string, bigint>();
   for (const p of pending) {
     const [i = '0', f = ''] = p.amount.split('.');
@@ -392,7 +505,9 @@ export function selectDashboard(state: ManagerState, horizonHours = 48, expiring
       countsByStage: counts,
       createdToday: state.leads.filter((l) => l.createdAt.slice(0, 10) === todayKey).length,
       trialsToday: state.leads.filter((l) => l.trialAt?.slice(0, 10) === todayKey).length,
-      overdueFollowups: state.leads.filter((l) => l.isOverdue && l.stage !== 'LOST' && l.stage !== 'CONVERTED').length,
+      overdueFollowups: state.leads.filter(
+        (l) => l.isOverdue && l.stage !== 'LOST' && l.stage !== 'CONVERTED',
+      ).length,
       conversion30dBp: created30.length ? Math.round((converted30 / created30.length) * 10000) : 0,
     },
     students: {
@@ -416,7 +531,12 @@ export function selectDashboard(state: ManagerState, horizonHours = 48, expiring
       })),
     overdueTasks: {
       count: overdue.length,
-      top: overdue.slice(0, 5).map((t) => ({ taskId: t.taskId, type: t.type, studentName: t.studentName, dueAt: t.dueAt })),
+      top: overdue.slice(0, 5).map((t) => ({
+        taskId: t.taskId,
+        type: t.type,
+        studentName: t.studentName,
+        dueAt: t.dueAt,
+      })),
     },
     expiringSubscriptions: state.subscriptions
       .filter((s) => s.status === 'ACTIVE')

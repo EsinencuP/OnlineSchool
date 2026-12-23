@@ -21,17 +21,50 @@ import type {
  *  - rate = 200 MDL base + 5 MDL per point, ≤ 6 seniority + ≤ 4 student points (academy rules).
  */
 export type TeacherCommand =
-  | { type: 'lesson.report'; lessonId: string; result: 'CONDUCTED' | 'NOT_CONDUCTED'; studentNoShow: boolean; waited15: boolean; durationMin: number; note: string }
-  | { type: 'homework.review'; deliveryId: string; result: 'ACCEPTED' | 'NEEDS_REVISION'; comment: string }
-  | { type: 'homework.issue'; enrollmentId: string; title: string; description: string; dueAt: string | null }
-  | { type: 'skill.assess'; enrollmentId: string; skillId: string; status: SkillStatus; publicComment: string; internalComment: string }
+  | {
+      type: 'lesson.report';
+      lessonId: string;
+      result: 'CONDUCTED' | 'NOT_CONDUCTED';
+      studentNoShow: boolean;
+      waited15: boolean;
+      durationMin: number;
+      note: string;
+    }
+  | {
+      type: 'homework.review';
+      deliveryId: string;
+      result: 'ACCEPTED' | 'NEEDS_REVISION';
+      comment: string;
+    }
+  | {
+      type: 'homework.issue';
+      enrollmentId: string;
+      title: string;
+      description: string;
+      dueAt: string | null;
+    }
+  | {
+      type: 'skill.assess';
+      enrollmentId: string;
+      skillId: string;
+      status: SkillStatus;
+      publicComment: string;
+      internalComment: string;
+    }
   | { type: 'goal.add'; enrollmentId: string; text: string; targetDate: string | null }
   | { type: 'goal.setStatus'; goalId: string; status: 'ACTIVE' | 'ACHIEVED' | 'PAUSED' }
   | { type: 'checkpoint.complete'; checkpointId: string }
   | { type: 'checkpoint.publish'; checkpointId: string; content: ReportContent }
   | { type: 'availability.add'; weekday: number; from: number; to: number }
   | { type: 'availability.remove'; windowId: string }
-  | { type: 'request.create'; kind: RequestKind; lessonId: string | null; startsAt: string | null; reason: string; emergency: boolean }
+  | {
+      type: 'request.create';
+      kind: RequestKind;
+      lessonId: string | null;
+      startsAt: string | null;
+      reason: string;
+      emergency: boolean;
+    }
   | { type: 'material.share'; fileId: string; studentId: string }
   | { type: 'material.unshare'; fileId: string; studentId: string }
   | { type: 'notification.read'; key: string }
@@ -66,13 +99,19 @@ const TEXT: Record<string, string> = {
   WRONG_CHECKPOINT_TYPE: 'Для этой контрольной точки нужен другой шаг.',
   WINDOW_INVALID: 'Интервал должен быть в пределах суток и заканчиваться позже начала.',
   WINDOW_OVERLAP: 'Интервал пересекается с уже заявленным.',
-  WINDOW_HAS_LESSONS: 'В этом окне есть подтверждённые уроки — изменить их можно только через менеджера.',
-  NOTICE_TOO_SHORT: 'Срок уведомления не соблюдён. Отметьте экстренный случай — менеджер рассмотрит его отдельно.',
+  WINDOW_HAS_LESSONS:
+    'В этом окне есть подтверждённые уроки — изменить их можно только через менеджера.',
+  NOTICE_TOO_SHORT:
+    'Срок уведомления не соблюдён. Отметьте экстренный случай — менеджер рассмотрит его отдельно.',
   LESSON_REQUIRED: 'Выберите урок.',
   DATE_REQUIRED: 'Укажите дату.',
   MATERIAL_PENDING: 'Файл ещё проходит проверку хранилища.',
 };
-const fail = (code: string): R => ({ ok: false, code, message: TEXT[code] ?? 'Не удалось выполнить действие.' });
+const fail = (code: string): R => ({
+  ok: false,
+  code,
+  message: TEXT[code] ?? 'Не удалось выполнить действие.',
+});
 
 // ---------------------------------------------------------------- selectors
 
@@ -88,7 +127,11 @@ export function selectJournal(state: TeacherState): JournalItem[] {
         lessonId: l.lessonId,
         startsAt: l.startsAt,
         endsAt: l.endsAt,
-        state: report ? (report.result === 'CONDUCTED' ? 'CONDUCTED' : 'CANCELLED') : 'AWAITING_REPORT',
+        state: report
+          ? report.result === 'CONDUCTED'
+            ? 'CONDUCTED'
+            : 'CANCELLED'
+          : 'AWAITING_REPORT',
         kind: l.kind,
         studentId: l.studentId,
         studentName: l.studentName,
@@ -126,7 +169,13 @@ export function selectPayrollTotals(lines: PayrollLine[]): PayrollTotal {
     else accrued += cents(l.amount);
     paid += cents(l.paid);
   }
-  return { currency: 'MDL', accrued: money(accrued), paid: money(paid), outstanding: money(accrued - paid), pendingAccrual: money(pending) };
+  return {
+    currency: 'MDL',
+    accrued: money(accrued),
+    paid: money(paid),
+    outstanding: money(accrued - paid),
+    pendingAccrual: money(pending),
+  };
 }
 
 export function lessonsToNextReview(confirmed: number) {
@@ -144,8 +193,10 @@ export function executeTeacher(state: TeacherState, cmd: TeacherCommand): R {
       if (new Date(l.endsAt).getTime() > now) return fail('LESSON_NOT_FINISHED');
       if (state.reports[l.lessonId]) return fail('OUTCOME_ALREADY_RECORDED');
       if (cmd.note.trim().length < 3) return fail('NOTE_REQUIRED');
-      if (cmd.result === 'NOT_CONDUCTED' && cmd.studentNoShow && !cmd.waited15) return fail('WAIT_REQUIRED');
-      if (cmd.result === 'CONDUCTED' && (cmd.durationMin < 1 || cmd.durationMin > 90)) return fail('DURATION_INVALID');
+      if (cmd.result === 'NOT_CONDUCTED' && cmd.studentNoShow && !cmd.waited15)
+        return fail('WAIT_REQUIRED');
+      if (cmd.result === 'CONDUCTED' && (cmd.durationMin < 1 || cmd.durationMin > 90))
+        return fail('DURATION_INVALID');
 
       const report = {
         reportId: `report-${l.lessonId}`,
@@ -162,7 +213,18 @@ export function executeTeacher(state: TeacherState, cmd: TeacherCommand): R {
         ...state,
         reports: { ...state.reports, [l.lessonId]: report },
         lessons: state.lessons.map((x) =>
-          x.lessonId === l.lessonId ? { ...x, outcomeRecorded: true, status: cmd.result === 'CONDUCTED' ? 'CONDUCTED' : x.status === 'SCHEDULED' ? 'CANCELLED' : x.status } : x,
+          x.lessonId === l.lessonId
+            ? {
+                ...x,
+                outcomeRecorded: true,
+                status:
+                  cmd.result === 'CONDUCTED'
+                    ? 'CONDUCTED'
+                    : x.status === 'SCHEDULED'
+                      ? 'CANCELLED'
+                      : x.status,
+              }
+            : x,
         ),
       };
       let message = 'Результат урока сохранён';
@@ -182,7 +244,9 @@ export function executeTeacher(state: TeacherState, cmd: TeacherCommand): R {
               subjectName: l.subjectName,
               rate,
               points,
-              rateBasis: report.studentNoShow ? 'Ученик не подключился, ожидание 15 мин — полная ставка' : `${points} очков → ${rate} лей, снимок на начало урока`,
+              rateBasis: report.studentNoShow
+                ? 'Ученик не подключился, ожидание 15 мин — полная ставка'
+                : `${points} очков → ${rate} лей, снимок на начало урока`,
               currency: 'MDL',
               amount: rate,
               paid: '0.00',
@@ -199,7 +263,12 @@ export function executeTeacher(state: TeacherState, cmd: TeacherCommand): R {
         const enr = next.enrollments.find((e) => e.studentId === l.studentId);
         if (enr) {
           const confirmed = enr.confirmedLessons + 1;
-          next = { ...next, enrollments: next.enrollments.map((e) => (e === enr ? { ...e, confirmedLessons: confirmed } : e)) };
+          next = {
+            ...next,
+            enrollments: next.enrollments.map((e) =>
+              e === enr ? { ...e, confirmedLessons: confirmed } : e,
+            ),
+          };
           if (confirmed % 4 === 0) {
             const type = confirmed % 8 === 0 ? 'LESSON_8' : 'LESSON_4';
             const cp: Checkpoint = {
@@ -215,7 +284,10 @@ export function executeTeacher(state: TeacherState, cmd: TeacherCommand): R {
               subjectName: enr.subjectName,
             };
             next = { ...next, checkpoints: [cp, ...next.checkpoints] };
-            message = type === 'LESSON_8' ? 'Урок подтверждён. Пора подготовить отчёт за 8 уроков' : 'Урок подтверждён. Пора пересмотреть навыки (4 урока)';
+            message =
+              type === 'LESSON_8'
+                ? 'Урок подтверждён. Пора подготовить отчёт за 8 уроков'
+                : 'Урок подтверждён. Пора пересмотреть навыки (4 урока)';
           }
         }
       }
@@ -226,7 +298,8 @@ export function executeTeacher(state: TeacherState, cmd: TeacherCommand): R {
       const h = state.homework.find((x) => x.deliveryId === cmd.deliveryId);
       if (!h) return fail('NOT_FOUND');
       if (h.state !== 'AWAITING_REVIEW') return fail('REVIEW_NOT_ALLOWED');
-      if (cmd.result === 'NEEDS_REVISION' && cmd.comment.trim().length < 3) return fail('COMMENT_REQUIRED');
+      if (cmd.result === 'NEEDS_REVISION' && cmd.comment.trim().length < 3)
+        return fail('COMMENT_REQUIRED');
       return {
         ok: true,
         state: {
@@ -236,12 +309,23 @@ export function executeTeacher(state: TeacherState, cmd: TeacherCommand): R {
               ? {
                   ...x,
                   state: cmd.result === 'ACCEPTED' ? 'REVIEWED' : 'NEEDS_REVISION',
-                  reviews: [...x.reviews, { reviewId: `rv-${x.deliveryId}-${x.reviews.length + 1}`, result: cmd.result, comment: cmd.comment.trim() || null, reviewedAt: state.now }],
+                  reviews: [
+                    ...x.reviews,
+                    {
+                      reviewId: `rv-${x.deliveryId}-${x.reviews.length + 1}`,
+                      result: cmd.result,
+                      comment: cmd.comment.trim() || null,
+                      reviewedAt: state.now,
+                    },
+                  ],
                 }
               : x,
           ),
         },
-        message: cmd.result === 'ACCEPTED' ? 'Работа принята, ученик получит уведомление' : 'Отправлено на доработку',
+        message:
+          cmd.result === 'ACCEPTED'
+            ? 'Работа принята, ученик получит уведомление'
+            : 'Отправлено на доработку',
       };
     }
 
@@ -282,7 +366,12 @@ export function executeTeacher(state: TeacherState, cmd: TeacherCommand): R {
       const list = state.skills[cmd.enrollmentId];
       const skill = list?.find((s) => s.skillId === cmd.skillId);
       if (!list || !skill) return fail('NOT_FOUND');
-      if (skill.status === cmd.status && cmd.publicComment === (skill.publicComment ?? '') && cmd.internalComment === (skill.internalComment ?? '')) return fail('SAME_STATUS');
+      if (
+        skill.status === cmd.status &&
+        cmd.publicComment === (skill.publicComment ?? '') &&
+        cmd.internalComment === (skill.internalComment ?? '')
+      )
+        return fail('SAME_STATUS');
       const back = STAGE_ORDER.indexOf(cmd.status) < STAGE_ORDER.indexOf(skill.status);
       if (back && cmd.publicComment.trim().length < 3) return fail('REASON_REQUIRED');
       return {
@@ -293,7 +382,14 @@ export function executeTeacher(state: TeacherState, cmd: TeacherCommand): R {
             ...state.skills,
             [cmd.enrollmentId]: list.map((s) =>
               s.skillId === skill.skillId
-                ? { ...s, status: cmd.status, assessedAt: state.now, assessedByName: state.me.displayName, publicComment: cmd.publicComment.trim() || null, internalComment: cmd.internalComment.trim() || null }
+                ? {
+                    ...s,
+                    status: cmd.status,
+                    assessedAt: state.now,
+                    assessedByName: state.me.displayName,
+                    publicComment: cmd.publicComment.trim() || null,
+                    internalComment: cmd.internalComment.trim() || null,
+                  }
                 : s,
             ),
           },
@@ -309,7 +405,16 @@ export function executeTeacher(state: TeacherState, cmd: TeacherCommand): R {
         state: {
           ...state,
           goals: [
-            { goalId: `goal-${state.goals.length + 1}`, enrollmentId: cmd.enrollmentId, text: cmd.text.trim(), targetDate: cmd.targetDate, status: 'ACTIVE', skillId: null, createdAt: state.now, updatedAt: state.now },
+            {
+              goalId: `goal-${state.goals.length + 1}`,
+              enrollmentId: cmd.enrollmentId,
+              text: cmd.text.trim(),
+              targetDate: cmd.targetDate,
+              status: 'ACTIVE',
+              skillId: null,
+              createdAt: state.now,
+              updatedAt: state.now,
+            },
             ...state.goals,
           ],
         },
@@ -322,8 +427,16 @@ export function executeTeacher(state: TeacherState, cmd: TeacherCommand): R {
       if (!g) return fail('NOT_FOUND');
       return {
         ok: true,
-        state: { ...state, goals: state.goals.map((x) => (x.goalId === g.goalId ? { ...x, status: cmd.status, updatedAt: state.now } : x)) },
-        message: cmd.status === 'ACHIEVED' ? 'Цель достигнута — ученик получит поздравление' : 'Статус цели обновлён',
+        state: {
+          ...state,
+          goals: state.goals.map((x) =>
+            x.goalId === g.goalId ? { ...x, status: cmd.status, updatedAt: state.now } : x,
+          ),
+        },
+        message:
+          cmd.status === 'ACHIEVED'
+            ? 'Цель достигнута — ученик получит поздравление'
+            : 'Статус цели обновлён',
       };
     }
 
@@ -332,7 +445,11 @@ export function executeTeacher(state: TeacherState, cmd: TeacherCommand): R {
       if (!c) return fail('NOT_FOUND');
       if (c.state === 'COMPLETED') return fail('CHECKPOINT_DONE');
       if (c.type !== 'LESSON_4') return fail('WRONG_CHECKPOINT_TYPE');
-      return { ok: true, state: completeCheckpoint(state, c.checkpointId), message: 'Пересмотр навыков завершён' };
+      return {
+        ok: true,
+        state: completeCheckpoint(state, c.checkpointId),
+        message: 'Пересмотр навыков завершён',
+      };
     }
 
     case 'checkpoint.publish': {
@@ -341,19 +458,37 @@ export function executeTeacher(state: TeacherState, cmd: TeacherCommand): R {
       if (c.state === 'COMPLETED') return fail('CHECKPOINT_DONE');
       if (c.type !== 'LESSON_8') return fail('WRONG_CHECKPOINT_TYPE');
       const { achievements, growthAreas, recommendations } = cmd.content;
-      if ([achievements, growthAreas, recommendations].some((v) => v.trim().length < 10)) return fail('REPORT_FIELDS_REQUIRED');
+      if ([achievements, growthAreas, recommendations].some((v) => v.trim().length < 10))
+        return fail('REPORT_FIELDS_REQUIRED');
       return {
         ok: true,
-        state: { ...completeCheckpoint(state, c.checkpointId), publishedReports: { ...state.publishedReports, [c.checkpointId]: cmd.content } },
+        state: {
+          ...completeCheckpoint(state, c.checkpointId),
+          publishedReports: { ...state.publishedReports, [c.checkpointId]: cmd.content },
+        },
         message: 'Отчёт опубликован в кабинете ученика',
       };
     }
 
     case 'availability.add': {
       if (cmd.from < 0 || cmd.to > 24 || cmd.from >= cmd.to) return fail('WINDOW_INVALID');
-      if (state.availability.some((w) => w.weekday === cmd.weekday && cmd.from < w.to && w.from < cmd.to)) return fail('WINDOW_OVERLAP');
-      const w: AvailabilityWindow = { id: `win-${cmd.weekday}-${cmd.from}-${cmd.to}`, weekday: cmd.weekday, from: cmd.from, to: cmd.to };
-      return { ok: true, state: { ...state, availability: [...state.availability, w] }, message: 'Окно доступности добавлено' };
+      if (
+        state.availability.some(
+          (w) => w.weekday === cmd.weekday && cmd.from < w.to && w.from < cmd.to,
+        )
+      )
+        return fail('WINDOW_OVERLAP');
+      const w: AvailabilityWindow = {
+        id: `win-${cmd.weekday}-${cmd.from}-${cmd.to}`,
+        weekday: cmd.weekday,
+        from: cmd.from,
+        to: cmd.to,
+      };
+      return {
+        ok: true,
+        state: { ...state, availability: [...state.availability, w] },
+        message: 'Окно доступности добавлено',
+      };
     }
 
     case 'availability.remove': {
@@ -361,10 +496,20 @@ export function executeTeacher(state: TeacherState, cmd: TeacherCommand): R {
       if (!w) return fail('NOT_FOUND');
       const booked = state.lessons.some((l) => {
         const s = new Date(l.startsAt);
-        return l.status === 'SCHEDULED' && s.getTime() > now && (s.getDay() + 6) % 7 === w.weekday && s.getHours() >= w.from && s.getHours() < w.to;
+        return (
+          l.status === 'SCHEDULED' &&
+          s.getTime() > now &&
+          (s.getDay() + 6) % 7 === w.weekday &&
+          s.getHours() >= w.from &&
+          s.getHours() < w.to
+        );
       });
       if (booked) return fail('WINDOW_HAS_LESSONS');
-      return { ok: true, state: { ...state, availability: state.availability.filter((x) => x.id !== w.id) }, message: 'Окно удалено' };
+      return {
+        ok: true,
+        state: { ...state, availability: state.availability.filter((x) => x.id !== w.id) },
+        message: 'Окно удалено',
+      };
     }
 
     case 'request.create': {
@@ -407,23 +552,51 @@ export function executeTeacher(state: TeacherState, cmd: TeacherCommand): R {
       const m = state.materials.find((x) => x.fileId === cmd.fileId);
       if (!m) return fail('NOT_FOUND');
       if (m.status !== 'VERIFIED') return fail('MATERIAL_PENDING');
-      const grantedTo = cmd.type === 'material.share' ? [...new Set([...m.grantedTo, cmd.studentId])] : m.grantedTo.filter((s) => s !== cmd.studentId);
+      const grantedTo =
+        cmd.type === 'material.share'
+          ? [...new Set([...m.grantedTo, cmd.studentId])]
+          : m.grantedTo.filter((s) => s !== cmd.studentId);
       return {
         ok: true,
-        state: { ...state, materials: state.materials.map((x) => (x.fileId === m.fileId ? { ...x, grantedTo, activeGrants: grantedTo.length } : x)) },
-        message: cmd.type === 'material.share' ? 'Материал открыт ученику' : 'Доступ к материалу закрыт',
+        state: {
+          ...state,
+          materials: state.materials.map((x) =>
+            x.fileId === m.fileId ? { ...x, grantedTo, activeGrants: grantedTo.length } : x,
+          ),
+        },
+        message:
+          cmd.type === 'material.share' ? 'Материал открыт ученику' : 'Доступ к материалу закрыт',
       };
     }
 
     case 'notification.read':
-      return { ok: true, state: { ...state, notifications: state.notifications.map((n) => (n.key === cmd.key ? { ...n, read: true } : n)) }, message: 'Прочитано' };
+      return {
+        ok: true,
+        state: {
+          ...state,
+          notifications: state.notifications.map((n) =>
+            n.key === cmd.key ? { ...n, read: true } : n,
+          ),
+        },
+        message: 'Прочитано',
+      };
     case 'notification.readAll':
-      return { ok: true, state: { ...state, notifications: state.notifications.map((n) => ({ ...n, read: true })) }, message: 'Все уведомления прочитаны' };
+      return {
+        ok: true,
+        state: { ...state, notifications: state.notifications.map((n) => ({ ...n, read: true })) },
+        message: 'Все уведомления прочитаны',
+      };
   }
 }
 
 function completeCheckpoint(state: TeacherState, id: string): TeacherState {
-  return { ...state, checkpoints: state.checkpoints.map((c) => (c.checkpointId === id ? { ...c, state: 'COMPLETED', completedAt: state.now } : c)) };
+  return {
+    ...state,
+    checkpoints: state.checkpoints.map((c) =>
+      c.checkpointId === id ? { ...c, state: 'COMPLETED', completedAt: state.now } : c,
+    ),
+  };
 }
 
-export const daysUntil = (iso: string, nowIso: string) => Math.ceil((new Date(iso).getTime() - new Date(nowIso).getTime()) / D);
+export const daysUntil = (iso: string, nowIso: string) =>
+  Math.ceil((new Date(iso).getTime() - new Date(nowIso).getTime()) / D);

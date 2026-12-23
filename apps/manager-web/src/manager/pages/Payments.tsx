@@ -34,11 +34,20 @@ export function Payments() {
       <div className="page-head">
         <div>
           <h1>Платежи</h1>
-          <p>Менеджер регистрирует поступление и отправляет его директору. Подтверждает поступление и публикует распределение на абонемент только директор.</p>
+          <p>
+            Менеджер регистрирует поступление и отправляет его директору. Подтверждает поступление и
+            публикует распределение на абонемент только директор.
+          </p>
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gap: 14,
+        }}
+      >
         {ORDER.map((s) => {
           const items = state.payments.filter((p) => p.status === s);
           return (
@@ -46,19 +55,29 @@ export function Payments() {
               key={s}
               type="button"
               className={`tile ${TILE[s]}`}
-              style={{ minHeight: 120, border: filter === s ? '2px solid var(--ink)' : '2px solid transparent', textAlign: 'left' }}
+              style={{
+                minHeight: 120,
+                border: filter === s ? '2px solid var(--ink)' : '2px solid transparent',
+                textAlign: 'left',
+              }}
               aria-pressed={filter === s}
               onClick={() => setFilter((f) => (f === s ? 'ALL' : s))}
             >
               <span style={{ fontWeight: 600 }}>{paymentStatus[s].label}</span>
-              <span className="big-num num" style={{ fontSize: 30, marginTop: 'auto' }}>{fmtMoney(sum(items.map((p) => p.amount)), 'MDL')}</span>
-              <span className="muted" style={{ fontSize: 12 }}>{items.length} поступл.</span>
+              <span className="big-num num" style={{ fontSize: 30, marginTop: 'auto' }}>
+                {fmtMoney(sum(items.map((p) => p.amount)), 'MDL')}
+              </span>
+              <span className="muted" style={{ fontSize: 12 }}>
+                {items.length} поступл.
+              </span>
             </button>
           );
         })}
       </div>
 
-      <Notice tone="blue">Суммы раздельны по валютам. Неподтверждённые поступления не входят в баланс ученика.</Notice>
+      <Notice tone="blue">
+        Суммы раздельны по валютам. Неподтверждённые поступления не входят в баланс ученика.
+      </Notice>
 
       <section className="card" style={{ padding: 14 }}>
         {rows.length === 0 ? (
@@ -74,7 +93,9 @@ export function Payments() {
                   <th>Назначение</th>
                   <th>Получен</th>
                   <th>Статус</th>
-                  <th><span className="sr-only">Действие</span></th>
+                  <th>
+                    <span className="sr-only">Действие</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -89,17 +110,35 @@ export function Payments() {
                         </div>
                       </div>
                     </td>
-                    <td className="num" style={{ fontWeight: 600 }}>{fmtMoney(p.amount, p.currency)}</td>
+                    <td className="num" style={{ fontWeight: 600 }}>
+                      {fmtMoney(p.amount, p.currency)}
+                    </td>
                     <td>{p.method ? paymentMethod[p.method] : '—'}</td>
-                    <td>{p.purpose === 'FIRST_PAYMENT' ? 'Первая оплата' : p.purpose === 'RENEWAL' ? 'Продление' : 'Другое'}</td>
+                    <td>
+                      {p.purpose === 'FIRST_PAYMENT'
+                        ? 'Первая оплата'
+                        : p.purpose === 'RENEWAL'
+                          ? 'Продление'
+                          : 'Другое'}
+                    </td>
                     <td className="num">{fmtDateTime(p.receivedAt)}</td>
                     <td>
-                      <Badge tone={paymentStatus[p.status].tone}>{paymentStatus[p.status].label}</Badge>
-                      {p.rejectionReason && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{p.rejectionReason}</div>}
+                      <Badge tone={paymentStatus[p.status].tone}>
+                        {paymentStatus[p.status].label}
+                      </Badge>
+                      {p.rejectionReason && (
+                        <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+                          {p.rejectionReason}
+                        </div>
+                      )}
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       {p.status === 'PENDING' && (
-                        <button type="button" className="btn btn-dark btn-sm" onClick={() => run({ type: 'payment.requestApproval', paymentId: p.id })}>
+                        <button
+                          type="button"
+                          className="btn btn-dark btn-sm"
+                          onClick={() => run({ type: 'payment.requestApproval', paymentId: p.id })}
+                        >
                           <Send size={14} /> Директору
                         </button>
                       )}

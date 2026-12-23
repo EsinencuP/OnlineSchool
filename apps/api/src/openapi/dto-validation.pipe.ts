@@ -40,13 +40,15 @@ export class DtoValidationPipe implements PipeTransform {
     });
     if (!errors.length) return strict ? instance : value;
     const invalid = fields(errors);
-    const code = errors.some(e=>Object.values(e.constraints??{}).includes('INVALID_MEET_LINK'))
+    const code = errors.some((e) =>
+      Object.values(e.constraints ?? {}).includes('INVALID_MEET_LINK'),
+    )
       ? 'INVALID_MEET_LINK'
       : invalid.some((f) => ['amount', 'exceptionAmount'].includes(f))
-      ? 'INVALID_MONEY'
-      : invalid.includes('currency')
-        ? 'INVALID_CURRENCY'
-        : 'INVALID_INPUT';
+        ? 'INVALID_MONEY'
+        : invalid.includes('currency')
+          ? 'INVALID_CURRENCY'
+          : 'INVALID_INPUT';
     return fail({
       ...domainError(code, strict || code !== 'INVALID_INPUT' ? 422 : 400),
       details: { fields: [...new Set(invalid)] },

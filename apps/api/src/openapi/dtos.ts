@@ -222,11 +222,20 @@ export class SessionResponse {
   @IsDefined()
   @IsBoolean()
   'mfa_completed'!: boolean;
-  @ApiProperty({ type: 'boolean', required: false, description: 'Temporary server-authorized password-only manager access; MFA remains unverified.' } as ApiPropertyOptions)
+  @ApiProperty({
+    type: 'boolean',
+    required: false,
+    description:
+      'Temporary server-authorized password-only manager access; MFA remains unverified.',
+  } as ApiPropertyOptions)
   @IsOptional()
   @IsBoolean()
   'manager_password_only'?: boolean;
-  @ApiProperty({ type: 'boolean', required: false, description: 'Temporary owner-authorized password login for QA roles; MFA remains unverified.' } as ApiPropertyOptions)
+  @ApiProperty({
+    type: 'boolean',
+    required: false,
+    description: 'Temporary owner-authorized password login for QA roles; MFA remains unverified.',
+  } as ApiPropertyOptions)
   @IsOptional()
   @IsBoolean()
   'password_only'?: boolean;
@@ -1287,7 +1296,11 @@ export class PaymentRegisterRequest {
   @IsString()
   @Matches(new RegExp('^(?:0|[1-9]\\d{0,11})(?:\\.\\d{1,4})?$'))
   'amount'!: string;
-  @ApiProperty({ type: 'string', enum: SUPPORTED_RECEIPT_CURRENCIES, required: true } as ApiPropertyOptions)
+  @ApiProperty({
+    type: 'string',
+    enum: SUPPORTED_RECEIPT_CURRENCIES,
+    required: true,
+  } as ApiPropertyOptions)
   @IsDefined()
   @IsString()
   @IsIn(SUPPORTED_RECEIPT_CURRENCIES)
@@ -2355,7 +2368,8 @@ export class CloseFinancialPeriodRequest {
   @ApiPropertyOptional({
     type: String,
     pattern: '^[0-9a-f]{64}$',
-    description: 'Revision from the director dispute register preview. Required if cases remain open.',
+    description:
+      'Revision from the director dispute register preview. Required if cases remain open.',
   })
   @IsOptional()
   @Matches(/^[0-9a-f]{64}$/)
@@ -2610,14 +2624,53 @@ export const SCHEMA_ADDITIONAL_PROPERTIES = {
   StudentTemporaryAdmissionDto: false,
   DashboardPriorityDto: false,
   DashboardPriorityTaskDto: false,
-  DashboardQueryDto:false,ManagerDashboardDto:false,DashboardStudentCountsDto:false,DashboardLessonDto:false,DashboardTaskDto:false,DashboardOverdueTasksDto:false,DashboardSubscriptionDto:false,DashboardCurrencyTotalDto:false,DashboardPendingPaymentsDto:false,
-  SendManagerNotificationDto:false,ListManagerNotificationsDto:false,ManagerNotificationDto:false,ManagerNotificationPageDto:false,
-  ClaimManagerTaskDto:false,ResolveManagerRescheduleDto:false,ResolveManagerDisputeDto:false,ManagerTaskDto:false,ManagerTaskPageDto:false,ManagerTaskDetailDto:false,TaskPreferredWindowDto:false,TaskReschedulePayloadDto:false,TaskDisputePayloadDto:false,TaskExpiringPayloadDto:false,TaskGeneralPayloadDto:false,ApproveCrmDisputeDto:false,CrmDisputeResolutionDto:false,CrmDisputeReviewDto:false,
-  ScheduleChangeReviewDto:false,
-  ListManagerScheduleDto:false,CreateManagerLessonDto:false,RescheduleManagerLessonDto:false,CancelManagerLessonDto:false,SetManagerMeetDto:false,EmptyManagerScheduleDto:false,ManagerLessonDto:false,ApproveScheduleChangeDto:false,ScheduleChangeApprovalDto:false,
-  CreateManagerPaymentDto:false,ConfirmManagerPaymentDto:false,RejectManagerPaymentDto:false,
-  PrepareManagerDistributionDto:false,AllocateManagerPaymentDto:false,ListManagerPaymentsQueryDto:false,
-  ManagerPaymentDto:false,ManagerPaymentPageDto:false,ManagerDistributionDto:false,ManagerDistributionPageDto:false,
+  DashboardQueryDto: false,
+  ManagerDashboardDto: false,
+  DashboardStudentCountsDto: false,
+  DashboardLessonDto: false,
+  DashboardTaskDto: false,
+  DashboardOverdueTasksDto: false,
+  DashboardSubscriptionDto: false,
+  DashboardCurrencyTotalDto: false,
+  DashboardPendingPaymentsDto: false,
+  SendManagerNotificationDto: false,
+  ListManagerNotificationsDto: false,
+  ManagerNotificationDto: false,
+  ManagerNotificationPageDto: false,
+  ClaimManagerTaskDto: false,
+  ResolveManagerRescheduleDto: false,
+  ResolveManagerDisputeDto: false,
+  ManagerTaskDto: false,
+  ManagerTaskPageDto: false,
+  ManagerTaskDetailDto: false,
+  TaskPreferredWindowDto: false,
+  TaskReschedulePayloadDto: false,
+  TaskDisputePayloadDto: false,
+  TaskExpiringPayloadDto: false,
+  TaskGeneralPayloadDto: false,
+  ApproveCrmDisputeDto: false,
+  CrmDisputeResolutionDto: false,
+  CrmDisputeReviewDto: false,
+  ScheduleChangeReviewDto: false,
+  ListManagerScheduleDto: false,
+  CreateManagerLessonDto: false,
+  RescheduleManagerLessonDto: false,
+  CancelManagerLessonDto: false,
+  SetManagerMeetDto: false,
+  EmptyManagerScheduleDto: false,
+  ManagerLessonDto: false,
+  ApproveScheduleChangeDto: false,
+  ScheduleChangeApprovalDto: false,
+  CreateManagerPaymentDto: false,
+  ConfirmManagerPaymentDto: false,
+  RejectManagerPaymentDto: false,
+  PrepareManagerDistributionDto: false,
+  AllocateManagerPaymentDto: false,
+  ListManagerPaymentsQueryDto: false,
+  ManagerPaymentDto: false,
+  ManagerPaymentPageDto: false,
+  ManagerDistributionDto: false,
+  ManagerDistributionPageDto: false,
   CreateManagerSubscriptionDto: false,
   RenewManagerSubscriptionDto: false,
   FreezeManagerSubscriptionDto: false,

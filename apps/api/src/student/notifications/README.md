@@ -2,12 +2,12 @@
 
 ## Контракт
 
-| Маршрут                                                | Результат                                                                                       |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Маршрут                                                          | Результат                                                                                       |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `GET /api/v1/student/notifications?page=1&pageSize=30&locale=ru` | items/total/unreadCount/page/pageSize; newest first (`created_at DESC,id DESC`), pageSize 1–100 |
-| `GET /api/v1/student/notifications/count`              | `{unreadCount}`; один COUNT по таблице уведомлений, без JOIN или загрузки title/body/payload    |
-| `POST /api/v1/student/notifications/read-all`          | 204, пустое тело ответа, включая повтор и cached replay                                         |
-| `PATCH /api/v1/student/notifications/:id/read`         | 204; неизвестный, чужой, архивный или истёкший id — одинаковый 404                              |
+| `GET /api/v1/student/notifications/count`                        | `{unreadCount}`; один COUNT по таблице уведомлений, без JOIN или загрузки title/body/payload    |
+| `POST /api/v1/student/notifications/read-all`                    | 204, пустое тело ответа, включая повтор и cached replay                                         |
+| `PATCH /api/v1/student/notifications/:id/read`                   | 204; неизвестный, чужой, архивный или истёкший id — одинаковый 404                              |
 
 Обязательны существующие session/STUDENT/context/initial-password/active-access
 guards STU-01. Истёкший доступ получает 402, обязательная смена пароля — 403;
