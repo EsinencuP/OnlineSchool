@@ -14,9 +14,10 @@ import {
   READ_TTL_SECONDS,
   UPLOAD_TTL_SECONDS,
 } from '../storage/private-uploads.service.js';
-import { CONTRACT_KINDS } from './contracts.dto.js';
 import type {
+  CheckWithdrawalDto,
   ContractsQueryDto,
+  EndContractDto,
   PublishContractRevisionDto,
   PublishOperatorVersionDto,
   RegisterContractDto,
@@ -72,6 +73,7 @@ const contractView = (row: Row, now: Date) => ({
   validFrom: row.valid_from.toISOString(),
   endedAt: row.ended_at?.toISOString() ?? null,
   endReason: row.end_reason,
+  endCheckedAt: row.end_checked_at?.toISOString() ?? null,
 });
 
 @Injectable()
@@ -147,7 +149,6 @@ export class ContractsService {
     return this.read(actor, async (ctx) => {
       await this.access.staff(ctx);
       const rows = await ctx.tx.contractRevision.findMany({
-        where: { kind: { in: [...CONTRACT_KINDS] } },
         orderBy: [{ published_at: 'desc' }, { created_at: 'desc' }],
       });
       const seen = new Set<string>();
@@ -217,7 +218,12 @@ export class ContractsService {
       },
     });
     await ctx.tx.privateDocument.create({
-      data: { id, kind: 'CONTRACT', staging_key: file.stagingKey, expires_at: file.expiresAt },
+      data: {
+        id,
+        kind: dto.kind ?? 'CONTRACT',
+        staging_key: file.stagingKey,
+        expires_at: file.expiresAt,
+      },
     });
     return {
       id,
@@ -231,7 +237,11 @@ export class ContractsService {
     const id = uuid(rawId);
     await ctx.tx.$queryRaw`SELECT id FROM s3_objects WHERE id=${id}::uuid FOR UPDATE`;
     const document = await ctx.tx.privateDocument.findFirst({
-      where: { id, kind: 'CONTRACT', file_ref: { uploaded_by: ctx.actor.accountId } },
+      where: {
+        id,
+        kind: { in: ['CONTRACT', 'CONSENT'] },
+        file_ref: { uploaded_by: ctx.actor.accountId },
+      },
       include: { file_ref: true },
     });
     if (!document) return fail(domainError('NOT_FOUND', 404));
@@ -263,7 +273,7 @@ export class ContractsService {
     const teacherId = dto.teacherId?.toLowerCase() ?? null;
     const studentId = dto.studentId?.toLowerCase() ?? null;
     const representativeId = dto.representativeId?.toLowerCase() ?? null;
-    const withTeacher = dto.kind !== 'PLATFORM_TERMS';
+    const withTeacher = dto.kind === 'TEACHER_OPERATOR' || dto.kind === 'TEACHER_FAMILY';
     const withFamily = dto.kind !== 'TEACHER_OPERATOR';
     if (
       withTeacher !== Boolean(teacherId) ||
@@ -296,17 +306,11 @@ export class ContractsService {
     )
       return fail(domainError('REPRESENTATIVE_NOT_VERIFIED', 422));
 
-    const document = await tx.privateDocument.findFirst({
-      where: {
-        id: dto.documentId,
-        kind: 'CONTRACT',
-        ...(this.isDirector(ctx.actor) ? {} : { file_ref: { uploaded_by: ctx.actor.accountId } }),
-      },
-      include: { contract: { select: { id: true } } },
-    });
-    if (!document) return fail(domainError('NOT_FOUND', 404));
-    if (!document.confirmed_at) return fail(domainError('CONTRACT_DOCUMENT_NOT_VERIFIED', 409));
-    if (document.contract) return fail(domainError('CONTRACT_DOCUMENT_USED', 409));
+    const documentId = await this.signedFile(
+      ctx,
+      dto.documentId,
+      dto.kind === 'DATA_CONSENT' ? 'CONSENT' : 'CONTRACT',
+    );
 
     const revision = await tx.contractRevision.findFirst({
       where: { id: dto.revisionId, kind: dto.kind },
@@ -342,7 +346,7 @@ export class ContractsService {
       data: {
         ...sides,
         revision_id: revision.id,
-        document_id: document.id,
+        document_id: documentId,
         signed_on: new Date(dto.signedOn),
         valid_from: validFrom,
         checked_by_id: staff,
@@ -353,23 +357,84 @@ export class ContractsService {
     return contractView(created, now);
   }
 
+  /** A checked file that no contract uses yet. The director may take a file prepared by a manager. */
+  private async signedFile(ctx: CriticalContext, id: string, kind: 'CONTRACT' | 'CONSENT') {
+    const document = await ctx.tx.privateDocument.findFirst({
+      where: {
+        id,
+        kind,
+        ...(this.isDirector(ctx.actor) ? {} : { file_ref: { uploaded_by: ctx.actor.accountId } }),
+      },
+      include: { contract: { select: { id: true } }, ended_contract: { select: { id: true } } },
+    });
+    if (!document) return fail(domainError('NOT_FOUND', 404));
+    if (!document.confirmed_at) return fail(domainError('CONTRACT_DOCUMENT_NOT_VERIFIED', 409));
+    if (document.contract || document.ended_contract)
+      return fail(domainError('CONTRACT_DOCUMENT_USED', 409));
+    return document.id;
+  }
+
   /** The signed text and its sides stay; only the end is written. */
-  async end(ctx: CriticalContext, rawId: string, rawReason: string) {
+  async end(ctx: CriticalContext, rawId: string, dto: EndContractDto) {
     const staff = await this.access.staff(ctx);
     const id = uuid(rawId);
-    const reason = string(rawReason, 5, 500);
+    const reason = string(dto.reason, 5, 500);
     await ctx.tx.$queryRaw`SELECT id FROM contracts WHERE id=${id}::uuid FOR UPDATE`;
     const row = await this.visible(ctx, id);
-    if (row.kind !== 'TEACHER_FAMILY' && !this.isDirector(ctx.actor))
+    const withdrawal = row.kind === 'DATA_CONSENT';
+    if (row.kind !== 'TEACHER_FAMILY' && !withdrawal && !this.isDirector(ctx.actor))
       return fail(domainError('FORBIDDEN', 403));
     if (row.ended_at) return fail(domainError('CONTRACT_ALREADY_ENDED', 409));
+    if (withdrawal && !dto.documentId)
+      return fail(domainError('WITHDRAWAL_DOCUMENT_REQUIRED', 422));
+    if (!withdrawal && (dto.documentId || dto.receivedAt))
+      return fail(domainError('INVALID_INPUT', 422));
+    const now = await at(ctx.tx);
+    const received = dto.receivedAt ? new Date(dto.receivedAt) : now;
+    if (dto.receivedAt && (received > now || received < row.valid_from))
+      return fail(domainError('CONTRACT_DATES_INVALID', 422));
+    const updated = await ctx.tx.contract.update({
+      where: { id },
+      data: {
+        ended_at: row.valid_from > received ? row.valid_from : received,
+        end_reason: reason,
+        ended_by_id: staff,
+        ...(dto.documentId
+          ? { end_document_id: await this.signedFile(ctx, dto.documentId, 'CONSENT') }
+          : {}),
+      },
+      include,
+    });
+    return contractView(updated, now);
+  }
+
+  withdrawals(actor: AccountContext, after?: string) {
+    return this.read(actor, async (ctx) => {
+      await this.access.staff(ctx, true);
+      return this.page(
+        ctx,
+        { kind: 'DATA_CONSENT', ended_at: { not: null }, end_checked_at: null },
+        after,
+      );
+    });
+  }
+
+  async checkWithdrawal(ctx: CriticalContext, rawId: string, dto: CheckWithdrawalDto) {
+    const staff = await this.access.staff(ctx, true);
+    const id = uuid(rawId);
+    await ctx.tx.$queryRaw`SELECT id FROM contracts WHERE id=${id}::uuid FOR UPDATE`;
+    const row = await ctx.tx.contract.findFirst({
+      where: { id, kind: 'DATA_CONSENT', ended_at: { not: null } },
+    });
+    if (!row) return fail(domainError('NOT_FOUND', 404));
+    if (row.end_checked_at) return fail(domainError('WITHDRAWAL_ALREADY_CHECKED', 409));
     const now = await at(ctx.tx);
     const updated = await ctx.tx.contract.update({
       where: { id },
       data: {
-        ended_at: row.valid_from > now ? row.valid_from : now,
-        end_reason: reason,
-        ended_by_id: staff,
+        end_checked_by_id: staff,
+        end_checked_at: now,
+        end_check_note: string(dto.note, 5, 500),
       },
       include,
     });
@@ -378,7 +443,7 @@ export class ContractsService {
 
   private async visible(ctx: CriticalContext, id: string): Promise<Row> {
     const row = await ctx.tx.contract.findFirst({
-      where: { id, kind: { in: [...CONTRACT_KINDS] } },
+      where: { id },
       include,
     });
     if (!row || (!row.student_id && !this.isDirector(ctx.actor)))
@@ -412,7 +477,6 @@ export class ContractsService {
       return this.page(
         ctx,
         {
-          kind: { in: [...CONTRACT_KINDS] },
           ...(studentId ? { student_id: studentId } : { teacher_id: teacherId! }),
         },
         after,
@@ -424,7 +488,12 @@ export class ContractsService {
     return this.read(actor, (ctx) => this.page(ctx, { teacher_id: teacherId }, after));
   }
 
-  documentUrl(actor: AccountContext, requestId: string, rawId: string, teacherId?: string) {
+  documentUrl(
+    actor: AccountContext,
+    requestId: string,
+    rawId: string,
+    { teacherId, withdrawal = false }: { teacherId?: string; withdrawal?: boolean } = {},
+  ) {
     return this.transactions
       .runCritical(async (tx) => {
         const ctx = { actor, tx, requestId, operationId: '' };
@@ -436,8 +505,10 @@ export class ContractsService {
           await this.access.staff(ctx);
           await this.visible(ctx, id);
         }
-        const { document_id } = await tx.contract.findUniqueOrThrow({ where: { id } });
-        const file = await tx.s3Object.findUniqueOrThrow({ where: { id: document_id } });
+        const row = await tx.contract.findUniqueOrThrow({ where: { id } });
+        const documentId = withdrawal ? row.end_document_id : row.document_id;
+        if (!documentId) return fail(domainError('NOT_FOUND', 404));
+        const file = await tx.s3Object.findUniqueOrThrow({ where: { id: documentId } });
         if (file.status !== 'VERIFIED') return fail(domainError('NOT_FOUND', 404));
         const now = await at(tx);
         const signingDate = new Date(Math.floor(+now / 1000) * 1000);

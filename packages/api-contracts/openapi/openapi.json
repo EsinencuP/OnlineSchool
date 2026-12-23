@@ -2056,6 +2056,234 @@
         ]
       }
     },
+    "/api/v1/contracts/{id}/withdrawal-document": {
+      "get": {
+        "operationId": "getConsentWithdrawalDocumentUrl",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDocumentUrlDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Short-lived address of the signed withdrawal; every issue is logged",
+        "tags": [
+          "Contracts"
+        ]
+      }
+    },
+    "/api/v1/director/consent-withdrawals": {
+      "get": {
+        "operationId": "listConsentWithdrawals",
+        "parameters": [
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractPageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Withdrawn consents that still wait for a check",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/consent-withdrawals/{id}/check": {
+      "post": {
+        "operationId": "checkConsentWithdrawal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckWithdrawalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Record what was done after a consent was withdrawn",
+        "tags": [
+          "director"
+        ]
+      }
+    },
     "/api/v1/director/contract-revisions": {
       "post": {
         "operationId": "publishContractRevision",
@@ -23113,6 +23341,278 @@
         ]
       }
     },
+    "/api/v1/students/{studentId}/representatives": {
+      "get": {
+        "operationId": "listStudentRepresentatives",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepresentativeLinksDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Adults of a pupil, who checked them and who may sign",
+        "tags": [
+          "Registry"
+        ]
+      },
+      "post": {
+        "operationId": "verifyStudentRepresentative",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRepresentativeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepresentativeLinkDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Record that a document of a parent or guardian was checked",
+        "tags": [
+          "Registry"
+        ]
+      }
+    },
+    "/api/v1/students/{studentId}/representatives/{linkId}/revoke": {
+      "post": {
+        "operationId": "revokeStudentRepresentative",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeRepresentativeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepresentativeLinkDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Close the right of an adult to act for a pupil",
+        "tags": [
+          "Registry"
+        ]
+      }
+    },
     "/api/v1/subjects": {
       "post": {
         "description": "MFA required. MANAGER/DIRECTOR; creates catalog subject, no account or rights.",
@@ -28377,6 +28877,20 @@
           "newPassword"
         ]
       },
+      "CheckWithdrawalDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500,
+            "description": "What was done about the data"
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
       "ClaimManagerTaskDto": {
         "type": "object",
         "properties": {
@@ -28824,7 +29338,8 @@
             "enum": [
               "TEACHER_OPERATOR",
               "TEACHER_FAMILY",
-              "PLATFORM_TERMS"
+              "PLATFORM_TERMS",
+              "DATA_CONSENT"
             ]
           },
           "status": {
@@ -28898,6 +29413,14 @@
               "string",
               "null"
             ]
+          },
+          "endCheckedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the director checked the withdrawal of a consent"
           }
         },
         "required": [
@@ -28912,7 +29435,8 @@
           "signedOn",
           "validFrom",
           "endedAt",
-          "endReason"
+          "endReason",
+          "endCheckedAt"
         ]
       },
       "ContractOperatorDto": {
@@ -28985,7 +29509,8 @@
             "enum": [
               "TEACHER_OPERATOR",
               "TEACHER_FAMILY",
-              "PLATFORM_TERMS"
+              "PLATFORM_TERMS",
+              "DATA_CONSENT"
             ]
           },
           "revision": {
@@ -29037,7 +29562,8 @@
             "enum": [
               "TEACHER_OPERATOR",
               "TEACHER_FAMILY",
-              "PLATFORM_TERMS"
+              "PLATFORM_TERMS",
+              "DATA_CONSENT"
             ]
           },
           "revision": {
@@ -30479,6 +31005,16 @@
             "type": "string",
             "minLength": 5,
             "maxLength": 500
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The signed withdrawal of a consent"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the withdrawal was received, if earlier than now"
           }
         },
         "required": [
@@ -36612,7 +37148,8 @@
             "enum": [
               "TEACHER_OPERATOR",
               "TEACHER_FAMILY",
-              "PLATFORM_TERMS"
+              "PLATFORM_TERMS",
+              "DATA_CONSENT"
             ]
           },
           "revision": {
@@ -37765,7 +38302,8 @@
             "enum": [
               "TEACHER_OPERATOR",
               "TEACHER_FAMILY",
-              "PLATFORM_TERMS"
+              "PLATFORM_TERMS",
+              "DATA_CONSENT"
             ]
           },
           "revisionId": {
@@ -37928,9 +38466,131 @@
           "pageSize"
         ]
       },
+      "RepresentativeLinkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The link between the adult and the pupil"
+          },
+          "representativeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "PARENT",
+              "LEGAL_GUARDIAN",
+              "AUTHORIZED_CONTACT",
+              "OTHER"
+            ]
+          },
+          "verification": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "REJECTED",
+              "DISPUTED",
+              "REVOKED"
+            ]
+          },
+          "canSign": {
+            "type": "boolean",
+            "description": "May sign and pay for this pupil today"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "verifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "verifiedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "openContracts": {
+            "type": "number",
+            "description": "Open contracts and consents signed by this adult for this pupil"
+          }
+        },
+        "required": [
+          "id",
+          "representativeId",
+          "fullName",
+          "phone",
+          "email",
+          "role",
+          "verification",
+          "canSign",
+          "basis",
+          "verifiedAt",
+          "verifiedBy",
+          "validFrom",
+          "validTo",
+          "openContracts"
+        ]
+      },
+      "RepresentativeLinksDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepresentativeLinkDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "RequestContractDocumentDto": {
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CONTRACT",
+              "CONSENT"
+            ],
+            "default": "CONTRACT",
+            "description": "CONSENT is for a consent to data processing and for its withdrawal"
+          },
           "fileName": {
             "type": "string",
             "minLength": 1,
@@ -38377,6 +39037,19 @@
         "required": [
           "id",
           "revokedAt"
+        ]
+      },
+      "RevokeRepresentativeDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "reason"
         ]
       },
       "SaleConditionVersionDto": {
@@ -43948,6 +44621,46 @@
         "required": [
           "uploadUrl",
           "fileId"
+        ]
+      },
+      "VerifyRepresentativeDto": {
+        "type": "object",
+        "properties": {
+          "representativeId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An adult already known through this pupil or another own one"
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200,
+            "description": "For a new adult"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+37360000000"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "PARENT",
+              "LEGAL_GUARDIAN"
+            ]
+          },
+          "basis": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 300,
+            "description": "Which document was checked, without its number"
+          }
+        },
+        "required": [
+          "role",
+          "basis"
         ]
       },
       "WebAuthnFinishRequest": {

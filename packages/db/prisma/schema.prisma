@@ -282,6 +282,7 @@ model StudentRepresentativeLink {
   verified_by    StaffAccount?              @relation("RelationVerifiedBy", fields: [verified_by_staff_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_relation_verifier")
   verifications  RelationshipVerification[] @relation("RelationVerifications")
 
+  @@unique([student_id, representative_id], map: "uq_relation_verified_open", where: raw("verification_status = 'VERIFIED' AND valid_to IS NULL"))
   @@index([student_id, verification_status])
   @@index([representative_id])
   @@index([verified_by_staff_id])
@@ -457,6 +458,7 @@ model StaffAccount {
   published_contract_revisions ContractRevision[] @relation("ContractRevisionPublisher")
   checked_contracts Contract[] @relation("ContractChecker")
   ended_contracts Contract[] @relation("ContractEnder")
+  checked_contract_ends Contract[] @relation("ContractEndChecker")
   proposed_allocation_corrections PaymentAllocationCorrection[] @relation("AllocationCorrectionProposer")
   decided_allocation_corrections  PaymentAllocationCorrection[] @relation("AllocationCorrectionDecider")
   retired_meet_spaces TeacherMeetSpace[]
@@ -3189,7 +3191,8 @@ model PrivateDocument {
   confirmed_at DateTime?           @db.Timestamptz(3)
   created_at   DateTime            @default(now()) @db.Timestamptz(3)
   file_ref     S3Object            @relation(fields: [id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_private_document_file")
-  contract     Contract?
+  contract     Contract?           @relation("ContractDocument")
+  ended_contract Contract?         @relation("ContractEndDocument")
 
   @@index([expires_at, id])
   @@map("private_documents")
@@ -3210,6 +3213,10 @@ model Contract {
   ended_at             DateTime?        @db.Timestamptz(3)
   end_reason           String?
   ended_by_id          String?          @db.Uuid
+  end_document_id      String?          @unique @db.Uuid
+  end_checked_by_id    String?          @db.Uuid
+  end_checked_at       DateTime?        @db.Timestamptz(3)
+  end_check_note       String?
   source_operation_id  String           @unique @db.Uuid
   created_at           DateTime         @default(now()) @db.Timestamptz(3)
   revision_ref         ContractRevision @relation(fields: [revision_id, kind], references: [id, kind], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_revision")
@@ -3217,7 +3224,9 @@ model Contract {
   teacher_ref          TeacherAccount?  @relation(fields: [teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_teacher")
   representative_ref   Representative?  @relation(fields: [representative_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_representative")
   student_ref          Student?         @relation(fields: [student_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_student")
-  document_ref         PrivateDocument  @relation(fields: [document_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_document")
+  end_document_ref     PrivateDocument? @relation("ContractEndDocument", fields: [end_document_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_end_document")
+  end_checked_by_ref   StaffAccount?    @relation("ContractEndChecker", fields: [end_checked_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_end_checker")
+  document_ref         PrivateDocument  @relation("ContractDocument", fields: [document_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_document")
   checked_by_ref       StaffAccount     @relation("ContractChecker", fields: [checked_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_checker")
   ended_by_ref         StaffAccount?    @relation("ContractEnder", fields: [ended_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_ender")
 
@@ -3228,5 +3237,6 @@ model Contract {
   @@index([student_id])
   @@index([checked_by_id])
   @@index([ended_by_id])
+  @@index([end_checked_by_id])
   @@map("contracts")
 }

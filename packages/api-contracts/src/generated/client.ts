@@ -267,6 +267,15 @@ export interface ChangeStudentPasswordDto {
   newPassword: string;
 }
 
+export interface CheckWithdrawalDto {
+  /**
+     * What was done about the data
+     * @minLength 5
+     * @maxLength 500
+     */
+  note: string;
+}
+
 export interface ClaimManagerTaskDto {
   /** @minimum 1 */
   version: number;
@@ -534,6 +543,7 @@ export const ContractDtoKind = {
   TEACHER_OPERATOR: 'TEACHER_OPERATOR',
   TEACHER_FAMILY: 'TEACHER_FAMILY',
   PLATFORM_TERMS: 'PLATFORM_TERMS',
+  DATA_CONSENT: 'DATA_CONSENT',
 } as const;
 
 export type ContractDtoStatus = typeof ContractDtoStatus[keyof typeof ContractDtoStatus];
@@ -552,6 +562,7 @@ export const ContractRevisionDtoKind = {
   TEACHER_OPERATOR: 'TEACHER_OPERATOR',
   TEACHER_FAMILY: 'TEACHER_FAMILY',
   PLATFORM_TERMS: 'PLATFORM_TERMS',
+  DATA_CONSENT: 'DATA_CONSENT',
 } as const;
 
 export type ContractRevisionDtoLocale = typeof ContractRevisionDtoLocale[keyof typeof ContractRevisionDtoLocale];
@@ -596,6 +607,11 @@ export interface ContractDto {
   endedAt: string | null;
   /** @nullable */
   endReason: string | null;
+  /**
+     * When the director checked the withdrawal of a consent
+     * @nullable
+     */
+  endCheckedAt: string | null;
 }
 
 export interface ContractPageDto {
@@ -611,6 +627,7 @@ export const ContractRevisionViewDtoKind = {
   TEACHER_OPERATOR: 'TEACHER_OPERATOR',
   TEACHER_FAMILY: 'TEACHER_FAMILY',
   PLATFORM_TERMS: 'PLATFORM_TERMS',
+  DATA_CONSENT: 'DATA_CONSENT',
 } as const;
 
 export type ContractRevisionViewDtoLocale = typeof ContractRevisionViewDtoLocale[keyof typeof ContractRevisionViewDtoLocale];
@@ -1458,6 +1475,10 @@ export interface EndContractDto {
      * @maxLength 500
      */
   reason: string;
+  /** The signed withdrawal of a consent */
+  documentId?: string;
+  /** When the withdrawal was received, if earlier than now */
+  receivedAt?: string;
 }
 
 export interface EnrollmentCreateRequest {
@@ -4211,6 +4232,7 @@ export const PublishContractRevisionDtoKind = {
   TEACHER_OPERATOR: 'TEACHER_OPERATOR',
   TEACHER_FAMILY: 'TEACHER_FAMILY',
   PLATFORM_TERMS: 'PLATFORM_TERMS',
+  DATA_CONSENT: 'DATA_CONSENT',
 } as const;
 
 export type PublishContractRevisionDtoLocale = typeof PublishContractRevisionDtoLocale[keyof typeof PublishContractRevisionDtoLocale];
@@ -4720,6 +4742,7 @@ export const RegisterContractDtoKind = {
   TEACHER_OPERATOR: 'TEACHER_OPERATOR',
   TEACHER_FAMILY: 'TEACHER_FAMILY',
   PLATFORM_TERMS: 'PLATFORM_TERMS',
+  DATA_CONSENT: 'DATA_CONSENT',
 } as const;
 
 export interface RegisterContractDto {
@@ -4798,6 +4821,67 @@ export interface ReportsResponseDto {
   pageSize: number;
 }
 
+export type RepresentativeLinkDtoRole = typeof RepresentativeLinkDtoRole[keyof typeof RepresentativeLinkDtoRole];
+
+
+export const RepresentativeLinkDtoRole = {
+  PARENT: 'PARENT',
+  LEGAL_GUARDIAN: 'LEGAL_GUARDIAN',
+  AUTHORIZED_CONTACT: 'AUTHORIZED_CONTACT',
+  OTHER: 'OTHER',
+} as const;
+
+export type RepresentativeLinkDtoVerification = typeof RepresentativeLinkDtoVerification[keyof typeof RepresentativeLinkDtoVerification];
+
+
+export const RepresentativeLinkDtoVerification = {
+  PENDING: 'PENDING',
+  VERIFIED: 'VERIFIED',
+  REJECTED: 'REJECTED',
+  DISPUTED: 'DISPUTED',
+  REVOKED: 'REVOKED',
+} as const;
+
+export interface RepresentativeLinkDto {
+  /** The link between the adult and the pupil */
+  id: string;
+  representativeId: string;
+  fullName: string;
+  /** @nullable */
+  phone: string | null;
+  /** @nullable */
+  email: string | null;
+  role: RepresentativeLinkDtoRole;
+  verification: RepresentativeLinkDtoVerification;
+  /** May sign and pay for this pupil today */
+  canSign: boolean;
+  basis: string;
+  /** @nullable */
+  verifiedAt: string | null;
+  /** @nullable */
+  verifiedBy: string | null;
+  validFrom: string;
+  /** @nullable */
+  validTo: string | null;
+  /** Open contracts and consents signed by this adult for this pupil */
+  openContracts: number;
+}
+
+export interface RepresentativeLinksDto {
+  items: RepresentativeLinkDto[];
+}
+
+/**
+ * CONSENT is for a consent to data processing and for its withdrawal
+ */
+export type RequestContractDocumentDtoKind = typeof RequestContractDocumentDtoKind[keyof typeof RequestContractDocumentDtoKind];
+
+
+export const RequestContractDocumentDtoKind = {
+  CONTRACT: 'CONTRACT',
+  CONSENT: 'CONSENT',
+} as const;
+
 export type RequestContractDocumentDtoMimeType = typeof RequestContractDocumentDtoMimeType[keyof typeof RequestContractDocumentDtoMimeType];
 
 
@@ -4808,6 +4892,8 @@ export const RequestContractDocumentDtoMimeType = {
 } as const;
 
 export interface RequestContractDocumentDto {
+  /** CONSENT is for a consent to data processing and for its withdrawal */
+  kind?: RequestContractDocumentDtoKind;
   /**
      * @minLength 1
      * @maxLength 255
@@ -5093,6 +5179,14 @@ export interface RevokeMaterialResponseDto {
   /** Permission id */
   id: string;
   revokedAt: string;
+}
+
+export interface RevokeRepresentativeDto {
+  /**
+     * @minLength 5
+     * @maxLength 300
+     */
+  reason: string;
 }
 
 /**
@@ -7280,6 +7374,34 @@ export interface UploadUrlResponseDto {
   fileId: string;
 }
 
+export type VerifyRepresentativeDtoRole = typeof VerifyRepresentativeDtoRole[keyof typeof VerifyRepresentativeDtoRole];
+
+
+export const VerifyRepresentativeDtoRole = {
+  PARENT: 'PARENT',
+  LEGAL_GUARDIAN: 'LEGAL_GUARDIAN',
+} as const;
+
+export interface VerifyRepresentativeDto {
+  /** An adult already known through this pupil or another own one */
+  representativeId?: string;
+  /**
+     * For a new adult
+     * @minLength 2
+     * @maxLength 200
+     */
+  fullName?: string;
+  phone?: string;
+  email?: string;
+  role: VerifyRepresentativeDtoRole;
+  /**
+     * Which document was checked, without its number
+     * @minLength 5
+     * @maxLength 300
+     */
+  basis: string;
+}
+
 export type WebAuthnFinishRequestResponseType = typeof WebAuthnFinishRequestResponseType[keyof typeof WebAuthnFinishRequestResponseType];
 
 
@@ -7350,6 +7472,10 @@ studentId?: string;
  * Only for the director
  */
 teacherId?: string;
+after?: string;
+};
+
+export type ListConsentWithdrawalsParams = {
 after?: string;
 };
 
@@ -8864,6 +8990,100 @@ return schoolFetch<ContractDto>(getEndContractUrl(id),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(endContractDto)
+  }
+);}
+
+
+
+export const getGetConsentWithdrawalDocumentUrlUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/contracts/${id}/withdrawal-document`
+}
+
+/**
+ * @summary Short-lived address of the signed withdrawal; every issue is logged
+ */
+export const getConsentWithdrawalDocumentUrl = (id: string, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<ContractDocumentUrlDto>(getGetConsentWithdrawalDocumentUrlUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getListConsentWithdrawalsUrl = (params?: ListConsentWithdrawalsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/director/consent-withdrawals?${stringifiedParams}` : `/api/v1/director/consent-withdrawals`
+}
+
+/**
+ * @summary Withdrawn consents that still wait for a check
+ */
+export const listConsentWithdrawals = (params?: ListConsentWithdrawalsParams, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<ContractPageDto>(getListConsentWithdrawalsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getCheckConsentWithdrawalUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/director/consent-withdrawals/${id}/check`
+}
+
+/**
+ * @summary Record what was done after a consent was withdrawn
+ */
+export const checkConsentWithdrawal = (id: string,
+    checkWithdrawalDto: CheckWithdrawalDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<ContractDto>(getCheckConsentWithdrawalUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(checkWithdrawalDto)
   }
 );}
 
@@ -15364,6 +15584,110 @@ return schoolFetch<StudentCreatedResponse>(getCreateStudentUrl(),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(studentCreateRequest)
+  }
+);}
+
+
+
+export const getListStudentRepresentativesUrl = (studentId: string,) => {
+
+
+
+
+  return `/api/v1/students/${studentId}/representatives`
+}
+
+/**
+ * @summary Adults of a pupil, who checked them and who may sign
+ */
+export const listStudentRepresentatives = (studentId: string, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<RepresentativeLinksDto>(getListStudentRepresentativesUrl(studentId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getVerifyStudentRepresentativeUrl = (studentId: string,) => {
+
+
+
+
+  return `/api/v1/students/${studentId}/representatives`
+}
+
+/**
+ * @summary Record that a document of a parent or guardian was checked
+ */
+export const verifyStudentRepresentative = (studentId: string,
+    verifyRepresentativeDto: VerifyRepresentativeDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<RepresentativeLinkDto>(getVerifyStudentRepresentativeUrl(studentId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(verifyRepresentativeDto)
+  }
+);}
+
+
+
+export const getRevokeStudentRepresentativeUrl = (studentId: string,
+    linkId: string,) => {
+
+
+
+
+  return `/api/v1/students/${studentId}/representatives/${linkId}/revoke`
+}
+
+/**
+ * @summary Close the right of an adult to act for a pupil
+ */
+export const revokeStudentRepresentative = (studentId: string,
+    linkId: string,
+    revokeRepresentativeDto: RevokeRepresentativeDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<RepresentativeLinkDto>(getRevokeStudentRepresentativeUrl(studentId,linkId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(revokeRepresentativeDto)
   }
 );}
 

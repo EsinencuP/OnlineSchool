@@ -13,7 +13,13 @@ import {
 } from 'class-validator';
 import { STRICT_INPUT_DTO } from '../../openapi/dto-validation.pipe.js';
 
-export const CONTRACT_KINDS = ['TEACHER_OPERATOR', 'TEACHER_FAMILY', 'PLATFORM_TERMS'] as const;
+export const CONTRACT_KINDS = [
+  'TEACHER_OPERATOR',
+  'TEACHER_FAMILY',
+  'PLATFORM_TERMS',
+  'DATA_CONSENT',
+] as const;
+export const DOCUMENT_KINDS = ['CONTRACT', 'CONSENT'] as const;
 export type ContractKindDto = (typeof CONTRACT_KINDS)[number];
 export const CONTRACT_LOCALES = ['ro', 'ru'] as const;
 export const DOCUMENT_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
@@ -58,6 +64,14 @@ export class PublishContractRevisionDto {
 
 @SetMetadata(STRICT_INPUT_DTO, true)
 export class RequestContractDocumentDto {
+  @ApiPropertyOptional({
+    enum: DOCUMENT_KINDS,
+    default: 'CONTRACT',
+    description: 'CONSENT is for a consent to data processing and for its withdrawal',
+  })
+  @IsOptional()
+  @IsIn(DOCUMENT_KINDS)
+  kind?: (typeof DOCUMENT_KINDS)[number];
   @ApiProperty({ minLength: 1, maxLength: 255 }) @Length(1, 255) fileName!: string;
   @ApiProperty({ type: 'integer', minimum: 1, maximum: MAX_DOCUMENT_BYTES })
   @IsInt()
@@ -90,6 +104,25 @@ export class RegisterContractDto {
 @SetMetadata(STRICT_INPUT_DTO, true)
 export class EndContractDto {
   @ApiProperty({ minLength: 5, maxLength: 500 }) @Length(5, 500) reason!: string;
+  @ApiPropertyOptional({ format: 'uuid', description: 'The signed withdrawal of a consent' })
+  @IsOptional()
+  @IsUUID()
+  documentId?: string;
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'When the withdrawal was received, if earlier than now',
+  })
+  @IsOptional()
+  @IsISO8601(instant)
+  @Matches(INSTANT)
+  receivedAt?: string;
+}
+
+@SetMetadata(STRICT_INPUT_DTO, true)
+export class CheckWithdrawalDto {
+  @ApiProperty({ minLength: 5, maxLength: 500, description: 'What was done about the data' })
+  @Length(5, 500)
+  note!: string;
 }
 
 @SetMetadata(STRICT_INPUT_DTO, true)
@@ -106,7 +139,7 @@ export class ContractsQueryDto {
 }
 
 @SetMetadata(STRICT_INPUT_DTO, true)
-export class TeacherContractsQueryDto {
+export class ContractPageQueryDto {
   @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() after?: string;
 }
 
@@ -174,6 +207,13 @@ export class ContractDto {
   @ApiProperty({ format: 'date-time' }) validFrom!: string;
   @ApiProperty({ type: String, nullable: true, format: 'date-time' }) endedAt!: string | null;
   @ApiProperty({ type: String, nullable: true }) endReason!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    format: 'date-time',
+    description: 'When the director checked the withdrawal of a consent',
+  })
+  endCheckedAt!: string | null;
 }
 export class ContractPageDto {
   @ApiProperty({ type: [ContractDto] }) items!: ContractDto[];

@@ -31,6 +31,7 @@ import { DirectorRoute } from '../director/guards/director-route.decorator.js';
 import type { TeacherRequest } from '../teacher/context/teacher-context.js';
 import { TeacherRoute } from '../teacher/guards/teacher-route.decorator.js';
 import {
+  CheckWithdrawalDto,
   ContractDocumentDto,
   ContractDocumentUploadDto,
   ContractDocumentUrlDto,
@@ -46,7 +47,7 @@ import {
   PublishOperatorVersionDto,
   RegisterContractDto,
   RequestContractDocumentDto,
-  TeacherContractsQueryDto,
+  ContractPageQueryDto,
 } from './contracts.dto.js';
 import { ContractsService } from './contracts.service.js';
 
@@ -106,6 +107,33 @@ export class DirectorContractsController {
     @Body() body: PublishContractRevisionDto,
   ) {
     return this.contracts.publishRevision(ctx, body);
+  }
+
+  @Get('consent-withdrawals')
+  @Header('Cache-Control', NO_STORE)
+  @ApiOperation({
+    operationId: 'listConsentWithdrawals',
+    summary: 'Withdrawn consents that still wait for a check',
+  })
+  @ApiOkResponse({ type: ContractPageDto })
+  withdrawals(@CurrentAccount() actor: AccountContext, @Query() query: ContractPageQueryDto) {
+    return this.contracts.withdrawals(actor, query.after);
+  }
+
+  @Post('consent-withdrawals/:id/check')
+  @command('director.consent-withdrawal.check', 'Contract')
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiOperation({
+    operationId: 'checkConsentWithdrawal',
+    summary: 'Record what was done after a consent was withdrawn',
+  })
+  @ApiOkResponse({ type: ContractDto })
+  checkWithdrawal(
+    @CurrentTransaction() ctx: CriticalContext,
+    @Param('id') id: string,
+    @Body() body: CheckWithdrawalDto,
+  ) {
+    return this.contracts.checkWithdrawal(ctx, id, body);
   }
 }
 
@@ -184,7 +212,20 @@ export class ContractsController {
     @Param('id') id: string,
     @Body() body: EndContractDto,
   ) {
-    return this.contracts.end(ctx, id, body.reason);
+    return this.contracts.end(ctx, id, body);
+  }
+
+  @Get('contracts/:id/withdrawal-document')
+  @Header('Cache-Control', NO_STORE)
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiOperation({
+    operationId: 'getConsentWithdrawalDocumentUrl',
+    summary: 'Short-lived address of the signed withdrawal; every issue is logged',
+  })
+  @ApiOkResponse({ type: ContractDocumentUrlDto })
+  @ApiResponse({ status: 404, type: ApiError })
+  withdrawalDocument(@Req() req: HttpRequest, @Param('id') id: string) {
+    return this.contracts.documentUrl(req.account!, req.requestId!, id, { withdrawal: true });
   }
 
   @Get('contracts/:id/document')
@@ -210,7 +251,7 @@ export class TeacherContractsController {
   @Header('Cache-Control', NO_STORE)
   @ApiOperation({ operationId: 'listTeacherContracts', summary: "The teacher's own contracts" })
   @ApiOkResponse({ type: ContractPageDto })
-  list(@Req() req: TeacherRequest, @Query() query: TeacherContractsQueryDto) {
+  list(@Req() req: TeacherRequest, @Query() query: ContractPageQueryDto) {
     return this.contracts.listOwn(req.account!, req.teacherCtx!.teacherId, query.after);
   }
 
@@ -224,6 +265,8 @@ export class TeacherContractsController {
   @ApiOkResponse({ type: ContractDocumentUrlDto })
   @ApiResponse({ status: 404, type: ApiError })
   document(@Req() req: TeacherRequest, @Param('id') id: string) {
-    return this.contracts.documentUrl(req.account!, req.requestId!, id, req.teacherCtx!.teacherId);
+    return this.contracts.documentUrl(req.account!, req.requestId!, id, {
+      teacherId: req.teacherCtx!.teacherId,
+    });
   }
 }

@@ -134,6 +134,10 @@ erDiagram
     DateTime ended_at
     String end_reason
     String ended_by_id
+    String end_document_id
+    String end_checked_by_id
+    DateTime end_checked_at
+    String end_check_note
     String source_operation_id
     DateTime created_at
   }
@@ -142,6 +146,8 @@ erDiagram
   teacher_accounts o|--o{ contracts : "fk_contract_teacher"
   representatives o|--o{ contracts : "fk_contract_representative"
   students o|--o{ contracts : "fk_contract_student"
+  private_documents o|--o| contracts : "fk_contract_end_document"
+  staff_accounts o|--o{ contracts : "fk_contract_end_checker"
   private_documents ||--o| contracts : "fk_contract_document"
   staff_accounts ||--o{ contracts : "fk_contract_checker"
   staff_accounts o|--o{ contracts : "fk_contract_ender"

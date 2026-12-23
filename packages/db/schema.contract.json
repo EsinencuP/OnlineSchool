@@ -1371,6 +1371,49 @@
         ]
       },
       {
+        "name": "end_document_id",
+        "column": "end_document_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "end_checked_by_id",
+        "column": "end_checked_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "end_checked_at",
+        "column": "end_checked_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "end_check_note",
+        "column": "end_check_note",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
         "name": "source_operation_id",
         "column": "source_operation_id",
         "type": "String",
@@ -1453,6 +1496,28 @@
         "constraint": "fk_contract_student"
       },
       {
+        "field": "end_document_ref",
+        "type": "PrivateDocument",
+        "from": [
+          "end_document_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_end_document"
+      },
+      {
+        "field": "end_checked_by_ref",
+        "type": "StaffAccount",
+        "from": [
+          "end_checked_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_end_checker"
+      },
+      {
         "field": "document_ref",
         "type": "PrivateDocument",
         "from": [
@@ -1492,6 +1557,9 @@
       ],
       [
         "document_id"
+      ],
+      [
+        "end_document_id"
       ],
       [
         "source_operation_id"
