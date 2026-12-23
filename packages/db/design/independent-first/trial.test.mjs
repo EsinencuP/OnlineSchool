@@ -230,9 +230,17 @@ async function sell(
         student_id: home.student.id,
       })
     ).id;
+  const [{ category }] = (
+    await db.query(
+      'SELECT s.category FROM subjects s JOIN student_subject_enrollments e ON e.subject_id=s.id WHERE e.id=$1',
+      [home.enrollment.id],
+    )
+  ).rows;
   const condition = await insert(db, 'sale_conditions', {
     code: randomUUID(),
     version: 1,
+    category,
+    lesson_duration_min: category === 'FUTURE_SKILLS' ? 90 : 60,
     lesson_count: count,
     list_price: list * count,
     discount_amount: (list - unit) * count,
@@ -553,7 +561,7 @@ test('4: recruiting, start, late joining, size limit, shared time and family con
       day(21),
       day(21, 13, 30),
     ]),
-    'ck_session_lessons',
+    'ck_group_session_lessons',
   );
 
   const move = await insert(db, 'group_reschedules', {
@@ -610,7 +618,7 @@ test('4: recruiting, start, late joining, size limit, shared time and family con
   await lesson(homes[0], t, day(24), { status: 'SCHEDULED', session: next, minutes: 90 });
   await refused(
     lesson(homes[1], t, day(24), { status: 'SCHEDULED', session: next, minutes: 90 }),
-    'ck_session_lessons',
+    'ck_group_session_lessons',
   );
 });
 

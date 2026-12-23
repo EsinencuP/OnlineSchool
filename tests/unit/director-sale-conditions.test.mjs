@@ -7,6 +7,7 @@ import { DirectorSaleConditionsService } from '../../apps/api/dist/modules/direc
 const input = {
   code: 'LESSONS_8',
   expectedVersion: 1,
+  category: 'SCHOOL_EDUCATION',
   lessonCount: 8,
   durationDays: 56,
   priceBeforeDiscount: '2800',
@@ -21,6 +22,8 @@ function fixture() {
     id: randomUUID(),
     code: input.code,
     version: 1,
+    category: null,
+    lesson_duration_min: null,
     lesson_count: 8,
     duration_days: 56,
     valid_from: new Date('2026-10-01T00:00:00Z'),
@@ -80,6 +83,8 @@ test('a new price version closes the previous catalog interval and preserves its
     data: expect.objectContaining({
       valid_from: now,
       version: 2,
+      category: 'SCHOOL_EDUCATION',
+      lesson_duration_min: 60,
       source_operation_id: ctx.operationId,
       published_by_id: director,
     }),
@@ -100,6 +105,27 @@ test('stale versions and fractional allocations require review before changing t
     domain: { code: 'SALE_HISTORY_REQUIRES_REVIEW' },
   });
   expect(tx.saleCondition.update).not.toHaveBeenCalled();
+  expect(tx.saleCondition.create).not.toHaveBeenCalled();
+});
+
+test('the category fixes the lesson length, stays with the code and needs a month of lessons', async () => {
+  const { service, ctx, tx, row } = fixture();
+  await expect(
+    service.publish(ctx, {
+      ...input,
+      category: 'FUTURE_SKILLS',
+      priceBeforeDiscount: '3200',
+      discount: '0',
+    }),
+  ).resolves.toMatchObject({ category: 'FUTURE_SKILLS', lessonMinutes: 90, unitPrice: '400.0000' });
+  tx.saleCondition.create.mockClear();
+  row.category = 'FUTURE_SKILLS';
+  await expect(service.publish(ctx, input)).rejects.toMatchObject({
+    domain: { code: 'SALE_CATEGORY_IS_FINAL' },
+  });
+  await expect(service.publish(ctx, { ...input, lessonCount: 4 })).rejects.toMatchObject({
+    domain: { code: 'SALE_LESSON_COUNT_TOO_LOW' },
+  });
   expect(tx.saleCondition.create).not.toHaveBeenCalled();
 });
 

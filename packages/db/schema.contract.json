@@ -1092,6 +1092,271 @@
     ]
   },
   {
+    "name": "CourseGroup",
+    "table": "course_groups",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "course_id",
+        "column": "course_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "status",
+        "column": "status",
+        "type": "CourseGroupStatus",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "started_at",
+        "column": "started_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "finished_at",
+        "column": "finished_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "course_ref",
+        "type": "Course",
+        "from": [
+          "course_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_course_group_course"
+      },
+      {
+        "field": "teacher_ref",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_course_group_teacher"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "Course",
+    "table": "courses",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "subject_id",
+        "column": "subject_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "lesson_count",
+        "column": "lesson_count",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "lessons_per_month",
+        "column": "lessons_per_month",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "lesson_duration_min",
+        "column": "lesson_duration_min",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "min_start_size",
+        "column": "min_start_size",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "max_size",
+        "column": "max_size",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "join_days",
+        "column": "join_days",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "archived_at",
+        "column": "archived_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "subject_ref",
+        "type": "Subject",
+        "from": [
+          "subject_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_course_subject"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
     "name": "CrmTask",
     "table": "crm_tasks",
     "fields": [
@@ -3139,6 +3404,272 @@
       ],
       [
         "closure_operation_id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "GroupMembership",
+    "table": "group_memberships",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "group_id",
+        "column": "group_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "enrollment_id",
+        "column": "enrollment_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "joined_at",
+        "column": "joined_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "left_at",
+        "column": "left_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "leave_reason",
+        "column": "leave_reason",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "group_ref",
+        "type": "CourseGroup",
+        "from": [
+          "group_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_group_membership_group"
+      },
+      {
+        "field": "enrollment_ref",
+        "type": "StudentSubjectEnrollment",
+        "from": [
+          "enrollment_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_group_membership_enrollment"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "GroupSession",
+    "table": "group_sessions",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "group_id",
+        "column": "group_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "number",
+        "column": "number",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "scheduled_at",
+        "column": "scheduled_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "scheduled_end_at",
+        "column": "scheduled_end_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "cancelled_at",
+        "column": "cancelled_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "group_ref",
+        "type": "CourseGroup",
+        "from": [
+          "group_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_group_session_group"
+      },
+      {
+        "field": "teacher_ref",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_group_session_teacher"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
       ],
       [
         "source_operation_id"
@@ -6657,6 +7188,17 @@
     "table": "lesson_occurrences",
     "fields": [
       {
+        "name": "group_session_id",
+        "column": "group_session_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
         "name": "trial_lead_id",
         "column": "trial_lead_id",
         "type": "String",
@@ -6978,6 +7520,17 @@
     ],
     "relations": [
       {
+        "field": "group_session",
+        "type": "GroupSession",
+        "from": [
+          "group_session_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_lesson_group_session"
+      },
+      {
         "field": "trial_source_lead",
         "type": "Lead",
         "from": [
@@ -7067,6 +7620,10 @@
       }
     ],
     "uniqueSets": [
+      [
+        "group_session_id",
+        "enrollment_id"
+      ],
       [
         "recurring_slot_id",
         "occurrence_date"
@@ -12093,6 +12650,24 @@
     "table": "sale_conditions",
     "fields": [
       {
+        "name": "category",
+        "column": "category",
+        "type": "SubjectCategory",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "lesson_duration_min",
+        "column": "lesson_duration_min",
+        "type": "Int",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
         "name": "published_by_id",
         "column": "published_by_id",
         "type": "String",
@@ -15065,6 +15640,15 @@
     "name": "Subject",
     "table": "subjects",
     "fields": [
+      {
+        "name": "category",
+        "column": "category",
+        "type": "SubjectCategory",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
       {
         "name": "id",
         "column": "id",

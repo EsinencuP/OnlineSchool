@@ -2608,6 +2608,17 @@ export interface ManagerDistributionPageDto {
   pageSize: number;
 }
 
+/**
+ * @nullable
+ */
+export type ManagerEnrollmentOptionDtoCategory = typeof ManagerEnrollmentOptionDtoCategory[keyof typeof ManagerEnrollmentOptionDtoCategory] | null;
+
+
+export const ManagerEnrollmentOptionDtoCategory = {
+  SCHOOL_EDUCATION: 'SCHOOL_EDUCATION',
+  FUTURE_SKILLS: 'FUTURE_SKILLS',
+} as const;
+
 export interface ManagerNamedOptionDto {
   id: string;
   label: string;
@@ -2616,6 +2627,8 @@ export interface ManagerNamedOptionDto {
 export interface ManagerEnrollmentOptionDto {
   id: string;
   label: string;
+  /** @nullable */
+  category: ManagerEnrollmentOptionDtoCategory;
   subjectId: string;
   teachers: ManagerNamedOptionDto[];
 }
@@ -2780,18 +2793,51 @@ export interface ManagerNotificationPageDto {
   nextCursor: string | null;
 }
 
+/**
+ * @nullable
+ */
+export type ManagerSubjectOptionDtoCategory = typeof ManagerSubjectOptionDtoCategory[keyof typeof ManagerSubjectOptionDtoCategory] | null;
+
+
+export const ManagerSubjectOptionDtoCategory = {
+  SCHOOL_EDUCATION: 'SCHOOL_EDUCATION',
+  FUTURE_SKILLS: 'FUTURE_SKILLS',
+} as const;
+
+export interface ManagerSubjectOptionDto {
+  id: string;
+  label: string;
+  /** @nullable */
+  category: ManagerSubjectOptionDtoCategory;
+}
+
+/**
+ * @nullable
+ */
+export type ManagerPlanOptionDtoCategory = typeof ManagerPlanOptionDtoCategory[keyof typeof ManagerPlanOptionDtoCategory] | null;
+
+
+export const ManagerPlanOptionDtoCategory = {
+  SCHOOL_EDUCATION: 'SCHOOL_EDUCATION',
+  FUTURE_SKILLS: 'FUTURE_SKILLS',
+} as const;
+
 export interface ManagerPlanOptionDto {
   id: string;
   label: string;
+  /** @nullable */
+  category: ManagerPlanOptionDtoCategory;
   price: string;
   currency: string;
   lessonCount: number;
+  /** @nullable */
+  lessonMinutes: number | null;
 }
 
 export interface ManagerOptionsDto {
   teachers: ManagerNamedOptionDto[];
   students: ManagerNamedOptionDto[];
-  subjects: ManagerNamedOptionDto[];
+  subjects: ManagerSubjectOptionDto[];
   plans: ManagerPlanOptionDto[];
   enrollments: ManagerEnrollmentOptionDto[];
   financialSubscriptions: ManagerFinancialSubscriptionOptionDto[];
@@ -4007,6 +4053,17 @@ export interface PublishReportResponseDto {
   publishedAt: string;
 }
 
+/**
+ * Sets the lesson length
+ */
+export type PublishSaleConditionDtoCategory = typeof PublishSaleConditionDtoCategory[keyof typeof PublishSaleConditionDtoCategory];
+
+
+export const PublishSaleConditionDtoCategory = {
+  SCHOOL_EDUCATION: 'SCHOOL_EDUCATION',
+  FUTURE_SKILLS: 'FUTURE_SKILLS',
+} as const;
+
 export interface PublishSaleConditionDto {
   code: string;
   /**
@@ -4014,6 +4071,8 @@ export interface PublishSaleConditionDto {
      * @minimum 0
      */
   expectedVersion: number;
+  /** Sets the lesson length */
+  category: PublishSaleConditionDtoCategory;
   /**
      * @minimum 1
      * @maximum 10000
@@ -4778,6 +4837,17 @@ export interface RevokeMaterialResponseDto {
   revokedAt: string;
 }
 
+/**
+ * @nullable
+ */
+export type SaleConditionVersionDtoCategory = typeof SaleConditionVersionDtoCategory[keyof typeof SaleConditionVersionDtoCategory] | null;
+
+
+export const SaleConditionVersionDtoCategory = {
+  SCHOOL_EDUCATION: 'SCHOOL_EDUCATION',
+  FUTURE_SKILLS: 'FUTURE_SKILLS',
+} as const;
+
 export type SaleConditionVersionDtoStatus = typeof SaleConditionVersionDtoStatus[keyof typeof SaleConditionVersionDtoStatus];
 
 
@@ -4791,6 +4861,10 @@ export interface SaleConditionVersionDto {
   id: string;
   code: string;
   version: number;
+  /** @nullable */
+  category: SaleConditionVersionDtoCategory;
+  /** @nullable */
+  lessonMinutes: number | null;
   lessonCount: number;
   /** @nullable */
   durationDays: number | null;
@@ -5558,15 +5632,37 @@ export interface StudentSubscriptionLedgerResponseDto {
   pageSize: number;
 }
 
+export type SubjectCreateRequestCategory = typeof SubjectCreateRequestCategory[keyof typeof SubjectCreateRequestCategory];
+
+
+export const SubjectCreateRequestCategory = {
+  SCHOOL_EDUCATION: 'SCHOOL_EDUCATION',
+  FUTURE_SKILLS: 'FUTURE_SKILLS',
+} as const;
+
 export interface SubjectCreateRequest {
   code: string;
   name: string;
+  category: SubjectCreateRequestCategory;
 }
+
+/**
+ * @nullable
+ */
+export type SubjectResponseCategory = typeof SubjectResponseCategory[keyof typeof SubjectResponseCategory] | null;
+
+
+export const SubjectResponseCategory = {
+  SCHOOL_EDUCATION: 'SCHOOL_EDUCATION',
+  FUTURE_SKILLS: 'FUTURE_SKILLS',
+} as const;
 
 export interface SubjectResponse {
   id: string;
   code: string;
   name: string;
+  /** @nullable */
+  category: SubjectResponseCategory;
   [key: string]: unknown;
  }
 

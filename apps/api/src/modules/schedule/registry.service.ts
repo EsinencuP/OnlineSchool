@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { SUBJECT_CATEGORIES } from '@online-school/shared';
 import type { CriticalContext } from '../../core/http.js';
 import { domainError, fail } from '../../core/errors/domain-error.js';
 import { object, string, uuid } from '../identity/input.js';
@@ -16,9 +17,11 @@ export class ScheduleRegistry {
   ) {}
   async subject(ctx: CriticalContext, body: unknown) {
     await this.access.staff(ctx);
-    const i = object(body, ['code', 'name']);
+    const i = object(body, ['code', 'name', 'category']);
+    const category = SUBJECT_CATEGORIES.find((known) => known === i.category);
+    if (!category) return fail(domainError('INVALID_INPUT', 422));
     return ctx.tx.subject.create({
-      data: { code: string(i.code, 1, 80), name: string(i.name, 1, 200) },
+      data: { code: string(i.code, 1, 80), name: string(i.name, 1, 200), category },
     });
   }
   async enrollment(ctx: CriticalContext, body: unknown) {

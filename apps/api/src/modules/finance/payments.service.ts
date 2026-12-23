@@ -284,6 +284,7 @@ export class PaymentsService {
     const enrollmentId = uuid(input.enrollmentId);
     const enrollment = await ctx.tx.studentSubjectEnrollment.findUnique({
       where: { id: enrollmentId },
+      include: { subject_ref: { select: { category: true } } },
     });
     if (!enrollment) return fail(domainError('NOT_FOUND', 404));
     await this.access.student(ctx, enrollment.student_id);
@@ -301,6 +302,8 @@ export class PaymentsService {
     });
     if (!sale || sale.valid_from > now || (sale.valid_to && sale.valid_to <= now))
       return fail(domainError('SALE_CONDITION_INACTIVE', 422));
+    if (sale.category !== enrollment.subject_ref.category)
+      return fail(domainError('SALE_CATEGORY_MISMATCH', 422));
     if (!new Decimal(sale.lesson_unit_price).mul(sale.lesson_count).eq(sale.price))
       return fail(domainError('SALE_PRICE_ALLOCATION_REQUIRES_REVIEW', 422));
     return ctx.tx.subscription.create({

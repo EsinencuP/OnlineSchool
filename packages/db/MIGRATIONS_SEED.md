@@ -6,6 +6,7 @@
   пересекающиеся `tstzrange(scheduled_at, scheduled_end_at, '[)')` для любого статуса,
   кроме CANCELLED. Имена физических полей — `scheduled_teacher_id`, `scheduled_at`,
   `scheduled_end_at`. Смежные интервалы разрешены.
+  Уроки одного занятия группы (`group_session_id`) идут одновременно и друг другу не мешают.
 - `uq_payment_distribution_unique(payment_id, subscription_id)` защищает пару
   платёж/абонемент; `payment_id` — фактическое имя FK к PaymentReceipt.
 - `check_ledger_balance` вызывается при публикации, считает знаковые суммы отдельно
@@ -36,7 +37,7 @@
 | `pnpm db:migrate:up`                                | `STAGING_DATABASE_URL`        | Проверяет историю/checksums, прежние пересечения календаря и дубли распределений; выбирает current/legacy chain, deploy, status, diff.                     |
 | `pnpm db:seed`                                      | `QA_DATABASE_URL`             | Синтетический QA-набор, без удаления и сброса.                                                                                                             |
 | `pnpm db:reset-qa`                                  | `QA_DATABASE_URL`             | Отдельный `prisma migrate reset --force`; удаляет данные только в явно названной локальной QA-БД, затем применяет миграции; seed нужно запускать отдельно. |
-| `pnpm --filter @online-school/db db:seed:reference` | `DIRECT_URL`                  | Только пять ролей, без аккаунтов и финансовых fixtures; также вызывается через `prisma db seed`.                                                           |
+| `pnpm --filter @online-school/db db:seed:reference` | `DIRECT_URL`                  | Пять ролей и 16 предметов каталога, без цен, аккаунтов и финансовых fixtures; также вызывается через `prisma db seed`.                                     |
 
 Staging не подставляется из runtime/DIRECT_URL. Перед deploy нет автоматического
 удаления конфликтующих записей. При `APP_ENV=production` QA/staging инструменты
