@@ -246,6 +246,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contract-documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register a signed file and get a short-lived address to upload it */
+        post: operations["requestContractDocumentUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contract-documents/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check the uploaded file and keep it as a private document */
+        post: operations["confirmContractDocumentUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contract-revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Approved contract texts */
+        get: operations["listContractRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contracts of one pupil, or of one teacher for the director */
+        get: operations["listContracts"];
+        put?: never;
+        /** Record a signed contract with its sides, text and file */
+        post: operations["registerContract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contracts/{id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Short-lived address of the signed file; every issue is logged */
+        get: operations["getContractDocumentUrl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contracts/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a contract and keep its history */
+        post: operations["endContract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contracts/{id}/withdrawal-document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Short-lived address of the signed withdrawal; every issue is logged */
+        get: operations["getConsentWithdrawalDocumentUrl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/director/consent-withdrawals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Withdrawn consents that still wait for a check */
+        get: operations["listConsentWithdrawals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/director/consent-withdrawals/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record what was done after a consent was withdrawn */
+        post: operations["checkConsentWithdrawal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/director/contract-revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register an approved contract text */
+        post: operations["publishContractRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/director/decisions": {
         parameters: {
             query?: never;
@@ -580,6 +751,24 @@ export interface paths {
         put?: never;
         /** Retire the future-use link after reviewing the need for replacement */
         post: operations["retireDirectorMeetSpace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/director/operator-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who the operator was and when */
+        get: operations["listOperatorVersions"];
+        put?: never;
+        /** Name the operator for contracts that start from a given moment */
+        post: operations["publishOperatorVersion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3517,6 +3706,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/students/{studentId}/representatives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Adults of a pupil, who checked them and who may sign */
+        get: operations["listStudentRepresentatives"];
+        put?: never;
+        /** Record that a document of a parent or guardian was checked */
+        post: operations["verifyStudentRepresentative"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{studentId}/representatives/{linkId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close the right of an adult to act for a pupil */
+        post: operations["revokeStudentRepresentative"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/subjects": {
         parameters: {
             query?: never;
@@ -3761,6 +3985,40 @@ export interface paths {
         put?: never;
         /** Publish the draft report to the student (immutable afterwards) */
         post: operations["publishTeacherReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The teacher's own contracts */
+        get: operations["listTeacherContracts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/contracts/{id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Short-lived address of the own signed file; every issue is logged */
+        get: operations["getTeacherContractDocumentUrl"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4560,6 +4818,10 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
+        CheckWithdrawalDto: {
+            /** @description What was done about the data */
+            note: string;
+        };
         ClaimManagerTaskDto: {
             version: number;
         };
@@ -4676,6 +4938,93 @@ export interface components {
         ContactPageDto: {
             items: components["schemas"]["ContactDto"][];
             nextCursor: string | null;
+        };
+        ContractDocumentDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "VERIFIED";
+        };
+        ContractDocumentUploadDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Short-lived address for a PUT of the file */
+            uploadUrl: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        ContractDocumentUrlDto: {
+            url: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        ContractDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "TEACHER_OPERATOR" | "TEACHER_FAMILY" | "PLATFORM_TERMS" | "DATA_CONSENT";
+            /** @enum {string} */
+            status: "SCHEDULED" | "ACTIVE" | "ENDED";
+            revision: components["schemas"]["ContractRevisionDto"];
+            operator: components["schemas"]["ContractOperatorDto"] | null;
+            teacher: components["schemas"]["ContractPersonDto"] | null;
+            student: components["schemas"]["ContractPersonDto"] | null;
+            representative: components["schemas"]["ContractPersonDto"] | null;
+            /** Format: date */
+            signedOn: string;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            endedAt: string | null;
+            endReason: string | null;
+            /**
+             * Format: date-time
+             * @description When the director checked the withdrawal of a consent
+             */
+            endCheckedAt: string | null;
+        };
+        ContractOperatorDto: {
+            /** Format: uuid */
+            id: string;
+            legalName: string;
+            legalForm: string;
+        };
+        ContractPageDto: {
+            items: components["schemas"]["ContractDto"][];
+            /** Format: uuid */
+            next: string | null;
+        };
+        ContractPersonDto: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+        };
+        ContractRevisionDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "TEACHER_OPERATOR" | "TEACHER_FAMILY" | "PLATFORM_TERMS" | "DATA_CONSENT";
+            revision: string;
+            /** @enum {string} */
+            locale: "ro" | "ru";
+            /** Format: date-time */
+            publishedAt: string;
+        };
+        ContractRevisionsDto: {
+            items: components["schemas"]["ContractRevisionViewDto"][];
+        };
+        ContractRevisionViewDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "TEACHER_OPERATOR" | "TEACHER_FAMILY" | "PLATFORM_TERMS" | "DATA_CONSENT";
+            revision: string;
+            /** @enum {string} */
+            locale: "ro" | "ru";
+            /** Format: date-time */
+            publishedAt: string;
+            /** @description The latest text of this kind and language */
+            current: boolean;
         };
         CreateGoalDto: {
             /** @description Shown to the student */
@@ -5107,6 +5456,19 @@ export interface components {
             message: string;
         };
         EmptyRequest: Record<string, never>;
+        EndContractDto: {
+            reason: string;
+            /**
+             * Format: uuid
+             * @description The signed withdrawal of a consent
+             */
+            documentId?: string;
+            /**
+             * Format: date-time
+             * @description When the withdrawal was received, if earlier than now
+             */
+            receivedAt?: string;
+        };
         EnrollmentCreateRequest: {
             /** Format: uuid */
             studentId: string;
@@ -5967,6 +6329,8 @@ export interface components {
         ManagerEnrollmentOptionDto: {
             id: string;
             label: string;
+            /** @enum {string|null} */
+            category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS" | null;
             subjectId: string;
             teachers: components["schemas"]["ManagerNamedOptionDto"][];
         };
@@ -6046,7 +6410,7 @@ export interface components {
         ManagerOptionsDto: {
             teachers: components["schemas"]["ManagerNamedOptionDto"][];
             students: components["schemas"]["ManagerNamedOptionDto"][];
-            subjects: components["schemas"]["ManagerNamedOptionDto"][];
+            subjects: components["schemas"]["ManagerSubjectOptionDto"][];
             plans: components["schemas"]["ManagerPlanOptionDto"][];
             enrollments: components["schemas"]["ManagerEnrollmentOptionDto"][];
             financialSubscriptions: components["schemas"]["ManagerFinancialSubscriptionOptionDto"][];
@@ -6086,9 +6450,12 @@ export interface components {
         ManagerPlanOptionDto: {
             id: string;
             label: string;
+            /** @enum {string|null} */
+            category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS" | null;
             price: string;
             currency: string;
             lessonCount: number;
+            lessonMinutes: number | null;
         };
         ManagerRequestDto: {
             /** Format: uuid */
@@ -6123,6 +6490,12 @@ export interface components {
         ManagerRequestPageDto: {
             items: components["schemas"]["ManagerRequestDto"][];
             nextCursor: string | null;
+        };
+        ManagerSubjectOptionDto: {
+            id: string;
+            label: string;
+            /** @enum {string|null} */
+            category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS" | null;
         };
         ManagerSubscriptionDto: {
             /** Format: uuid */
@@ -6348,6 +6721,22 @@ export interface components {
             unreadCount: number;
             page: number;
             pageSize: number;
+        };
+        OperatorVersionDto: {
+            /** Format: uuid */
+            id: string;
+            legalName: string;
+            legalForm: string;
+            registrationNumber: string | null;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validTo: string | null;
+            /** @enum {string} */
+            status: "SCHEDULED" | "ACTIVE" | "ENDED";
+        };
+        OperatorVersionsDto: {
+            items: components["schemas"]["OperatorVersionDto"][];
         };
         OutboxHealthCounts: {
             pending: number;
@@ -6828,6 +7217,35 @@ export interface components {
             /** @enum {boolean} */
             privacyNoticeAcknowledged: true;
         };
+        PublishContractRevisionDto: {
+            /** @enum {string} */
+            kind: "TEACHER_OPERATOR" | "TEACHER_FAMILY" | "PLATFORM_TERMS" | "DATA_CONSENT";
+            /** @example 1.0 */
+            revision: string;
+            /** @enum {string} */
+            locale: "ro" | "ru";
+            /**
+             * Format: date-time
+             * @description When the text was approved; not in the future
+             */
+            publishedAt: string;
+        };
+        PublishOperatorVersionDto: {
+            legalName: string;
+            legalForm: string;
+            /** @description State registration number */
+            registrationNumber?: string;
+            /**
+             * Format: date-time
+             * @description Closes the previous version at this moment
+             */
+            validFrom: string;
+            /**
+             * Format: uuid
+             * @description The version this one follows; leave out only for the first one
+             */
+            previousId?: string;
+        };
         PublishReportResponseDto: {
             /**
              * Format: uuid
@@ -6843,6 +7261,11 @@ export interface components {
             code: string;
             /** @description Latest catalog version, or zero for a new code */
             expectedVersion: number;
+            /**
+             * @description Sets the lesson length
+             * @enum {string}
+             */
+            category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS";
             lessonCount: number;
             durationDays: number;
             /** @description Original package price in MDL */
@@ -7142,6 +7565,30 @@ export interface components {
             transfers: components["schemas"]["RefundTransferDetailDto"][];
             settlement: components["schemas"]["RefundSettlementDto"] | null;
         };
+        RegisterContractDto: {
+            /** @enum {string} */
+            kind: "TEACHER_OPERATOR" | "TEACHER_FAMILY" | "PLATFORM_TERMS" | "DATA_CONSENT";
+            /** Format: uuid */
+            revisionId: string;
+            /**
+             * Format: uuid
+             * @description A confirmed file uploaded by the same person
+             */
+            documentId: string;
+            /** Format: uuid */
+            teacherId?: string;
+            /** Format: uuid */
+            studentId?: string;
+            /** Format: uuid */
+            representativeId?: string;
+            /** Format: date */
+            signedOn: string;
+            /**
+             * Format: date-time
+             * @description Picks the operator version of that moment
+             */
+            validFrom: string;
+        };
         RejectManagerPaymentDto: {
             reason: string;
         };
@@ -7175,6 +7622,49 @@ export interface components {
             total: number;
             page: number;
             pageSize: number;
+        };
+        RepresentativeLinkDto: {
+            /**
+             * Format: uuid
+             * @description The link between the adult and the pupil
+             */
+            id: string;
+            /** Format: uuid */
+            representativeId: string;
+            fullName: string;
+            phone: string | null;
+            email: string | null;
+            /** @enum {string} */
+            role: "PARENT" | "LEGAL_GUARDIAN" | "AUTHORIZED_CONTACT" | "OTHER";
+            /** @enum {string} */
+            verification: "PENDING" | "VERIFIED" | "REJECTED" | "DISPUTED" | "REVOKED";
+            /** @description May sign and pay for this pupil today */
+            canSign: boolean;
+            basis: string;
+            /** Format: date-time */
+            verifiedAt: string | null;
+            verifiedBy: string | null;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validTo: string | null;
+            /** @description Open contracts and consents signed by this adult for this pupil */
+            openContracts: number;
+        };
+        RepresentativeLinksDto: {
+            items: components["schemas"]["RepresentativeLinkDto"][];
+        };
+        RequestContractDocumentDto: {
+            /**
+             * @description CONSENT is for a consent to data processing and for its withdrawal
+             * @default CONTRACT
+             * @enum {string}
+             */
+            kind: "CONTRACT" | "CONSENT";
+            fileName: string;
+            fileSizeBytes: number;
+            /** @enum {string} */
+            mimeType: "application/pdf" | "image/jpeg" | "image/png";
         };
         RequestMaterialUploadDto: {
             fileName: string;
@@ -7312,11 +7802,17 @@ export interface components {
             /** Format: date-time */
             revokedAt: string;
         };
+        RevokeRepresentativeDto: {
+            reason: string;
+        };
         SaleConditionVersionDto: {
             /** Format: uuid */
             id: string;
             code: string;
             version: number;
+            /** @enum {string|null} */
+            category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS" | null;
+            lessonMinutes: number | null;
             lessonCount: number;
             durationDays: number | null;
             priceBeforeDiscount: string;
@@ -7872,12 +8368,16 @@ export interface components {
         SubjectCreateRequest: {
             code: string;
             name: string;
+            /** @enum {string} */
+            category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS";
         };
         SubjectResponse: {
             /** Format: uuid */
             id: string;
             code: string;
             name: string;
+            /** @enum {string|null} */
+            category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS" | null;
         } & {
             [key: string]: unknown;
         };
@@ -8926,6 +9426,22 @@ export interface components {
             uploadUrl: string;
             /** Format: uuid */
             fileId: string;
+        };
+        VerifyRepresentativeDto: {
+            /**
+             * Format: uuid
+             * @description An adult already known through this pupil or another own one
+             */
+            representativeId?: string;
+            /** @description For a new adult */
+            fullName?: string;
+            /** @example +37360000000 */
+            phone?: string;
+            email?: string;
+            /** @enum {string} */
+            role: "PARENT" | "LEGAL_GUARDIAN";
+            /** @description Which document was checked, without its number */
+            basis: string;
         };
         WebAuthnFinishRequest: {
             /** Format: uuid */
@@ -10034,6 +10550,549 @@ export interface operations {
             };
         };
     };
+    requestContractDocumentUpload: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestContractDocumentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractDocumentUploadDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    confirmContractDocumentUpload: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractDocumentDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listContractRevisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractRevisionsDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listContracts: {
+        parameters: {
+            query?: {
+                /** @description Exactly one of studentId and teacherId */
+                studentId?: string;
+                /** @description Only for the director */
+                teacherId?: string;
+                after?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractPageDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    registerContract: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterContractDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getContractDocumentUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractDocumentUrlDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    endContract: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndContractDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getConsentWithdrawalDocumentUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractDocumentUrlDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listConsentWithdrawals: {
+        parameters: {
+            query?: {
+                after?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractPageDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    checkConsentWithdrawal: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckWithdrawalDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    publishContractRevision: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishContractRevisionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractRevisionDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getDirectorDecisions: {
         parameters: {
             query?: {
@@ -11098,6 +12157,111 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listOperatorVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorVersionsDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    publishOperatorVersion: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishOperatorVersionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorVersionDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23445,6 +24609,164 @@ export interface operations {
             };
         };
     };
+    listStudentRepresentatives: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                studentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepresentativeLinksDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    verifyStudentRepresentative: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                studentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyRepresentativeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepresentativeLinkDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    revokeStudentRepresentative: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                studentId: string;
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeRepresentativeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepresentativeLinkDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     createSubject: {
         parameters: {
             query?: never;
@@ -24301,6 +25623,92 @@ export interface operations {
             };
             /** @description No draft, already published or other author */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listTeacherContracts: {
+        parameters: {
+            query?: {
+                after?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractPageDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, TEACHER_INACTIVE, TEACHER_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getTeacherContractDocumentUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractDocumentUrlDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, TEACHER_INACTIVE, TEACHER_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

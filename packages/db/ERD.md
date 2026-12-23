@@ -108,6 +108,75 @@ erDiagram
   crm_tasks o|--o{ contact_logs : "fk_contact_task"
   contact_logs o|--o| contact_logs : "fk_contact_corrects"
   staff_accounts ||--o{ contact_logs : "fk_contact_staff"
+  contract_revisions {
+    String id PK
+    ContractKind kind
+    String revision
+    String locale
+    DateTime published_at
+    String published_by_id
+    String source_operation_id
+    DateTime created_at
+  }
+  staff_accounts ||--o{ contract_revisions : "fk_contract_revision_publisher"
+  contracts {
+    String id PK
+    ContractKind kind
+    String revision_id
+    String operator_version_id
+    String teacher_id
+    String representative_id
+    String student_id
+    String document_id
+    DateTime signed_on
+    DateTime valid_from
+    String checked_by_id
+    DateTime ended_at
+    String end_reason
+    String ended_by_id
+    String end_document_id
+    String end_checked_by_id
+    DateTime end_checked_at
+    String end_check_note
+    String source_operation_id
+    DateTime created_at
+  }
+  contract_revisions ||--o{ contracts : "fk_contract_revision"
+  operator_versions o|--o{ contracts : "fk_contract_operator"
+  teacher_accounts o|--o{ contracts : "fk_contract_teacher"
+  representatives o|--o{ contracts : "fk_contract_representative"
+  students o|--o{ contracts : "fk_contract_student"
+  private_documents o|--o| contracts : "fk_contract_end_document"
+  staff_accounts o|--o{ contracts : "fk_contract_end_checker"
+  private_documents ||--o| contracts : "fk_contract_document"
+  staff_accounts ||--o{ contracts : "fk_contract_checker"
+  staff_accounts o|--o{ contracts : "fk_contract_ender"
+  course_groups {
+    String id PK
+    String course_id
+    String teacher_id
+    CourseGroupStatus status
+    DateTime started_at
+    DateTime finished_at
+    String source_operation_id
+    DateTime created_at
+  }
+  courses ||--o{ course_groups : "fk_course_group_course"
+  teacher_accounts o|--o{ course_groups : "fk_course_group_teacher"
+  courses {
+    String id PK
+    String subject_id
+    Int lesson_count
+    Int lessons_per_month
+    Int lesson_duration_min
+    Int min_start_size
+    Int max_size
+    Int join_days
+    DateTime archived_at
+    String source_operation_id
+    DateTime created_at
+  }
+  subjects ||--o{ courses : "fk_course_subject"
   crm_tasks {
     Boolean system_resolved
     Int version
@@ -299,6 +368,31 @@ erDiagram
     DateTime updated_at
   }
   staff_accounts o|--o{ financial_periods : "fk_t03_financial_period_closed_by"
+  group_memberships {
+    String id PK
+    String group_id
+    String enrollment_id
+    DateTime joined_at
+    DateTime left_at
+    String leave_reason
+    String source_operation_id
+    DateTime created_at
+  }
+  course_groups ||--o{ group_memberships : "fk_group_membership_group"
+  student_subject_enrollments ||--o{ group_memberships : "fk_group_membership_enrollment"
+  group_sessions {
+    String id PK
+    String group_id
+    Int number
+    String teacher_id
+    DateTime scheduled_at
+    DateTime scheduled_end_at
+    DateTime cancelled_at
+    String source_operation_id
+    DateTime created_at
+  }
+  course_groups ||--o{ group_sessions : "fk_group_session_group"
+  teacher_accounts ||--o{ group_sessions : "fk_group_session_teacher"
   homework_assignment_attachments {
     String assignment_id
     String file_id
@@ -633,6 +727,7 @@ erDiagram
   lesson_occurrences ||--o{ lesson_change_events : "fk_t03_lesson_change_event_lesson_occurrence"
   auth_accounts ||--o{ lesson_change_events : "fk_t03_lesson_change_event_author"
   lesson_occurrences {
+    String group_session_id
     String trial_lead_id
     DateTime trial_started_at
     LessonKind kind
@@ -664,6 +759,7 @@ erDiagram
     DateTime created_at
     DateTime updated_at
   }
+  group_sessions o|--o{ lesson_occurrences : "fk_lesson_group_session"
   leads o|--o{ lesson_occurrences : "trial_source_lead"
   manager_subscriptions o|--o{ lesson_occurrences : "manager_subscription"
   lesson_outcome_reports o|--o| lesson_occurrences : "fk_lesson_confirmed_report"
@@ -811,6 +907,18 @@ erDiagram
   students o|--o{ notification_dispatches : "student"
   staff_accounts o|--o{ notification_dispatches : "manager"
   student_notification_sources o|--o| notification_dispatches : "source"
+  operator_versions {
+    String id PK
+    String legal_name
+    String legal_form
+    String registration_number
+    DateTime valid_from
+    DateTime valid_to
+    String published_by_id
+    String source_operation_id
+    DateTime created_at
+  }
+  staff_accounts ||--o{ operator_versions : "fk_operator_version_publisher"
   outbox_events {
     String id PK
     OutboxStatus status
@@ -946,6 +1054,15 @@ erDiagram
   job_records ||--o| pdf_export_jobs : "job_ref"
   students ||--o{ pdf_export_jobs : "student_ref"
   auth_accounts ||--o{ pdf_export_jobs : "account_ref"
+  private_documents {
+    String id PK
+    PrivateDocumentKind kind
+    String staging_key
+    DateTime expires_at
+    DateTime confirmed_at
+    DateTime created_at
+  }
+  s3_objects ||--o| private_documents : "fk_private_document_file"
   progress_checkpoints {
     String completed_by
     String teacher_summary
@@ -1148,6 +1265,8 @@ erDiagram
   }
   auth_accounts ||--o{ s3_objects : "fk_t04_s3_object_uploaded_by"
   sale_conditions {
+    SubjectCategory category
+    Int lesson_duration_min
     String published_by_id
     String publication_basis
     String retired_by_id
@@ -1431,6 +1550,7 @@ erDiagram
   }
   s3_objects o|--o{ students : "avatar_ref"
   subjects {
+    SubjectCategory category
     String id PK
     String code
     String name
