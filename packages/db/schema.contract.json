@@ -1092,6 +1092,413 @@
     ]
   },
   {
+    "name": "ContractRevision",
+    "table": "contract_revisions",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "kind",
+        "column": "kind",
+        "type": "ContractKind",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "revision",
+        "column": "revision",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "locale",
+        "column": "locale",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "VarChar",
+          "2"
+        ]
+      },
+      {
+        "name": "published_at",
+        "column": "published_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "published_by_id",
+        "column": "published_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "published_by_ref",
+        "type": "StaffAccount",
+        "from": [
+          "published_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_revision_publisher"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "kind",
+        "revision",
+        "locale"
+      ],
+      [
+        "id",
+        "kind"
+      ],
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "Contract",
+    "table": "contracts",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "kind",
+        "column": "kind",
+        "type": "ContractKind",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "revision_id",
+        "column": "revision_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "operator_version_id",
+        "column": "operator_version_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "representative_id",
+        "column": "representative_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "student_id",
+        "column": "student_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "document_id",
+        "column": "document_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "signed_on",
+        "column": "signed_on",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Date"
+        ]
+      },
+      {
+        "name": "valid_from",
+        "column": "valid_from",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "checked_by_id",
+        "column": "checked_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "ended_at",
+        "column": "ended_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "end_reason",
+        "column": "end_reason",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "ended_by_id",
+        "column": "ended_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "revision_ref",
+        "type": "ContractRevision",
+        "from": [
+          "revision_id",
+          "kind"
+        ],
+        "to": [
+          "id",
+          "kind"
+        ],
+        "constraint": "fk_contract_revision"
+      },
+      {
+        "field": "operator_version_ref",
+        "type": "OperatorVersion",
+        "from": [
+          "operator_version_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_operator"
+      },
+      {
+        "field": "teacher_ref",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_teacher"
+      },
+      {
+        "field": "representative_ref",
+        "type": "Representative",
+        "from": [
+          "representative_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_representative"
+      },
+      {
+        "field": "student_ref",
+        "type": "Student",
+        "from": [
+          "student_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_student"
+      },
+      {
+        "field": "document_ref",
+        "type": "PrivateDocument",
+        "from": [
+          "document_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_document"
+      },
+      {
+        "field": "checked_by_ref",
+        "type": "StaffAccount",
+        "from": [
+          "checked_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_checker"
+      },
+      {
+        "field": "ended_by_ref",
+        "type": "StaffAccount",
+        "from": [
+          "ended_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_ender"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "document_id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
     "name": "CourseGroup",
     "table": "course_groups",
     "fields": [
@@ -9087,6 +9494,129 @@
     ]
   },
   {
+    "name": "OperatorVersion",
+    "table": "operator_versions",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "legal_name",
+        "column": "legal_name",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "legal_form",
+        "column": "legal_form",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "registration_number",
+        "column": "registration_number",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "valid_from",
+        "column": "valid_from",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "valid_to",
+        "column": "valid_to",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "published_by_id",
+        "column": "published_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "published_by_ref",
+        "type": "StaffAccount",
+        "from": [
+          "published_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_operator_version_publisher"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
     "name": "OutboxEvent",
     "table": "outbox_events",
     "fields": [
@@ -10537,6 +11067,98 @@
       ],
       [
         "object_key"
+      ]
+    ]
+  },
+  {
+    "name": "PrivateDocument",
+    "table": "private_documents",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "kind",
+        "column": "kind",
+        "type": "PrivateDocumentKind",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "staging_key",
+        "column": "staging_key",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "expires_at",
+        "column": "expires_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "confirmed_at",
+        "column": "confirmed_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "file_ref",
+        "type": "S3Object",
+        "from": [
+          "id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_private_document_file"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "staging_key"
       ]
     ]
   },

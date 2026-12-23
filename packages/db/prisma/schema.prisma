@@ -98,6 +98,7 @@ enum CrmTaskStatus {
 
 // Owner: Student registry / Relations. Contacts never identify/deduplicate a person.
 model Student {
+  contracts Contract[]
   meet_spaces TeacherMeetSpace[]
   meet_operations TeacherMeetOperation[]
   manager_requests ManagerRequest[] @relation("RequestStudent")
@@ -246,6 +247,7 @@ model StudentNotification {
 
 // A representative is a person, never a separate parent login.
 model Representative {
+  contracts Contract[]
   id          String    @id @default(uuid()) @db.Uuid
   full_name   String // PII
   phone       String? // PII; family members may share contacts
@@ -451,6 +453,10 @@ model StudentAccount {
 }
 
 model StaffAccount {
+  published_operator_versions OperatorVersion[] @relation("OperatorVersionPublisher")
+  published_contract_revisions ContractRevision[] @relation("ContractRevisionPublisher")
+  checked_contracts Contract[] @relation("ContractChecker")
+  ended_contracts Contract[] @relation("ContractEnder")
   proposed_allocation_corrections PaymentAllocationCorrection[] @relation("AllocationCorrectionProposer")
   decided_allocation_corrections  PaymentAllocationCorrection[] @relation("AllocationCorrectionDecider")
   retired_meet_spaces TeacherMeetSpace[]
@@ -523,6 +529,7 @@ model StaffAccount {
 }
 
 model TeacherAccount {
+  contracts Contract[]
   course_groups  CourseGroup[]
   group_sessions GroupSession[]
   meet_spaces TeacherMeetSpace[]
@@ -2485,6 +2492,7 @@ model EducationReport {
 }
 
 model S3Object {
+  private_document PrivateDocument?
   avatar_students                 Student[]                      @relation("StudentAvatar")
   file_name                       String? // Private display name; never used as the object key
   homework_upload                 HomeworkUpload?
@@ -3116,4 +3124,109 @@ model ManagerRequest {
   permission   TemporaryAccessPermission? @relation("RequestPermission", fields: [permission_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "manager_requests_permission_id_fkey")
 
   @@map("manager_requests")
+}
+
+enum ContractKind {
+  TEACHER_OPERATOR
+  TEACHER_FAMILY
+  PLATFORM_TERMS
+  DATA_CONSENT
+
+  @@map("contract_kind")
+}
+
+enum PrivateDocumentKind {
+  CONTRACT
+  CONSENT
+  EXECUTOR_STATUS
+  RECEIPT
+  APPLICATION
+  REFUND_PROOF
+
+  @@map("private_document_kind")
+}
+
+model OperatorVersion {
+  id                  String       @id @default(uuid()) @db.Uuid
+  legal_name          String
+  legal_form          String
+  registration_number String?
+  valid_from          DateTime     @db.Timestamptz(3)
+  valid_to            DateTime?    @db.Timestamptz(3)
+  published_by_id     String       @db.Uuid
+  source_operation_id String       @unique @db.Uuid
+  created_at          DateTime     @default(now()) @db.Timestamptz(3)
+  published_by_ref    StaffAccount @relation("OperatorVersionPublisher", fields: [published_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_operator_version_publisher")
+  contracts           Contract[]
+
+  @@index([published_by_id])
+  @@map("operator_versions")
+}
+
+model ContractRevision {
+  id                  String       @id @default(uuid()) @db.Uuid
+  kind                ContractKind
+  revision            String
+  locale              String       @db.VarChar(2)
+  published_at        DateTime     @db.Timestamptz(3)
+  published_by_id     String       @db.Uuid
+  source_operation_id String       @unique @db.Uuid
+  created_at          DateTime     @default(now()) @db.Timestamptz(3)
+  published_by_ref    StaffAccount @relation("ContractRevisionPublisher", fields: [published_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_revision_publisher")
+  contracts           Contract[]
+
+  @@unique([kind, revision, locale])
+  @@unique([id, kind])
+  @@index([published_by_id])
+  @@map("contract_revisions")
+}
+
+model PrivateDocument {
+  id           String              @id @db.Uuid
+  kind         PrivateDocumentKind
+  staging_key  String              @unique
+  expires_at   DateTime            @db.Timestamptz(3)
+  confirmed_at DateTime?           @db.Timestamptz(3)
+  created_at   DateTime            @default(now()) @db.Timestamptz(3)
+  file_ref     S3Object            @relation(fields: [id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_private_document_file")
+  contract     Contract?
+
+  @@index([expires_at, id])
+  @@map("private_documents")
+}
+
+model Contract {
+  id                   String           @id @default(uuid()) @db.Uuid
+  kind                 ContractKind
+  revision_id          String           @db.Uuid
+  operator_version_id  String?          @db.Uuid
+  teacher_id           String?          @db.Uuid
+  representative_id    String?          @db.Uuid
+  student_id           String?          @db.Uuid
+  document_id          String           @unique @db.Uuid
+  signed_on            DateTime         @db.Date
+  valid_from           DateTime         @db.Timestamptz(3)
+  checked_by_id        String           @db.Uuid
+  ended_at             DateTime?        @db.Timestamptz(3)
+  end_reason           String?
+  ended_by_id          String?          @db.Uuid
+  source_operation_id  String           @unique @db.Uuid
+  created_at           DateTime         @default(now()) @db.Timestamptz(3)
+  revision_ref         ContractRevision @relation(fields: [revision_id, kind], references: [id, kind], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_revision")
+  operator_version_ref OperatorVersion? @relation(fields: [operator_version_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_operator")
+  teacher_ref          TeacherAccount?  @relation(fields: [teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_teacher")
+  representative_ref   Representative?  @relation(fields: [representative_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_representative")
+  student_ref          Student?         @relation(fields: [student_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_student")
+  document_ref         PrivateDocument  @relation(fields: [document_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_document")
+  checked_by_ref       StaffAccount     @relation("ContractChecker", fields: [checked_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_checker")
+  ended_by_ref         StaffAccount?    @relation("ContractEnder", fields: [ended_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_ender")
+
+  @@index([revision_id, kind])
+  @@index([operator_version_id])
+  @@index([teacher_id])
+  @@index([representative_id])
+  @@index([student_id])
+  @@index([checked_by_id])
+  @@index([ended_by_id])
+  @@map("contracts")
 }

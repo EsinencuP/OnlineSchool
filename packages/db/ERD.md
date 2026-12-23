@@ -108,6 +108,43 @@ erDiagram
   crm_tasks o|--o{ contact_logs : "fk_contact_task"
   contact_logs o|--o| contact_logs : "fk_contact_corrects"
   staff_accounts ||--o{ contact_logs : "fk_contact_staff"
+  contract_revisions {
+    String id PK
+    ContractKind kind
+    String revision
+    String locale
+    DateTime published_at
+    String published_by_id
+    String source_operation_id
+    DateTime created_at
+  }
+  staff_accounts ||--o{ contract_revisions : "fk_contract_revision_publisher"
+  contracts {
+    String id PK
+    ContractKind kind
+    String revision_id
+    String operator_version_id
+    String teacher_id
+    String representative_id
+    String student_id
+    String document_id
+    DateTime signed_on
+    DateTime valid_from
+    String checked_by_id
+    DateTime ended_at
+    String end_reason
+    String ended_by_id
+    String source_operation_id
+    DateTime created_at
+  }
+  contract_revisions ||--o{ contracts : "fk_contract_revision"
+  operator_versions o|--o{ contracts : "fk_contract_operator"
+  teacher_accounts o|--o{ contracts : "fk_contract_teacher"
+  representatives o|--o{ contracts : "fk_contract_representative"
+  students o|--o{ contracts : "fk_contract_student"
+  private_documents ||--o| contracts : "fk_contract_document"
+  staff_accounts ||--o{ contracts : "fk_contract_checker"
+  staff_accounts o|--o{ contracts : "fk_contract_ender"
   course_groups {
     String id PK
     String course_id
@@ -864,6 +901,18 @@ erDiagram
   students o|--o{ notification_dispatches : "student"
   staff_accounts o|--o{ notification_dispatches : "manager"
   student_notification_sources o|--o| notification_dispatches : "source"
+  operator_versions {
+    String id PK
+    String legal_name
+    String legal_form
+    String registration_number
+    DateTime valid_from
+    DateTime valid_to
+    String published_by_id
+    String source_operation_id
+    DateTime created_at
+  }
+  staff_accounts ||--o{ operator_versions : "fk_operator_version_publisher"
   outbox_events {
     String id PK
     OutboxStatus status
@@ -999,6 +1048,15 @@ erDiagram
   job_records ||--o| pdf_export_jobs : "job_ref"
   students ||--o{ pdf_export_jobs : "student_ref"
   auth_accounts ||--o{ pdf_export_jobs : "account_ref"
+  private_documents {
+    String id PK
+    PrivateDocumentKind kind
+    String staging_key
+    DateTime expires_at
+    DateTime confirmed_at
+    DateTime created_at
+  }
+  s3_objects ||--o| private_documents : "fk_private_document_file"
   progress_checkpoints {
     String completed_by
     String teacher_summary

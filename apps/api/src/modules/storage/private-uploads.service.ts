@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { OnModuleDestroy } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { addAbortSignal, Readable } from 'node:stream';
 import {
   CopyObjectCommand,
@@ -42,7 +43,7 @@ export interface PrivateRead {
 export interface UploadCleanupTarget {
   bucket: string;
   fileId: string;
-  scope: 'homework' | 'materials';
+  scope: 'homework' | 'materials' | 'documents';
   mode: 'STAGING_ONLY' | 'ABANDONED';
 }
 
@@ -142,7 +143,8 @@ export class PrivateUploads implements OnModuleDestroy {
       return this.unavailable(error);
     }
   }
-  async confirm(input: PrivateUpload): Promise<void> {
+  /** Returns the SHA-256 of the inspected bytes. */
+  async confirm(input: PrivateUpload): Promise<string> {
     if (!supportsUploadMime(input.mimeType))
       return fail(domainError('UPLOAD_TYPE_UNSUPPORTED', 422));
     if (!Number.isSafeInteger(input.size) || input.size < 1 || input.size > MAX_HOMEWORK_FILE_BYTES)
@@ -172,6 +174,7 @@ export class PrivateUploads implements OnModuleDestroy {
       if (!(staged.Body instanceof Readable))
         return fail(domainError('PRIVATE_STORAGE_UNAVAILABLE', 503));
       const stream = addAbortSignal(signal, staged.Body);
+      let sha256: string;
       try {
         if (staged.ETag !== head.ETag) return fail(domainError('UPLOAD_OBJECT_CHANGED', 409));
         if (staged.ContentLength !== input.size || staged.ContentType !== input.mimeType)
@@ -183,6 +186,7 @@ export class PrivateUploads implements OnModuleDestroy {
         if (scan === 'REJECTED') return fail(domainError('UPLOAD_SCAN_REJECTED', 422));
         if (scan === 'NOT_CONFIGURED') return fail(domainError('UPLOAD_SCAN_NOT_CONFIGURED', 503));
         if (scan !== 'CLEAN') return fail(domainError('UPLOAD_SCAN_UNAVAILABLE', 503));
+        sha256 = createHash('sha256').update(bytes).digest('hex');
       } finally {
         stream.destroy();
       }
@@ -209,6 +213,7 @@ export class PrivateUploads implements OnModuleDestroy {
       );
       if (final.ContentLength !== input.size || final.ContentType !== input.mimeType)
         return fail(domainError('UPLOAD_METADATA_MISMATCH', 422));
+      return sha256;
     } catch (error) {
       if (error instanceof S3ServiceException && error.$metadata.httpStatusCode === 412)
         return fail(domainError('UPLOAD_OBJECT_CHANGED', 409));
@@ -308,7 +313,7 @@ export class PrivateUploads implements OnModuleDestroy {
     if (
       target.bucket !== this.bucket() ||
       !UUID.test(target.fileId) ||
-      (target.scope !== 'homework' && target.scope !== 'materials') ||
+      !['homework', 'materials', 'documents'].includes(target.scope) ||
       (target.mode !== 'STAGING_ONLY' && target.mode !== 'ABANDONED')
     )
       return fail(domainError('UPLOAD_CLEANUP_TARGET_INVALID', 422));
