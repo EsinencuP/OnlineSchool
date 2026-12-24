@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { write, type Outcome, type Request } from './client';
 import { refreshAll } from './data';
-import type { Problem } from './errors';
+import { answersKey, type Problem } from './errors';
 import { notify } from './toasts';
 
 type Send = <T>(request: Request<T>, key: string) => Promise<Outcome<T>>;
@@ -34,8 +34,10 @@ export function createCommand(send: Send = write) {
     running = true;
     try {
       const result = await send(request, key);
-      unresolved = !result.ok && result.error.unknown;
-      if (result.ok || !unresolved) {
+      // An unanswered attempt stays open until the server answers for this very key.
+      unresolved =
+        !result.ok && (result.error.unknown || (unresolved && !answersKey(result.error)));
+      if (!unresolved) {
         key = crypto.randomUUID();
         intent = undefined;
       }

@@ -33,7 +33,7 @@ export async function read<T>(request: Request<T>, signal?: AbortSignal): Promis
 /** Never repeats a command by itself: the caller keeps the key and decides. */
 export async function write<T>(request: Request<T>, key: string): Promise<Outcome<T>> {
   const token = settle(await getCsrfToken(options()), 'read');
-  if (!token.ok) return token;
+  if (!token.ok) return { ok: false, error: { ...token.error, notSent: true } };
   return settle(
     await request({
       ...options(),

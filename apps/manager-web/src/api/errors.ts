@@ -12,7 +12,13 @@ export interface Problem {
   existingId?: string;
   /** Nobody knows whether the command ran: it is repeated with the same key only. */
   unknown: boolean;
+  /** The command itself never left the browser. */
+  notSent?: boolean;
 }
+
+/** Refused before the server looked at the command key: says nothing about the earlier attempt. */
+export const answersKey = (error: Problem) =>
+  !error.unknown && !error.notSent && ![401, 403, 429].includes(error.status);
 
 export function toProblem(error: ClientError, operation: Operation): Problem {
   const { code, status } = error;
