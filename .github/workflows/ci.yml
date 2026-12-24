@@ -131,7 +131,11 @@ jobs:
         with: { persist-credentials: false }
       - run: node infra/create-local-env.mjs
       - run: docker compose config --quiet
+      - run: docker compose -f docker-compose.yml -f docker-compose.files.yml config --quiet
       - run: docker compose build
+      # The whole way of a file: upload, scan, infected sample, largest size, download, deletion.
+      - run: docker compose -f docker-compose.yml -f docker-compose.files.yml up -d --wait --wait-timeout 420 api scanner
+      - run: docker compose -f docker-compose.yml -f docker-compose.files.yml exec -T api node --input-type=module < infra/files/smoke.mjs
       # No env files, Docker save, database dumps, traces or secret-bearing artifacts are uploaded.
 
   ci-passed:
