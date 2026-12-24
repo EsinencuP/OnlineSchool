@@ -39,18 +39,21 @@ export function Empty({ title, text }: { title: string; text?: string }) {
   );
 }
 
-/** Accessible side panel / dialog: traps initial focus, closes on Escape and backdrop. */
+/**
+ * Everything that opens over a screen. `window` is a record with all its details on most of the
+ * screen, `modal` is one short question. Takes the focus, closes on Escape and backdrop.
+ */
 export function Panel({
   title,
   onClose,
   children,
-  variant = 'drawer',
+  variant = 'window',
   header,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
-  variant?: 'drawer' | 'modal';
+  variant?: 'window' | 'modal';
   header?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -69,10 +72,7 @@ export function Panel({
   }, [onClose]);
 
   return (
-    <div
-      className={`overlay${variant === 'modal' ? ' center' : ''}`}
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
+    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={ref}
         role="dialog"
@@ -81,7 +81,7 @@ export function Panel({
         tabIndex={-1}
         className={variant}
       >
-        <div className="drawer-head">
+        <div className="window-head">
           {header}
           <div style={{ minWidth: 0 }}>
             <h2 id={titleId}>{title}</h2>
@@ -95,7 +95,7 @@ export function Panel({
             <X size={18} />
           </button>
         </div>
-        {children}
+        <div className="window-body">{children}</div>
       </div>
     </div>
   );

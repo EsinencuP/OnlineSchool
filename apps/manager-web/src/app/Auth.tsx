@@ -195,15 +195,19 @@ export function SignInAgain() {
   const { accept } = useSession();
   const [stage, setStage] = useState<SessionResponse>();
   return (
-    <div className="overlay center">
+    <div className="overlay">
       <div className="modal" role="dialog" aria-modal="true" aria-label="Сеанс закончился">
-        <h2>Сеанс закончился</h2>
-        <p className="muted">Войдите ещё раз: заполненное на странице сохранится.</p>
-        {stage ? (
-          <SecondFactor session={stage} />
-        ) : (
-          <PasswordForm onSession={(x) => (complete(x) ? accept(x) : setStage(x))} />
-        )}
+        <div className="window-head">
+          <h2>Сеанс закончился</h2>
+        </div>
+        <div className="window-body">
+          <p className="muted">Войдите ещё раз: заполненное на странице сохранится.</p>
+          {stage ? (
+            <SecondFactor session={stage} />
+          ) : (
+            <PasswordForm onSession={(x) => (complete(x) ? accept(x) : setStage(x))} />
+          )}
+        </div>
       </div>
     </div>
   );

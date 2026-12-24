@@ -146,7 +146,7 @@ export function Leads() {
         })}
       </div>
 
-      {selected && <LeadDrawer lead={selected} onClose={() => open(null)} />}
+      {selected && <LeadWindow lead={selected} onClose={() => open(null)} />}
       {creating && <CreateLead onClose={() => open(null)} />}
     </div>
   );
@@ -195,7 +195,7 @@ function LeadCard({ lead, now, onOpen }: { lead: Lead; now: string; onOpen: () =
   );
 }
 
-function LeadDrawer({ lead, onClose }: { lead: Lead; onClose: () => void }) {
+function LeadWindow({ lead, onClose }: { lead: Lead; onClose: () => void }) {
   const { state, run } = useManager();
   const [mode, setMode] = useState<'none' | 'trial' | 'pay' | 'lose'>('none');
   const [teacherId, setTeacherId] = useState(
