@@ -3346,6 +3346,7 @@ model TeacherRequisites {
   beneficiary_name    String // PII
   account_number      String // PII
   bank_name           String
+  teacher_confirmed_at DateTime?     @db.Timestamptz(3)
   submitted_by_id     String         @db.Uuid
   decision            String?
   decided_by_id       String?        @db.Uuid

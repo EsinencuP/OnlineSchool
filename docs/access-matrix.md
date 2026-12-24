@@ -94,7 +94,7 @@
 
 <!-- operations:start -->
 
-Всего операций: 298.
+Всего операций: 299.
 
 ### Вход, состояние и открытые операции: 25
 
@@ -255,7 +255,7 @@
 | `GET /api/v1/manager/teachers/{teacherId}/availability` | менеджер | Остаётся |
 | `POST /api/v1/manager/teaching-assignments/{assignmentId}/revoke` | менеджер | Остаётся |
 
-### Кабинет преподавателя: 53
+### Кабинет преподавателя: 54
 
 | Операция | Кто | Новая модель |
 | --- | --- | --- |
@@ -304,6 +304,7 @@
 | `GET /api/v1/teacher/onboarding` | преподаватель | Остаётся |
 | `POST /api/v1/teacher/onboarding/executor-status` | преподаватель | Остаётся |
 | `POST /api/v1/teacher/onboarding/requisites` | преподаватель | Остаётся |
+| `POST /api/v1/teacher/onboarding/requisites/{requisitesId}/confirm` | преподаватель | Остаётся |
 | `POST /api/v1/teacher/onboarding/rules/{revisionId}/accept` | преподаватель | Остаётся |
 | `GET /api/v1/teacher/onboarding/rules/{revisionId}/document` | преподаватель | Остаётся |
 | `GET /api/v1/teacher/payroll` | преподаватель | Заменить ведомостью комиссии ([3.9](release/MASTER_DEVELOPMENT_PLAN.md#t3-9)) |

@@ -199,6 +199,7 @@ async function teacher({ verified = true } = {}) {
     beneficiary_name: 'Synthetic',
     account_number: 'MD24AG000225100013104168',
     bank_name: 'Test bank',
+    teacher_confirmed_at: at,
     submitted_by_id: account.id,
   });
   if (verified)

@@ -28808,6 +28808,110 @@
         ]
       }
     },
+    "/api/v1/teacher/onboarding/requisites/{requisitesId}/confirm": {
+      "post": {
+        "operationId": "confirmOwnRequisites",
+        "parameters": [
+          {
+            "name": "requisitesId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequisitesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, TEACHER_INACTIVE, TEACHER_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Confirm an account that the staff has prepared",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
     "/api/v1/teacher/onboarding/rules/{revisionId}/accept": {
       "post": {
         "operationId": "acceptTeacherRules",
@@ -33738,6 +33842,9 @@
               "REPLACED"
             ]
           },
+          "submittedBy": {
+            "$ref": "#/components/schemas/PaperAuthorDto"
+          },
           "submittedAt": {
             "type": "string",
             "format": "date-time"
@@ -33785,6 +33892,7 @@
         "required": [
           "id",
           "state",
+          "submittedBy",
           "submittedAt",
           "decidedAt",
           "decisionReason",
@@ -38121,6 +38229,22 @@
           "applying"
         ]
       },
+      "PaperAuthorDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string"
+          },
+          "teacher": {
+            "type": "boolean",
+            "description": "The teacher sent it from the own cabinet"
+          }
+        },
+        "required": [
+          "fullName",
+          "teacher"
+        ]
+      },
       "PasskeyRegisteredResponse": {
         "type": "object",
         "properties": {
@@ -41180,6 +41304,9 @@
               "REPLACED"
             ]
           },
+          "submittedBy": {
+            "$ref": "#/components/schemas/PaperAuthorDto"
+          },
           "submittedAt": {
             "type": "string",
             "format": "date-time"
@@ -41197,6 +41324,14 @@
               "null"
             ]
           },
+          "teacherConfirmedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Without it an account prepared by the staff cannot be verified"
+          },
           "beneficiaryName": {
             "type": "string"
           },
@@ -41210,9 +41345,11 @@
         "required": [
           "id",
           "state",
+          "submittedBy",
           "submittedAt",
           "decidedAt",
           "decisionReason",
+          "teacherConfirmedAt",
           "beneficiaryName",
           "accountNumber",
           "bankName"

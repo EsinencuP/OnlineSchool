@@ -293,6 +293,10 @@ test('the teacher sends standing and account, the director checks them', async (
     'PAPER_ALREADY_DECIDED',
   );
   await good(post(`${base}/requisites/${requisites.id}/decision`, { decision: 'VERIFIED' }));
+  // Another manager does not even see this teacher.
+  const stranger = `teachers/${QA.teachers[1]}/onboarding`;
+  await pool.query('UPDATE assigned_managers SET ended_at=now() WHERE ended_at IS NULL');
+  expectCode(await actors.manager.call('GET', stranger), 404, 'NOT_FOUND');
   // The manager prepares a change; until it is checked the previous account stays in force.
   const changed = await good(
     post(
@@ -305,7 +309,12 @@ test('the teacher sends standing and account, the director checks them', async (
     (await onboarding()).requisites.map((x) => x.state),
     ['PENDING', 'VERIFIED'],
   );
-  await good(post(`${base}/requisites/${changed.id}/decision`, { decision: 'VERIFIED' }));
+  assert.deepEqual([changed.submittedBy.teacher, changed.teacherConfirmedAt], [false, null]);
+  const verify = () => post(`${base}/requisites/${changed.id}/decision`, { decision: 'VERIFIED' });
+  // An account named by the staff alone never receives money.
+  expectCode(await verify(), 409, 'REQUISITES_NOT_CONFIRMED');
+  await good(own(`requisites/${changed.id}/confirm`, {}));
+  await good(verify());
   assert.deepEqual(
     (await onboarding()).requisites.map((x) => x.state),
     ['VERIFIED', 'REPLACED'],

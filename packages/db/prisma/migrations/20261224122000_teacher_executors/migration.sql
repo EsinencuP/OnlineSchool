@@ -13,13 +13,15 @@ BEGIN
     RETURN NEW;
   END IF;
   IF TG_OP = 'DELETE' OR NOT (
+    (OLD.decision IS NULL AND NEW.decision IS NULL AND to_jsonb(OLD)->>'teacher_confirmed_at' IS NULL
+      AND to_jsonb(NEW) - 'teacher_confirmed_at' = to_jsonb(OLD) - 'teacher_confirmed_at') OR
     (OLD.decision IS NULL AND NEW.decision IS NOT NULL AND NEW.valid_to IS NULL AND to_jsonb(NEW) - deciding = to_jsonb(OLD) - deciding)
     OR (OLD.decision = 'VERIFIED' AND OLD.valid_to IS NULL AND NEW.valid_to IS NOT NULL
       AND to_jsonb(NEW) - 'valid_to' = to_jsonb(OLD) - 'valid_to')
   ) THEN
     RAISE EXCEPTION 'A checked record is final' USING ERRCODE = '23514', CONSTRAINT = 'ck_teacher_paper_final';
   END IF;
-  IF OLD.decision IS NULL THEN PERFORM t03_assert_director(NEW.decided_by_id, NEW.decided_at); END IF;
+  IF OLD.decision IS NULL AND NEW.decision IS NOT NULL THEN PERFORM t03_assert_director(NEW.decided_by_id, NEW.decided_at); END IF;
   RETURN NEW;
 END $$;
 
@@ -68,6 +70,7 @@ CREATE TABLE teacher_requisites (
   beneficiary_name text NOT NULL,
   account_number text NOT NULL,
   bank_name text NOT NULL,
+  teacher_confirmed_at timestamptz(3),
   submitted_by_id uuid NOT NULL,
   decision text,
   decided_by_id uuid,
@@ -83,6 +86,8 @@ CREATE TABLE teacher_requisites (
   CONSTRAINT fk_teacher_requisites_decider FOREIGN KEY (decided_by_id) REFERENCES staff_accounts(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT ck_teacher_requisites_text CHECK (length(trim(beneficiary_name)) > 0 AND length(trim(bank_name)) > 0
     AND account_number ~ '^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$'),
+  -- Money may not be redirected by the staff alone: the teacher confirms an account from the own session.
+  CONSTRAINT ck_teacher_requisites_confirmed CHECK (decision IS DISTINCT FROM 'VERIFIED' OR teacher_confirmed_at IS NOT NULL),
   CONSTRAINT ck_teacher_requisites_decision CHECK (num_nonnulls(decision, decided_by_id, decided_at) IN (0, 3)
     AND (decision IS NULL OR decision IN ('VERIFIED', 'REJECTED'))
     AND (decision IS DISTINCT FROM 'REJECTED' OR length(trim(coalesce(decision_reason, ''))) > 0)),
@@ -99,6 +104,6 @@ CREATE TRIGGER trg_teacher_requisites BEFORE INSERT OR UPDATE OR DELETE ON teach
 
 GRANT SELECT, INSERT ON teacher_executor_statuses, teacher_requisites TO online_school_runtime;
 GRANT UPDATE (decision, decided_by_id, decided_at, decision_reason, valid_from, valid_to, check_due_on) ON teacher_executor_statuses TO online_school_runtime;
-GRANT UPDATE (decision, decided_by_id, decided_at, decision_reason, valid_from, valid_to) ON teacher_requisites TO online_school_runtime;
+GRANT UPDATE (decision, decided_by_id, decided_at, decision_reason, valid_from, valid_to, teacher_confirmed_at) ON teacher_requisites TO online_school_runtime;
 
 COMMIT;

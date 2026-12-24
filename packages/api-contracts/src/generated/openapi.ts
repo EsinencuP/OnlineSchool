@@ -4712,6 +4712,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/onboarding/requisites/{requisitesId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm an account that the staff has prepared */
+        post: operations["confirmOwnRequisites"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/onboarding/rules/{revisionId}/accept": {
         parameters: {
             query?: never;
@@ -6022,6 +6039,7 @@ export interface components {
             id: string;
             /** @enum {string} */
             state: "PENDING" | "VERIFIED" | "REJECTED" | "REPLACED";
+            submittedBy: components["schemas"]["PaperAuthorDto"];
             /** Format: date-time */
             submittedAt: string;
             /** Format: date-time */
@@ -7221,6 +7239,11 @@ export interface components {
             practicing: number;
             applying: number;
         };
+        PaperAuthorDto: {
+            fullName: string;
+            /** @description The teacher sent it from the own cabinet */
+            teacher: boolean;
+        };
         PasskeyRegisteredResponse: {
             /** Format: uuid */
             id: string;
@@ -8159,11 +8182,17 @@ export interface components {
             id: string;
             /** @enum {string} */
             state: "PENDING" | "VERIFIED" | "REJECTED" | "REPLACED";
+            submittedBy: components["schemas"]["PaperAuthorDto"];
             /** Format: date-time */
             submittedAt: string;
             /** Format: date-time */
             decidedAt: string | null;
             decisionReason: string | null;
+            /**
+             * Format: date-time
+             * @description Without it an account prepared by the staff cannot be verified
+             */
+            teacherConfirmedAt: string | null;
             beneficiaryName: string;
             accountNumber: string;
             bankName: string;
@@ -28608,6 +28637,72 @@ export interface operations {
                 "application/json": components["schemas"]["SubmitRequisitesDto"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisitesDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, TEACHER_INACTIVE, TEACHER_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    confirmOwnRequisites: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                requisitesId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

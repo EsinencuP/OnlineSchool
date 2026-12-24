@@ -218,7 +218,9 @@ export class OnboardingController {
     @Param('id') teacher: string,
     @Body() dto: SubmitExecutorStatusDto,
   ) {
-    return this.executors.staffSubmit(ctx, () => this.executors.submitStatus(ctx, teacher, dto));
+    return this.executors.staffSubmit(ctx, teacher, () =>
+      this.executors.submitStatus(ctx, teacher, dto),
+    );
   }
 
   @Post('teachers/:id/requisites')
@@ -231,7 +233,7 @@ export class OnboardingController {
     @Param('id') teacher: string,
     @Body() dto: SubmitRequisitesDto,
   ) {
-    return this.executors.staffSubmit(ctx, () =>
+    return this.executors.staffSubmit(ctx, teacher, () =>
       this.executors.submitRequisites(ctx, teacher, dto),
     );
   }
@@ -260,7 +262,7 @@ export class OnboardingController {
             where: { id: uuid(status), teacher_id: uuid(teacher) },
           })
         )?.document_id,
-      true,
+      teacher,
     );
   }
 }
@@ -305,6 +307,22 @@ export class TeacherOnboardingController {
     return this.executors.submitRequisites(ctx, req.teacherCtx!.teacherId, dto);
   }
 
+  @Post('requisites/:requisitesId/confirm')
+  @command('teacher.requisites.confirm', 'TeacherRequisites')
+  @id('requisitesId')
+  @ApiOperation({
+    operationId: 'confirmOwnRequisites',
+    summary: 'Confirm an account that the staff has prepared',
+  })
+  @ApiOkResponse({ type: RequisitesDto })
+  confirmRequisites(
+    @Req() req: TeacherRequest,
+    @CurrentTransaction() ctx: CriticalContext,
+    @Param('requisitesId') requisites: string,
+  ) {
+    return this.executors.confirmRequisites(ctx, req.teacherCtx!.teacherId, requisites);
+  }
+
   @Post('rules/:revisionId/accept')
   @command('teacher.rules.accept', 'TermsAcceptance')
   @id('revisionId')
@@ -335,7 +353,6 @@ export class TeacherOnboardingController {
             where: { id: uuid(revision), kind: 'TEACHER_RULES' },
           })
         )?.document_id,
-      false,
     );
   }
 }

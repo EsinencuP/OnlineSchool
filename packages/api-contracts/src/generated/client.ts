@@ -1830,9 +1830,16 @@ export const ExecutorStatusDtoState = {
   REPLACED: 'REPLACED',
 } as const;
 
+export interface PaperAuthorDto {
+  fullName: string;
+  /** The teacher sent it from the own cabinet */
+  teacher: boolean;
+}
+
 export interface ExecutorStatusDto {
   id: string;
   state: ExecutorStatusDtoState;
+  submittedBy: PaperAuthorDto;
   submittedAt: string;
   /** @nullable */
   decidedAt: string | null;
@@ -5226,11 +5233,17 @@ export const RequisitesDtoState = {
 export interface RequisitesDto {
   id: string;
   state: RequisitesDtoState;
+  submittedBy: PaperAuthorDto;
   submittedAt: string;
   /** @nullable */
   decidedAt: string | null;
   /** @nullable */
   decisionReason: string | null;
+  /**
+     * Without it an account prepared by the staff cannot be verified
+     * @nullable
+     */
+  teacherConfirmedAt: string | null;
   beneficiaryName: string;
   accountNumber: string;
   bankName: string;
@@ -18069,6 +18082,30 @@ return schoolFetch<RequisitesDto>(getSubmitOwnRequisitesUrl(),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(submitRequisitesDto)
+  }
+);}
+
+
+
+export const getConfirmOwnRequisitesUrl = (requisitesId: string,) => {
+
+
+
+
+  return `/api/v1/teacher/onboarding/requisites/${requisitesId}/confirm`
+}
+
+/**
+ * @summary Confirm an account that the staff has prepared
+ */
+export const confirmOwnRequisites = (requisitesId: string, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<RequisitesDto>(getConfirmOwnRequisitesUrl(requisitesId),
+  {
+    ...options,
+    method: 'POST'
+
+
   }
 );}
 

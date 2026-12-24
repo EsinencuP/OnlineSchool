@@ -86,9 +86,14 @@ export class DecideExecutorStatusDto extends DecidePaperDto {
   checkDueOn?: string;
 }
 
+export class PaperAuthorDto {
+  @ApiProperty() fullName!: string;
+  @ApiProperty({ description: 'The teacher sent it from the own cabinet' }) teacher!: boolean;
+}
 class PaperDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ enum: PAPER_STATES }) state!: (typeof PAPER_STATES)[number];
+  @ApiProperty({ type: PaperAuthorDto }) submittedBy!: PaperAuthorDto;
   @ApiProperty({ format: 'date-time' }) submittedAt!: string;
   @ApiProperty({ type: String, nullable: true, format: 'date-time' }) decidedAt!: string | null;
   @ApiProperty({ type: String, nullable: true }) decisionReason!: string | null;
@@ -102,6 +107,13 @@ export class ExecutorStatusDto extends PaperDto {
   @ApiProperty({ description: 'The check date has passed' }) overdue!: boolean;
 }
 export class RequisitesDto extends PaperDto {
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    format: 'date-time',
+    description: 'Without it an account prepared by the staff cannot be verified',
+  })
+  teacherConfirmedAt!: string | null;
   @ApiProperty() beneficiaryName!: string;
   @ApiProperty() accountNumber!: string;
   @ApiProperty() bankName!: string;

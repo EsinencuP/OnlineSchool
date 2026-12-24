@@ -22,8 +22,16 @@ import type {
 } from './onboarding.dto.js';
 
 type Tx = Prisma.TransactionClient;
-type Status = Prisma.TeacherExecutorStatusGetPayload<object>;
-type Requisites = Prisma.TeacherRequisitesGetPayload<object>;
+const author = {
+  submitted_by: {
+    select: {
+      teacher_profile: { select: { id: true, full_name: true } },
+      staff_profile: { select: { full_name: true } },
+    },
+  },
+} as const;
+type Status = Prisma.TeacherExecutorStatusGetPayload<{ include: typeof author }>;
+type Requisites = Prisma.TeacherRequisitesGetPayload<{ include: typeof author }>;
 const HISTORY = 20;
 const schoolDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Chisinau' });
 const isoDay = (value: Date) => value.toISOString().slice(0, 10);
@@ -37,10 +45,19 @@ const paper = (row: Status | Requisites) => ({
       : row.valid_to
         ? ('REPLACED' as const)
         : ('VERIFIED' as const),
+  submittedBy: {
+    fullName:
+      row.submitted_by.teacher_profile?.full_name ??
+      row.submitted_by.staff_profile?.full_name ??
+      '',
+    teacher: row.submitted_by.teacher_profile?.id === row.teacher_id,
+  },
   submittedAt: row.created_at.toISOString(),
   decidedAt: row.decided_at?.toISOString() ?? null,
   decisionReason: row.decision_reason,
 });
+const overdue = (row: { valid_to: Date | null; check_due_on: Date | null }, now: Date) =>
+  !row.valid_to && row.check_due_on !== null && isoDay(row.check_due_on) < schoolDay.format(now);
 const statusView = (row: Status, now: Date): ExecutorStatusDto => ({
   ...paper(row),
   legalForm: row.legal_form,
@@ -48,11 +65,11 @@ const statusView = (row: Status, now: Date): ExecutorStatusDto => ({
   registrationNumber: row.registration_number,
   hasDocument: Boolean(row.document_id),
   checkDueOn: row.check_due_on ? isoDay(row.check_due_on) : null,
-  overdue:
-    !row.valid_to && Boolean(row.check_due_on) && isoDay(row.check_due_on!) < schoolDay.format(now),
+  overdue: overdue(row, now),
 });
 const requisitesView = (row: Requisites): RequisitesDto => ({
   ...paper(row),
+  teacherConfirmedAt: row.teacher_confirmed_at?.toISOString() ?? null,
   beneficiaryName: row.beneficiary_name,
   accountNumber: row.account_number,
   bankName: row.bank_name,
@@ -84,7 +101,7 @@ export class ExecutorsService {
     const requisites = await tx.teacherRequisites.findFirst({
       where: { teacher_id: teacherId, valid_from: { lte: now }, valid_to: null },
     });
-    if (!status || !requisites || statusView(status, now).overdue)
+    if (!status || !requisites || overdue(status, now))
       return fail(domainError('EXECUTOR_NOT_VERIFIED', 409));
     return { status, requisites };
   }
@@ -114,6 +131,7 @@ export class ExecutorsService {
         submitted_by_id: ctx.actor.accountId,
         source_operation_id: ctx.operationId,
       },
+      include: author,
     });
     return statusView(row, await at(tx));
   }
@@ -121,6 +139,7 @@ export class ExecutorsService {
   async submitRequisites(ctx: CriticalContext, rawId: string, dto: SubmitRequisitesDto) {
     const { tx } = ctx;
     const teacher = await this.teacher(tx, rawId);
+    const own = teacher.account_id === ctx.actor.accountId;
     const account = iban(dto.accountNumber);
     if (!account) return fail(domainError('ACCOUNT_NUMBER_INVALID', 422));
     await this.lock(tx, teacher.id);
@@ -133,17 +152,72 @@ export class ExecutorsService {
           beneficiary_name: string(dto.beneficiaryName, 2, 200),
           account_number: account,
           bank_name: string(dto.bankName, 2, 200),
+          teacher_confirmed_at: own ? await at(tx) : null,
           submitted_by_id: ctx.actor.accountId,
           source_operation_id: ctx.operationId,
         },
+        include: author,
       }),
     );
   }
 
   /** The staff entry point: a manager prepares, the director decides. */
-  async staffSubmit<T>(ctx: CriticalContext, submit: () => Promise<T>): Promise<T> {
-    await this.access.staff(ctx);
+  async staffSubmit<T>(
+    ctx: CriticalContext,
+    teacherId: string,
+    submit: () => Promise<T>,
+  ): Promise<T> {
+    await this.staffScope(ctx, teacherId);
     return submit();
+  }
+
+  /** A manager works with the teachers of the own pupils and of the own candidates only. */
+  private async staffScope(ctx: CriticalContext, teacherId: string) {
+    const staff = await this.access.staff(ctx);
+    if (ctx.actor.roles.includes('DIRECTOR')) return;
+    const now = await at(ctx.tx);
+    const current = { OR: [{ valid_to: null }, { valid_to: { gt: now } }] };
+    const visible = await ctx.tx.teacherAccount.findFirst({
+      where: {
+        id: uuid(teacherId),
+        OR: [
+          { candidate: { responsible_id: staff } },
+          {
+            t03_teachingassignment_teacher_id: {
+              some: {
+                ...current,
+                enrollment_ref: {
+                  student_ref: {
+                    manager_assignments: { some: { manager_id: staff, ended_at: null } },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+      select: { id: true },
+    });
+    if (!visible) return fail(domainError('NOT_FOUND', 404));
+  }
+
+  /** The teacher confirms from the own session an account that somebody else has prepared. */
+  async confirmRequisites(ctx: CriticalContext, teacherId: string, rawId: string) {
+    const { tx } = ctx;
+    await this.lock(tx, teacherId);
+    const row = await tx.teacherRequisites.findFirst({
+      where: { id: uuid(rawId), teacher_id: teacherId },
+    });
+    if (!row) return fail(domainError('NOT_FOUND', 404));
+    if (row.decision) return fail(domainError('PAPER_ALREADY_DECIDED', 409));
+    if (row.teacher_confirmed_at) return fail(domainError('REQUISITES_ALREADY_CONFIRMED', 409));
+    return requisitesView(
+      await tx.teacherRequisites.update({
+        where: { id: row.id },
+        data: { teacher_confirmed_at: await at(tx) },
+        include: author,
+      }),
+    );
   }
 
   // ---- what the director decides ----
@@ -194,6 +268,7 @@ export class ExecutorsService {
       await tx.teacherExecutorStatus.update({
         where: { id: row.id },
         data: { ...decided, check_due_on: verified ? new Date(dto.checkDueOn!) : null },
+        include: author,
       }),
       now,
     );
@@ -216,13 +291,19 @@ export class ExecutorsService {
     if (row.decision) return fail(domainError('PAPER_ALREADY_DECIDED', 409));
     const now = await at(tx);
     const decided = this.decision(dto, director, now);
+    if (dto.decision === 'VERIFIED' && !row.teacher_confirmed_at)
+      return fail(domainError('REQUISITES_NOT_CONFIRMED', 409));
     if (dto.decision === 'VERIFIED')
       await tx.teacherRequisites.updateMany({
         where: { teacher_id: teacher.id, decision: 'VERIFIED', valid_to: null },
         data: { valid_to: now },
       });
     return requisitesView(
-      await tx.teacherRequisites.update({ where: { id: row.id }, data: decided }),
+      await tx.teacherRequisites.update({
+        where: { id: row.id },
+        data: decided,
+        include: author,
+      }),
     );
   }
 
@@ -258,6 +339,7 @@ export class ExecutorsService {
       where: { teacher_id: teacher.id },
       orderBy: { created_at: 'desc' as const },
       take: HISTORY,
+      include: author,
     };
     const statuses = (await tx.teacherExecutorStatus.findMany(history)).map((x) =>
       statusView(x, now),
@@ -310,7 +392,7 @@ export class ExecutorsService {
   view(actor: AccountContext, rawId: string, own = false) {
     return this.transactions
       .runReadOnly(async (tx) => {
-        if (!own) await this.access.staff({ actor, tx, requestId: '', operationId: '' });
+        if (!own) await this.staffScope({ actor, tx, requestId: '', operationId: '' }, rawId);
         return ok(await this.state(tx, rawId));
       })
       .then(unwrap);
@@ -347,11 +429,11 @@ export class ExecutorsService {
     actor: AccountContext,
     requestId: string,
     find: (tx: Tx) => Promise<string | null | undefined>,
-    staff: boolean,
+    staffFor?: string,
   ) {
     return this.transactions
       .runCritical(async (tx) => {
-        if (staff) await this.access.staff({ actor, tx, requestId, operationId: '' });
+        if (staffFor) await this.staffScope({ actor, tx, requestId, operationId: '' }, staffFor);
         const id = await find(tx);
         if (!id) return fail(domainError('NOT_FOUND', 404));
         return this.contracts.fileUrl(tx, actor, requestId, id);
