@@ -186,12 +186,12 @@
 
 | Задача | Приоритет | Статус | Что мешает | Проверка | Приёмка | Ссылка |
 |---|---|---|---|---|---|---|
-| [9.1](MASTER_DEVELOPMENT_PLAN.md#t9-1) Хранилище файлов и проверка на вирусы | P0 | Можно начинать | — | — | — | — |
+| [9.1](MASTER_DEVELOPMENT_PLAN.md#t9-1) Хранилище файлов и проверка на вирусы | P0 | На проверке | проверка на GitHub с контейнерами; сервер выбирает владелец | контейнеры хранилища и сканера и учебный прогон написаны; запустятся в проверке GitHub, здесь контейнеров нет | — | [ветка](https://github.com/EsinencuP/OnlineSchool/tree/wave-2-platform) |
 | [9.2](MASTER_DEVELOPMENT_PLAN.md#t9-2) Google Meet | P0 | Ждёт | 12.9 | — | — | — |
-| [9.3](MASTER_DEVELOPMENT_PLAN.md#t9-3) Почта | P0 | Ждёт | 1.1, 12.9 | — | — | — |
+| [9.3](MASTER_DEVELOPMENT_PLAN.md#t9-3) Почта | P0 | Ждёт владельца | почтовая служба и домен | письмо о реквизитах, список недоставленных, повтор один раз, чужой ученик: новые тесты | — | [ветка](https://github.com/EsinencuP/OnlineSchool/tree/wave-2-platform) |
 | [9.4](MASTER_DEVELOPMENT_PLAN.md#t9-4) Каталог уведомлений | P1 | Ждёт | 9.3 | — | — | — |
-| [9.5](MASTER_DEVELOPMENT_PLAN.md#t9-5) PDF | P0 | Ждёт | 0.4, 1.2 | — | — | — |
-| [9.6](MASTER_DEVELOPMENT_PLAN.md#t9-6) Фоновые задания | P1 | Можно начинать | — | — | — | — |
+| [9.5](MASTER_DEVELOPMENT_PLAN.md#t9-5) PDF | P0 | На проверке | слияние после PR 16 | длинные имена, русский и румынский: тест и просмотр глазами | — | [ветка](https://github.com/EsinencuP/OnlineSchool/tree/wave-2-platform) |
+| [9.6](MASTER_DEVELOPMENT_PLAN.md#t9-6) Фоновые задания | P1 | На проверке | слияние после PR 16 | остановка посреди задания, повтор с тем же ключом, письмо руководителю: тесты обработчика | — | [ветка](https://github.com/EsinencuP/OnlineSchool/tree/wave-2-platform) |
 | [9.7](MASTER_DEVELOPMENT_PLAN.md#t9-7) Приём заявок с будущего сайта | P1 | Ждёт | 0.4, 6.1 | — | — | — |
 | [9.8](MASTER_DEVELOPMENT_PLAN.md#t9-8) Сбои внешних сервисов | P1 | Ждёт | 9.1, 9.2, 9.3 | — | — | — |
 
@@ -228,15 +228,15 @@
 
 | Задача | Приоритет | Статус | Что мешает | Проверка | Приёмка | Ссылка |
 |---|---|---|---|---|---|---|
-| [12.1](MASTER_DEVELOPMENT_PLAN.md#t12-1) Выбрать и подготовить среду | P0 | Ждёт | 0.4, 1.1 | — | — | — |
-| [12.2](MASTER_DEVELOPMENT_PLAN.md#t12-2) Отдельная тестовая среда | P0 | Ждёт | 12.1 | — | — | — |
-| [12.3](MASTER_DEVELOPMENT_PLAN.md#t12-3) Секреты | P0 | Ждёт | 12.1 | — | — | — |
+| [12.1](MASTER_DEVELOPMENT_PLAN.md#t12-1) Выбрать и подготовить среду | P0 | Ждёт владельца | поставщик сервера в Молдове | среда описана в infra/environments.md | — | [ветка](https://github.com/EsinencuP/OnlineSchool/tree/wave-2-platform) |
+| [12.2](MASTER_DEVELOPMENT_PLAN.md#t12-2) Отдельная тестовая среда | P0 | На проверке | запуск на сервере после выбора поставщика | тестовая среда не открывает рабочую базу и наоборот: тест | — | [ветка](https://github.com/EsinencuP/OnlineSchool/tree/wave-2-platform) |
+| [12.3](MASTER_DEVELOPMENT_PLAN.md#t12-3) Секреты | P0 | Ждёт владельца | учебная замена на тестовой среде | реестр, доступ и порядок замены описаны | — | [ветка](https://github.com/EsinencuP/OnlineSchool/tree/wave-2-platform) |
 | [12.4](MASTER_DEVELOPMENT_PLAN.md#t12-4) Выпуск и откат | P0 | Ждёт | 12.2, 12.3 | — | — | — |
 | [12.5](MASTER_DEVELOPMENT_PLAN.md#t12-5) Резервные копии | P0 | Ждёт | 12.1 | — | — | — |
 | [12.6](MASTER_DEVELOPMENT_PLAN.md#t12-6) Учебное восстановление | P0 | Ждёт | 12.5 | — | — | — |
 | [12.7](MASTER_DEVELOPMENT_PLAN.md#t12-7) Наблюдение и оповещения | P0 | Ждёт | 12.1 | — | — | — |
 | [12.8](MASTER_DEVELOPMENT_PLAN.md#t12-8) Инструкции эксплуатации | P0 | Ждёт | 12.4, 12.6, 12.7 | — | — | — |
-| [12.9](MASTER_DEVELOPMENT_PLAN.md#t12-9) Домен, сертификат, почтовые записи | P0 | Ждёт | 1.1, 12.1 | — | — | — |
+| [12.9](MASTER_DEVELOPMENT_PLAN.md#t12-9) Домен, сертификат, почтовые записи | P0 | Ждёт владельца | домен | порядок настройки описан | — | [ветка](https://github.com/EsinencuP/OnlineSchool/tree/wave-2-platform) |
 
 ## Этап 13. Кандидат в релиз
 

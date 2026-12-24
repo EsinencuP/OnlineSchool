@@ -8,6 +8,7 @@ import { ContractsService } from '../contracts/contracts.service.js';
 import { FinanceAccess } from '../finance/finance-access.service.js';
 import { at } from '../finance/finance-common.js';
 import { string, uuid } from '../identity/input.js';
+import { NotificationOutboxPublisher } from '../notifications/notification-outbox.publisher.js';
 import { iban } from './iban.js';
 import type {
   AcceptRulesDto,
@@ -32,6 +33,11 @@ const author = {
 } as const;
 type Status = Prisma.TeacherExecutorStatusGetPayload<{ include: typeof author }>;
 type Requisites = Prisma.TeacherRequisitesGetPayload<{ include: typeof author }>;
+const REQUISITES_NEWS = {
+  SUBMITTED: ['отправлен на проверку', 'sent for a check'],
+  VERIFIED: ['проверен, семьи платят на него', 'checked, families pay to it now'],
+  REJECTED: ['отклонён руководителем', 'rejected by the director'],
+} as const;
 const HISTORY = 20;
 const schoolDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Chisinau' });
 const isoDay = (value: Date) => value.toISOString().slice(0, 10);
@@ -82,7 +88,32 @@ export class ExecutorsService {
     private readonly transactions: TransactionService,
     private readonly access: FinanceAccess,
     private readonly contracts: ContractsService,
+    private readonly notifications: NotificationOutboxPublisher,
   ) {}
+
+  /** The teacher hears about every step with the account, whoever makes it. */
+  private tellTeacher(
+    ctx: CriticalContext,
+    accountId: string,
+    row: Requisites,
+    event: keyof typeof REQUISITES_NEWS,
+  ) {
+    const [ru, en] = REQUISITES_NEWS[event];
+    return this.notifications.enqueueAccount(ctx.tx, {
+      accountId,
+      templateCode: 'REQUISITES_CHANGED',
+      variables: {
+        requisitesId: row.id,
+        accountEnd: row.account_number.slice(-4),
+        event: ru,
+        eventEn: en,
+      },
+      dedupeKey: `requisites:${row.id}:${event}`,
+      operationId: ctx.operationId,
+      requestId: ctx.requestId,
+      actorId: ctx.actor.accountId,
+    });
+  }
 
   private async lock(tx: Tx, teacherId: string) {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`executor:${teacherId}`},0))`;
@@ -145,20 +176,20 @@ export class ExecutorsService {
     await this.lock(tx, teacher.id);
     if (await tx.teacherRequisites.findFirst({ where: { teacher_id: teacher.id, decision: null } }))
       return fail(domainError('PAPER_ALREADY_PENDING', 409));
-    return requisitesView(
-      await tx.teacherRequisites.create({
-        data: {
-          teacher_id: teacher.id,
-          beneficiary_name: string(dto.beneficiaryName, 2, 200),
-          account_number: account,
-          bank_name: string(dto.bankName, 2, 200),
-          teacher_confirmed_at: own ? await at(tx) : null,
-          submitted_by_id: ctx.actor.accountId,
-          source_operation_id: ctx.operationId,
-        },
-        include: author,
-      }),
-    );
+    const row = await tx.teacherRequisites.create({
+      data: {
+        teacher_id: teacher.id,
+        beneficiary_name: string(dto.beneficiaryName, 2, 200),
+        account_number: account,
+        bank_name: string(dto.bankName, 2, 200),
+        teacher_confirmed_at: own ? await at(tx) : null,
+        submitted_by_id: ctx.actor.accountId,
+        source_operation_id: ctx.operationId,
+      },
+      include: author,
+    });
+    await this.tellTeacher(ctx, teacher.account_id, row, 'SUBMITTED');
+    return requisitesView(row);
   }
 
   /** The staff entry point: a manager prepares, the director decides. */
@@ -298,13 +329,13 @@ export class ExecutorsService {
         where: { teacher_id: teacher.id, decision: 'VERIFIED', valid_to: null },
         data: { valid_to: now },
       });
-    return requisitesView(
-      await tx.teacherRequisites.update({
-        where: { id: row.id },
-        data: decided,
-        include: author,
-      }),
-    );
+    const saved = await tx.teacherRequisites.update({
+      where: { id: row.id },
+      data: decided,
+      include: author,
+    });
+    await this.tellTeacher(ctx, teacher.account_id, saved, dto.decision);
+    return requisitesView(saved);
   }
 
   // ---- rules and admission ----

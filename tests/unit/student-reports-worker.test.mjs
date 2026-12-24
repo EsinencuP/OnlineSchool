@@ -70,6 +70,7 @@ beforeEach(() => {
         return copy(state.job);
       }),
     },
+    student: { findUniqueOrThrow: jest.fn(async () => ({ notification_locale: 'ro' })) },
     pdfExportJob: {
       findUnique: jest.fn(async () => copy(state.pdf)),
       findUniqueOrThrow: jest.fn(async () => copy(state.pdf)),

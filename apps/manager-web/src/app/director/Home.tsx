@@ -3,11 +3,17 @@ import { useData } from '../../api/data';
 import { KpiCard } from '../../shared/analytics';
 import { PageHead } from '../parts';
 import { Ready } from '../state';
+import { useFailedMail } from '../FailedMail';
+import { useQueues } from './System';
 
 /** Question of the screen: what waits for the director right now. */
 export function DirectorHome() {
   const me = useData('director/me', (o) => getDirectorMe(o));
   const staff = useData('director/staff', (o) => listDirectorStaff(undefined, o));
+  const queues = useQueues();
+  const mail = useFailedMail();
+  const stopped =
+    queues.data && mail.data ? queues.data.outbox.dead + mail.data.items.length : undefined;
   return (
     <div className="stack">
       <PageHead title="Главная" text="Что ждёт решения сегодня." />
@@ -40,6 +46,14 @@ export function DirectorHome() {
               context={staff.data ? `из ${staff.data.items.length}` : 'загружаем'}
               color="teal"
               to="/director/team"
+            />
+            <KpiCard
+              label="Сбои системы"
+              value={stopped ?? '—'}
+              context={stopped ? 'задания и письма' : 'всё работает'}
+              tone={stopped ? 'problem' : 'neutral'}
+              color="coral"
+              to="/director/system"
             />
           </div>
         )}

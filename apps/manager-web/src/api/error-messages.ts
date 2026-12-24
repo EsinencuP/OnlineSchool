@@ -93,7 +93,12 @@ export const ERROR_MESSAGES: Record<string, string> = {
   NETWORK_ERROR: 'Нет связи с сервером. Проверьте подключение.',
   NOTIFICATION_RATE_LIMITED:
     'Лимит: 10 сообщений одному ученику от менеджера в час. Повторите позже.',
-  NO_DELIVERY_CHANNEL: 'У ученика нет выбранного канала доставки.',
+  NO_DELIVERY_CHANNEL: 'Нет адреса, на который можно отправить. Проверьте почту человека.',
+  MAIL_NOT_FAILED: 'Это письмо не числится недоставленным. Обновите список.',
+  MAIL_ALREADY_REPEATED: 'Письмо уже отправлено ещё раз.',
+  OUTBOX_EVENT_NOT_FOUND: 'Задание не найдено. Обновите список.',
+  OUTBOX_REPLAY_INELIGIBLE: 'Это задание нельзя повторить отсюда или оно уже выполняется.',
+  QUEUE_HEALTH_UNAVAILABLE: 'Не удалось прочитать очередь заданий. Повторите позже.',
   NO_LESSONS_REMAINING: 'В абонементе закончились оплаченные занятия.',
   NO_SCHEDULE_CHANGE: 'Новое время и преподаватель совпадают с текущими.',
   PAID_ACCESS_OR_DIRECTOR_PERMISSION_REQUIRED:

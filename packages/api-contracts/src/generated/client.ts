@@ -1292,6 +1292,8 @@ export interface DeadOutboxStatus {
   failedAt: string;
   /** @nullable */
   replayStatus: DeadOutboxStatusReplayStatus;
+  /** False when the job has its own way to be repeated. */
+  repeatable: boolean;
 }
 
 export type DecideCandidateDtoDecision = typeof DecideCandidateDtoDecision[keyof typeof DecideCandidateDtoDecision];
@@ -1896,6 +1898,40 @@ export interface ExportPdfResponseDto {
   status: ExportPdfResponseDtoStatus;
   /** Estimate only; poll every 2s for at most 60s, then retry later */
   estimatedReadyAt: string;
+}
+
+export type FailedMailDtoRecipientKind = typeof FailedMailDtoRecipientKind[keyof typeof FailedMailDtoRecipientKind];
+
+
+export const FailedMailDtoRecipientKind = {
+  STUDENT: 'STUDENT',
+  LEAD: 'LEAD',
+  STAFF: 'STAFF',
+} as const;
+
+export type FailedMailDtoReason = typeof FailedMailDtoReason[keyof typeof FailedMailDtoReason];
+
+
+export const FailedMailDtoReason = {
+  NO_DELIVERY_CHANNEL: 'NO_DELIVERY_CHANNEL',
+  DELIVERY_FAILED: 'DELIVERY_FAILED',
+  DELIVERY_UNCONFIRMED: 'DELIVERY_UNCONFIRMED',
+} as const;
+
+export interface FailedMailDto {
+  id: string;
+  recipientKind: FailedMailDtoRecipientKind;
+  recipientName: string;
+  /** @nullable */
+  email: string | null;
+  subject: string;
+  reason: FailedMailDtoReason;
+  createdAt: string;
+}
+
+export interface FailedMailListDto {
+  /** @maxItems 100 */
+  items: FailedMailDto[];
 }
 
 export interface FileAccessResponse {
@@ -3215,6 +3251,8 @@ export const ManagerNotificationDtoTemplateCode = {
   DISPUTE_ACCEPTED: 'DISPUTE_ACCEPTED',
   DISPUTE_REJECTED: 'DISPUTE_REJECTED',
   MANUAL_MESSAGE: 'MANUAL_MESSAGE',
+  REQUISITES_CHANGED: 'REQUISITES_CHANGED',
+  BACKGROUND_JOB_FAILED: 'BACKGROUND_JOB_FAILED',
 } as const;
 
 export type ManagerNotificationDtoStatus = typeof ManagerNotificationDtoStatus[keyof typeof ManagerNotificationDtoStatus];
@@ -5129,6 +5167,10 @@ export interface RejectPaymentCommandDto {
 export interface RenewManagerSubscriptionDto {
   distributionId: string;
   planId?: string;
+}
+
+export interface RepeatedMailDto {
+  id: string;
 }
 
 export type ReportRefundTransferDtoKind = typeof ReportRefundTransferDtoKind[keyof typeof ReportRefundTransferDtoKind];
@@ -12086,6 +12128,54 @@ return schoolFetch<EntitlementGrantResponse>(getGrantEntitlementUrl(),
 
 
 
+export const getListFailedMailUrl = () => {
+
+
+
+
+  return `/api/v1/failed-mail`
+}
+
+/**
+ * @summary Letters that were not delivered
+ */
+export const listFailedMail = ( options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<FailedMailListDto>(getListFailedMailUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getRepeatFailedMailUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/failed-mail/${id}/repeat`
+}
+
+/**
+ * @summary Send the letter once more
+ */
+export const repeatFailedMail = (id: string, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<RepeatedMailDto>(getRepeatFailedMailUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
 export const getCheckFileAccessUrl = (id: string,) => {
 
 
@@ -15099,6 +15189,30 @@ export const getComponentStatus = ( options?: Parameters<typeof schoolFetch>[1])
   {
     ...options,
     method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getRepeatFailedJobUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/qa/outbox/${id}/repeat`
+}
+
+/**
+ * @summary Return a failed background job to the queue
+ */
+export const repeatFailedJob = (id: string, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<OutboxReplayResponse>(getRepeatFailedJobUrl(id),
+  {
+    ...options,
+    method: 'POST'
 
 
   }

@@ -8748,6 +8748,107 @@
         ]
       }
     },
+    "/api/v1/failed-mail": {
+      "get": {
+        "operationId": "listFailedMail",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailedMailListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Letters that were not delivered",
+        "tags": [
+          "Mail"
+        ]
+      }
+    },
+    "/api/v1/failed-mail/{id}/repeat": {
+      "post": {
+        "operationId": "repeatFailedMail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepeatedMailDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Send the letter once more",
+        "tags": [
+          "Mail"
+        ]
+      }
+    },
     "/api/v1/files/{id}/access": {
       "get": {
         "description": "Read-only permission check. Revoked/expired/foreign/unverified objects return 403; no signed S3 URL is issued.",
@@ -19430,6 +19531,75 @@
           }
         ],
         "summary": "Read actual API/DB/worker liveness",
+        "tags": [
+          "QA diagnostics"
+        ]
+      }
+    },
+    "/api/v1/qa/outbox/{id}/repeat": {
+      "post": {
+        "operationId": "repeatFailedJob",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboxReplayResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid event identifier or command headers"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Privileged role, verified MFA and CSRF required"
+          },
+          "404": {
+            "description": "Outbox event not found"
+          },
+          "409": {
+            "description": "The job is not failed or has its own way back"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Return a failed background job to the queue",
         "tags": [
           "QA diagnostics"
         ]
@@ -33198,6 +33368,10 @@
               "DELIVERED",
               null
             ]
+          },
+          "repeatable": {
+            "type": "boolean",
+            "description": "False when the job has its own way to be repeated."
           }
         },
         "required": [
@@ -33206,7 +33380,8 @@
           "attempts",
           "lastErrorCode",
           "failedAt",
-          "replayStatus"
+          "replayStatus",
+          "repeatable"
         ]
       },
       "DecideCandidateDto": {
@@ -34381,6 +34556,71 @@
           "jobId",
           "status",
           "estimatedReadyAt"
+        ]
+      },
+      "FailedMailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recipientKind": {
+            "type": "string",
+            "enum": [
+              "STUDENT",
+              "LEAD",
+              "STAFF"
+            ]
+          },
+          "recipientName": {
+            "type": "string"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subject": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "NO_DELIVERY_CHANNEL",
+              "DELIVERY_FAILED",
+              "DELIVERY_UNCONFIRMED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "recipientKind",
+          "recipientName",
+          "email",
+          "subject",
+          "reason",
+          "createdAt"
+        ]
+      },
+      "FailedMailListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FailedMailDto"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "FileAccessResponse": {
@@ -37304,7 +37544,9 @@
               "RESCHEDULE_DECLINED",
               "DISPUTE_ACCEPTED",
               "DISPUTE_REJECTED",
-              "MANUAL_MESSAGE"
+              "MANUAL_MESSAGE",
+              "REQUISITES_CHANGED",
+              "BACKGROUND_JOB_FAILED"
             ]
           },
           "status": {
@@ -41580,6 +41822,18 @@
           "distributionId"
         ],
         "additionalProperties": false
+      },
+      "RepeatedMailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id"
+        ]
       },
       "ReportRefundTransferDto": {
         "type": "object",

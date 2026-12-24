@@ -1524,6 +1524,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/failed-mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Letters that were not delivered */
+        get: operations["listFailedMail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/failed-mail/{id}/repeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the letter once more */
+        post: operations["repeatFailedMail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/{id}/access": {
         parameters: {
             query?: never;
@@ -2929,6 +2963,23 @@ export interface paths {
         get: operations["getComponentStatus"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/qa/outbox/{id}/repeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Return a failed background job to the queue */
+        post: operations["repeatFailedJob"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5768,6 +5819,8 @@ export interface components {
             failedAt: string;
             /** @enum {string|null} */
             replayStatus: "PENDING" | "DELIVERED" | null;
+            /** @description False when the job has its own way to be repeated. */
+            repeatable: boolean;
         };
         DecideCandidateDto: {
             /** @enum {string} */
@@ -6149,6 +6202,22 @@ export interface components {
              * @description Estimate only; poll every 2s for at most 60s, then retry later
              */
             estimatedReadyAt: string;
+        };
+        FailedMailDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            recipientKind: "STUDENT" | "LEAD" | "STAFF";
+            recipientName: string;
+            email: string | null;
+            subject: string;
+            /** @enum {string} */
+            reason: "NO_DELIVERY_CHANNEL" | "DELIVERY_FAILED" | "DELIVERY_UNCONFIRMED";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        FailedMailListDto: {
+            items: components["schemas"]["FailedMailDto"][];
         };
         FileAccessResponse: {
             /** Format: uuid */
@@ -6961,7 +7030,7 @@ export interface components {
             /** @enum {string} */
             channel: "IN_APP" | "EMAIL";
             /** @enum {string} */
-            templateCode: "TRIAL_SCHEDULED" | "ACCOUNT_CREATED" | "PAYMENT_CONFIRMED" | "SUBSCRIPTION_CREATED" | "SUBSCRIPTION_RENEWED" | "SUBSCRIPTION_FROZEN" | "SUBSCRIPTION_UNFROZEN" | "SUBSCRIPTION_EXPIRED" | "LESSON_SCHEDULED" | "LESSON_RESCHEDULED" | "LESSON_CANCELLED" | "RESCHEDULE_DECLINED" | "DISPUTE_ACCEPTED" | "DISPUTE_REJECTED" | "MANUAL_MESSAGE";
+            templateCode: "TRIAL_SCHEDULED" | "ACCOUNT_CREATED" | "PAYMENT_CONFIRMED" | "SUBSCRIPTION_CREATED" | "SUBSCRIPTION_RENEWED" | "SUBSCRIPTION_FROZEN" | "SUBSCRIPTION_UNFROZEN" | "SUBSCRIPTION_EXPIRED" | "LESSON_SCHEDULED" | "LESSON_RESCHEDULED" | "LESSON_CANCELLED" | "RESCHEDULE_DECLINED" | "DISPUTE_ACCEPTED" | "DISPUTE_REJECTED" | "MANUAL_MESSAGE" | "REQUISITES_CHANGED" | "BACKGROUND_JOB_FAILED";
             /** @enum {string} */
             status: "QUEUED" | "SENT" | "FAILED";
             /** Format: date-time */
@@ -8224,6 +8293,10 @@ export interface components {
             distributionId: string;
             /** Format: uuid */
             planId?: string;
+        };
+        RepeatedMailDto: {
+            /** Format: uuid */
+            id: string;
         };
         ReportRefundTransferDto: {
             /** @enum {string} */
@@ -15902,6 +15975,65 @@ export interface operations {
             };
         };
     };
+    listFailedMail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailedMailListDto"];
+                };
+            };
+        };
+    };
+    repeatFailedMail: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepeatedMailDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     checkFileAccess: {
         parameters: {
             query?: never;
@@ -22877,6 +23009,65 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ComponentStatusResponse"];
                 };
+            };
+        };
+    };
+    repeatFailedJob: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboxReplayResponse"];
+                };
+            };
+            /** @description Invalid event identifier or command headers */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Session required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Privileged role, verified MFA and CSRF required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Outbox event not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The job is not failed or has its own way back */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

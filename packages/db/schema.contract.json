@@ -9661,6 +9661,28 @@
         "nullable": true,
         "primary": false,
         "native": null
+      },
+      {
+        "name": "account_id",
+        "column": "account_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "retry_of_id",
+        "column": "retry_of_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
       }
     ],
     "relations": [
@@ -9674,6 +9696,28 @@
           "id"
         ],
         "constraint": null
+      },
+      {
+        "field": "account",
+        "type": "AuthAccount",
+        "from": [
+          "account_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_dispatch_account"
+      },
+      {
+        "field": "retry_of",
+        "type": "NotificationDispatch",
+        "from": [
+          "retry_of_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_dispatch_retry_of"
       },
       {
         "field": "student",
@@ -9718,6 +9762,9 @@
       ],
       [
         "source_id"
+      ],
+      [
+        "retry_of_id"
       ]
     ]
   },
@@ -10027,6 +10074,15 @@
         "type": "String",
         "list": false,
         "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "repeats",
+        "column": "repeats",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
         "primary": false,
         "native": null
       },

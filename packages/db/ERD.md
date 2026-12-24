@@ -917,8 +917,12 @@ erDiagram
     DateTime first_attempt_at
     String failure_reason
     String provider_reference
+    String account_id
+    String retry_of_id
   }
   leads o|--o{ notification_dispatches : "lead"
+  auth_accounts o|--o{ notification_dispatches : "fk_dispatch_account"
+  notification_dispatches o|--o| notification_dispatches : "fk_dispatch_retry_of"
   students o|--o{ notification_dispatches : "student"
   staff_accounts o|--o{ notification_dispatches : "manager"
   student_notification_sources o|--o| notification_dispatches : "source"
@@ -953,6 +957,7 @@ erDiagram
     DateTime locked_until
     String delivery_reference
     String last_error_code
+    Int repeats
     DateTime created_at
     DateTime updated_at
   }

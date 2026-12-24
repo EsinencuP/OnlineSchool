@@ -5,17 +5,83 @@ import { fileURLToPath } from 'node:url';
 import type { Readable } from 'node:stream';
 
 export const MAX_EDUCATION_PDF_BYTES = 20 * 1024 * 1024;
-const statuses: Record<string, string> = {
-  NOT_STUDIED: 'Ещё не изучали',
-  FAMILIARIZING: 'Знакомлюсь',
-  PRACTICING: 'Практикую',
-  APPLYING: 'Применяю',
-  COMPLETED: 'Проведён',
-  NO_SHOW: 'Пропуск',
-  CANCELLED: 'Отменён',
-  RESCHEDULED: 'Перенесён',
-  NOT_CONFIRMED: 'Факт не подтверждён',
-  DISPUTED: 'Оспаривается',
+const words = {
+  ru: {
+    title: 'Образовательная история',
+    path: 'Мой путь знаний',
+    period: 'Период',
+    made: 'Дата формирования',
+    asOf: 'Состояние на',
+    skills: 'Карта навыков и цели',
+    noSkills: 'Сведения о навыках пока не добавлены.',
+    noSubjectSkills: 'Навыки по предмету пока не добавлены.',
+    goal: 'Цель',
+    achieved: 'Достигнута цель',
+    due: 'срок',
+    reports: 'Образовательные отчёты',
+    noReports: 'Опубликованных отчётов пока нет.',
+    lessons: 'уроков',
+    achievements: 'Достижения',
+    growth: 'Зоны роста',
+    advice: 'Рекомендации',
+    signature: 'Подпись преподавателя',
+    teacher: 'Преподаватель',
+    empty: 'Не указано',
+    history: 'История посещений',
+    noHistory: 'Записей об уроках за выбранный период нет.',
+    notice: 'Этот отчёт показывает ход занятий. Он не является документом об образовании.',
+    formed: 'Сформировано 2K Academy',
+    statuses: {
+      NOT_STUDIED: 'Ещё не изучали',
+      FAMILIARIZING: 'Знакомлюсь',
+      PRACTICING: 'Практикую',
+      APPLYING: 'Применяю',
+      COMPLETED: 'Проведён',
+      NO_SHOW: 'Пропуск',
+      CANCELLED: 'Отменён',
+      RESCHEDULED: 'Перенесён',
+      NOT_CONFIRMED: 'Факт не подтверждён',
+      DISPUTED: 'Оспаривается',
+    } as Record<string, string>,
+  },
+  ro: {
+    title: 'Istoricul educațional',
+    path: 'Drumul meu spre cunoaștere',
+    period: 'Perioada',
+    made: 'Data întocmirii',
+    asOf: 'Situația la',
+    skills: 'Harta abilităților și obiective',
+    noSkills: 'Informații despre abilități nu au fost adăugate încă.',
+    noSubjectSkills: 'Abilități pentru această disciplină nu au fost adăugate încă.',
+    goal: 'Obiectiv',
+    achieved: 'Obiectiv atins',
+    due: 'termen',
+    reports: 'Rapoarte educaționale',
+    noReports: 'Nu există încă rapoarte publicate.',
+    lessons: 'lecții',
+    achievements: 'Realizări',
+    growth: 'Direcții de dezvoltare',
+    advice: 'Recomandări',
+    signature: 'Semnătura profesorului',
+    teacher: 'Profesor',
+    empty: 'Nu este indicat',
+    history: 'Istoricul prezenței',
+    noHistory: 'Nu există înregistrări despre lecții în perioada aleasă.',
+    notice: 'Acest raport arată parcursul lecțiilor. Nu este un act de studii.',
+    formed: 'Întocmit de 2K Academy',
+    statuses: {
+      NOT_STUDIED: 'Încă nestudiat',
+      FAMILIARIZING: 'Fac cunoștință',
+      PRACTICING: 'Exersez',
+      APPLYING: 'Aplic',
+      COMPLETED: 'Desfășurată',
+      NO_SHOW: 'Absență',
+      CANCELLED: 'Anulată',
+      RESCHEDULED: 'Reprogramată',
+      NOT_CONFIRMED: 'Neconfirmată',
+      DISPUTED: 'Contestată',
+    } as Record<string, string>,
+  },
 };
 const clean = (value: string) =>
   Array.from(value)
@@ -28,15 +94,17 @@ export async function renderEducationPdf(
   data: EducationPdfData,
   signal?: AbortSignal,
 ): Promise<Buffer> {
+  const locale = data.locale === 'ro' ? 'ro' : 'ru';
+  const t = words[locale];
   const doc = new PDFDocument({
     size: 'A4',
     margins: { top: 62, left: 54, right: 54, bottom: 58 },
     bufferPages: true,
     autoFirstPage: false,
     info: {
-      Title: 'Образовательная история',
-      Author: 'Online Academy',
-      Creator: 'Online Academy',
+      Title: t.title,
+      Author: '2K Academy',
+      Creator: '2K Academy',
       CreationDate: new Date(data.asOf),
       ModDate: new Date(data.asOf),
     },
@@ -79,9 +147,10 @@ export async function renderEducationPdf(
       return Promise.reject(new Error('PDF_EXPORT_SIZE_LIMIT'));
   };
   const date = (value: string) =>
-    new Intl.DateTimeFormat('ru-RU', { timeZone: data.timeZone, dateStyle: 'medium' }).format(
-      new Date(value),
-    );
+    new Intl.DateTimeFormat(locale === 'ro' ? 'ro-MD' : 'ru-RU', {
+      timeZone: data.timeZone,
+      dateStyle: 'medium',
+    }).format(new Date(value));
   const newPageHeader = () => {
     const x = doc.x,
       y = doc.y;
@@ -89,7 +158,7 @@ export async function renderEducationPdf(
       .font('Heading')
       .fontSize(8)
       .fillColor('#334155')
-      .text('ONLINE ACADEMY  /  ОБРАЗОВАТЕЛЬНАЯ ИСТОРИЯ', 54, 27, { lineBreak: false });
+      .text(`2K ACADEMY  /  ${t.title.toUpperCase()}`, 54, 27, { lineBreak: false });
     doc
       .moveTo(54, 45)
       .lineTo(doc.page.width - 54, 45)
@@ -118,40 +187,41 @@ export async function renderEducationPdf(
   const label = (title: string, value: string) => {
     room(32);
     doc.font('Heading').fontSize(9).fillColor('#475569').text(title);
-    text(value || 'Не указано');
+    text(value || t.empty);
   };
   try {
     await check();
     doc.addPage();
-    doc.font('Heading').fontSize(26).fillColor('#172033').text('Мой путь знаний');
+    doc.font('Heading').fontSize(26).fillColor('#172033').text(t.path);
     doc.moveDown(0.3);
     doc.fontSize(17).text(clean(data.studentName));
     doc.moveDown(0.5);
-    text(`Период: ${data.periodFrom} - ${data.periodTo}`);
-    text(`Дата формирования: ${date(data.asOf)}`);
-    await section('01', 'Карта навыков и цели');
-    text(`Состояние на ${date(data.asOf)}`);
-    if (!data.skills.length) text('Сведения о навыках пока не добавлены.');
+    text(`${t.period}: ${data.periodFrom} - ${data.periodTo}`);
+    text(`${t.made}: ${date(data.asOf)}`);
+    text(t.notice);
+    await section('01', t.skills);
+    text(`${t.asOf} ${date(data.asOf)}`);
+    if (!data.skills.length) text(t.noSkills);
     for (const subject of data.skills) {
       room(45);
       doc.font('Heading').fontSize(13).fillColor('#172033').text(clean(subject.subjectName));
       doc.moveDown(0.35);
-      if (!subject.skills.length) text('Навыки по предмету пока не добавлены.');
+      if (!subject.skills.length) text(t.noSubjectSkills);
       for (const skill of subject.skills) {
         await check();
         room(28);
-        text(`${skill.name} - ${statuses[skill.status] ?? 'Ещё не изучали'}`);
+        text(`${skill.name} - ${t.statuses[skill.status] ?? t.statuses.NOT_STUDIED}`);
       }
       for (const goal of subject.learningGoals) {
         await check();
         text(
-          `${goal.isAchieved ? 'Достигнута цель' : 'Цель'}: ${goal.text}${goal.targetDate ? ` (срок: ${goal.targetDate})` : ''}`,
+          `${goal.isAchieved ? t.achieved : t.goal}: ${goal.text}${goal.targetDate ? ` (${t.due}: ${goal.targetDate})` : ''}`,
         );
       }
       await yieldTurn();
     }
-    await section('02', 'Образовательные отчёты');
-    if (!data.reports.length) text('Опубликованных отчётов пока нет.');
+    await section('02', t.reports);
+    if (!data.reports.length) text(t.noReports);
     for (const report of data.reports) {
       await check();
       const reportHeight =
@@ -167,7 +237,7 @@ export async function renderEducationPdf(
             doc
               .font('Body')
               .fontSize(10)
-              .heightOfString(clean(value || 'Не указано'), {
+              .heightOfString(clean(value || t.empty), {
                 width: doc.page.width - 108,
                 lineGap: 3,
               }) +
@@ -176,23 +246,23 @@ export async function renderEducationPdf(
         );
       room(Math.min(reportHeight, doc.page.height - 120));
       doc.font('Heading').fontSize(13).text(clean(report.subjectName));
-      text(`${report.periodFrom} - ${report.periodTo}  |  ${report.lessonCount} уроков`);
-      label('Достижения', report.content.achievements);
-      label('Зоны роста', report.content.growthAreas);
-      label('Рекомендации', report.content.recommendations);
-      label('Подпись учителя', report.content.teacherSignature);
-      text(`Учитель: ${report.teacherName}`);
+      text(`${report.periodFrom} - ${report.periodTo}  |  ${report.lessonCount} ${t.lessons}`);
+      label(t.achievements, report.content.achievements);
+      label(t.growth, report.content.growthAreas);
+      label(t.advice, report.content.recommendations);
+      label(t.signature, report.content.teacherSignature);
+      text(`${t.teacher}: ${report.teacherName}`);
       doc.moveDown(0.6);
       await yieldTurn();
     }
-    await section('03', 'История посещений');
-    if (!data.lessons.length) text('Записей об уроках за выбранный период нет.');
+    await section('03', t.history);
+    if (!data.lessons.length) text(t.noHistory);
     let row = 0;
     for (const lesson of data.lessons) {
       await check();
       room(38);
       text(
-        `${date(lesson.date)}  |  ${lesson.subjectName}  |  ${statuses[lesson.status] ?? 'Факт не подтверждён'}`,
+        `${date(lesson.date)}  |  ${lesson.subjectName}  |  ${t.statuses[lesson.status] ?? t.statuses.NOT_CONFIRMED}`,
       );
       doc.fontSize(8).fillColor('#64748b').text(clean(lesson.teacherName));
       doc.moveDown(0.45);
@@ -200,7 +270,7 @@ export async function renderEducationPdf(
     }
     room(45);
     doc.moveDown();
-    text(`Сформировано Online Academy ${date(data.asOf)}`);
+    text(`${t.formed} ${date(data.asOf)}`);
     await check();
     const range = doc.bufferedPageRange();
     for (let i = range.start; i < range.start + range.count; i++) {
@@ -212,7 +282,7 @@ export async function renderEducationPdf(
         .font('Body')
         .fontSize(8)
         .fillColor('#64748b')
-        .text(`Online Academy  |  ${i + 1} / ${range.count}`, 54, doc.page.height - 33, {
+        .text(`2K Academy  |  ${i + 1} / ${range.count}`, 54, doc.page.height - 33, {
           width: doc.page.width - 108,
           align: 'right',
           lineBreak: false,

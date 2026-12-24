@@ -8,6 +8,7 @@ import { IdentityModule } from './modules/identity/identity.module.js';
 import { CrmModule } from './modules/crm/crm.module.js';
 import { ContractsModule } from './modules/contracts/contracts.module.js';
 import { AcademyModule } from './modules/academy/academy.module.js';
+import { MailModule } from './modules/mail/mail.module.js';
 import { OnboardingModule } from './modules/onboarding/onboarding.module.js';
 import { ScheduleModule } from './modules/schedule/schedule.module.js';
 import { EducationModule } from './modules/education/education.module.js';
@@ -64,6 +65,7 @@ export class HealthController {
     ContractsModule,
     OnboardingModule,
     AcademyModule,
+    MailModule,
     TeacherModule,
     DirectorModule,
     IdentityModule,

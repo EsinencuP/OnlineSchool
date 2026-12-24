@@ -9,6 +9,7 @@ import { useData } from '../../api/data';
 import { KpiCard, Segmented } from '../../shared/analytics';
 import { fmtDateTime, fmtDay, fmtMoney, plural } from '../../shared/format';
 import { Badge, Empty } from '../../shared/ui';
+import { FailedMail } from '../FailedMail';
 import { PageHead, Section } from '../parts';
 import { ProblemNote, Ready } from '../state';
 
@@ -89,6 +90,7 @@ export function ManagerHome() {
           </>
         )}
       </Ready>
+      <FailedMail quiet />
     </div>
   );
 }

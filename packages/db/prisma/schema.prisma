@@ -163,6 +163,8 @@ enum StudentNotificationType {
   REPORT_READY
   SUBSCRIPTION_EXPIRING
   PAYMENT_CONFIRMED
+  REQUISITES_CHANGED
+  BACKGROUND_JOB_FAILED
 
   @@map("student_notification_type")
 }
@@ -218,11 +220,17 @@ model NotificationDispatch {
   first_attempt_at DateTime? @db.Timestamptz(3)
   failure_reason String?
   provider_reference String?
+  account_id String? @db.Uuid
+  retry_of_id String? @unique @db.Uuid
+  account AuthAccount? @relation(fields:[account_id],references:[id],onDelete:Restrict,onUpdate:Restrict,map:"fk_dispatch_account")
+  retry_of NotificationDispatch? @relation("DispatchRetry",fields:[retry_of_id],references:[id],onDelete:Restrict,onUpdate:Restrict,map:"fk_dispatch_retry_of")
+  retry NotificationDispatch? @relation("DispatchRetry")
   student Student? @relation(fields:[student_id],references:[id],onDelete:Restrict,onUpdate:Restrict)
   manager StaffAccount? @relation(fields:[manager_id],references:[id],onDelete:Restrict,onUpdate:Restrict)
   source StudentNotificationSource? @relation(fields:[source_id],references:[id],onDelete:Restrict,onUpdate:Restrict)
   @@index([student_id,created_at,id],map:"idx_mgr08_dispatch_student")
   @@index([manager_id,student_id,created_at],map:"idx_mgr08_manual_rate")
+  @@index([account_id])
   @@map("notification_dispatches")
 }
 
@@ -355,6 +363,7 @@ model RelationshipVerification {
 // Owner: Identity / Access. Shared technical principal avoids polymorphic auth FKs.
 // Profile kind is enforced by composite FKs and SQL CHECKs, not inferred from contacts.
 model AuthAccount {
+  mail_dispatches NotificationDispatch[]
   recorded_acceptances TermsAcceptance[]
   submitted_executor_statuses TeacherExecutorStatus[]
   submitted_requisites TeacherRequisites[]
@@ -2710,6 +2719,7 @@ model OutboxEvent {
   locked_until                         DateTime?    @db.Timestamptz(3)
   delivery_reference                   String?
   last_error_code                      String?
+  repeats                              Int          @default(0)
   created_at                           DateTime     @default(now()) @db.Timestamptz(3)
   updated_at                           DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
   audit_event_ref                      AuditEvent   @relation("OutboxEvent_audit_event_id", fields: [audit_event_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_t04_outbox_event_audit_event")

@@ -60,6 +60,11 @@ export const CONTRACT_KIND: Record<string, string> = {
   DATA_CONSENT: 'Согласие на обработку данных',
   TEACHER_RULES: 'Регламент преподавателя',
 };
+export const MAIL_FAILURE: Record<string, string> = {
+  NO_DELIVERY_CHANNEL: 'нет адреса',
+  DELIVERY_FAILED: 'почта не приняла письмо',
+  DELIVERY_UNCONFIRMED: 'почта не подтвердила доставку',
+};
 export const LOCALE: Record<string, string> = { ru: 'на русском', ro: 'на румынском' };
 
 const DAY_NAMES = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
