@@ -94,7 +94,7 @@
 
 <!-- operations:start -->
 
-Всего операций: 299.
+Всего операций: 305.
 
 ### Вход, состояние и открытые операции: 25
 
@@ -126,10 +126,12 @@
 | `GET /api/v1/qa/queues` | руководитель, техоператор | Остаётся |
 | `GET /health` | без входа | Остаётся |
 
-### Кабинет руководителя: 56
+### Кабинет руководителя: 60
 
 | Операция | Кто | Новая модель |
 | --- | --- | --- |
+| `GET /api/v1/director/academy-hours` | руководитель | Остаётся |
+| `POST /api/v1/director/academy-hours` | руководитель | Остаётся |
 | `GET /api/v1/director/consent-withdrawals` | руководитель | Остаётся |
 | `POST /api/v1/director/consent-withdrawals/{id}/check` | руководитель | Остаётся |
 | `POST /api/v1/director/contract-revisions` | руководитель | Остаётся |
@@ -175,6 +177,7 @@
 | `POST /api/v1/director/schedule-exceptions/{id}/approve` | руководитель | Остаётся |
 | `GET /api/v1/director/staff` | руководитель | Остаётся |
 | `POST /api/v1/director/staff` | руководитель | Остаётся |
+| `POST /api/v1/director/staff/MANAGER/{id}/portfolio` | руководитель | Остаётся |
 | `POST /api/v1/director/staff/TEACHER/{id}/start` | руководитель | Остаётся |
 | `GET /api/v1/director/staff/{kind}/{id}` | руководитель | Остаётся |
 | `GET /api/v1/director/staff/{kind}/{id}/access` | руководитель | Остаётся |
@@ -182,6 +185,7 @@
 | `POST /api/v1/director/staff/{kind}/{id}/invitation` | руководитель | Остаётся |
 | `POST /api/v1/director/staff/{kind}/{id}/reactivate` | руководитель | Остаётся |
 | `POST /api/v1/director/students/{studentId}/manager` | руководитель | Остаётся |
+| `POST /api/v1/director/subjects/{id}/state` | руководитель | Остаётся |
 | `POST /api/v1/director/teacher-candidates/{id}/decision` | руководитель | Остаётся |
 | `POST /api/v1/director/teachers/{id}/admission` | руководитель | Остаётся |
 | `POST /api/v1/director/teachers/{id}/executor-statuses/{statusId}/decision` | руководитель | Остаётся |
@@ -361,10 +365,11 @@
 | `GET /api/v1/student/subscription/ledger` | ученик | Остаётся |
 | `GET /api/v1/student/subscription/payments` | ученик | Остаётся |
 
-### Общие операции: 59
+### Общие операции: 61
 
 | Операция | Кто | Новая модель |
 | --- | --- | --- |
+| `GET /api/v1/academy` | руководитель, менеджер, преподаватель, ученик | Остаётся |
 | `POST /api/v1/accruals` | руководитель, менеджер | Закрыть: выплат преподавателю нет ([3.1](release/MASTER_DEVELOPMENT_PLAN.md#t3-1)) |
 | `POST /api/v1/contract-documents` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/contract-documents/{id}/confirm` | руководитель, менеджер | Остаётся |
@@ -412,6 +417,7 @@
 | `GET /api/v1/students/{studentId}/representatives` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/students/{studentId}/representatives` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/students/{studentId}/representatives/{linkId}/revoke` | руководитель | Остаётся |
+| `GET /api/v1/subjects` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/subjects` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/subscriptions` | руководитель, менеджер | Общая операция: закрыть, когда кабинеты перейдут на операции ролей ([3.15](release/MASTER_DEVELOPMENT_PLAN.md#t3-15)) |
 | `GET /api/v1/teacher-candidates` | руководитель, менеджер | Остаётся |

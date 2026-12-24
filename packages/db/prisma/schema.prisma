@@ -464,6 +464,7 @@ model StaffAccount {
   responsible_candidates TeacherCandidate[] @relation("CandidateResponsible")
   decided_candidates TeacherCandidate[] @relation("CandidateDecider")
   candidate_steps TeacherCandidateStep[]
+  academy_hours AcademyHours[]
   teacher_admissions TeacherAdmission[]
   published_operator_versions OperatorVersion[] @relation("OperatorVersionPublisher")
   published_contract_revisions ContractRevision[] @relation("ContractRevisionPublisher")
@@ -3446,4 +3447,19 @@ model TeacherAdmission {
   @@index([contract_id])
   @@index([admitted_by_id])
   @@map("teacher_admissions")
+}
+
+/// When people of the academy answer; a change is a new version from its own date.
+model AcademyHours {
+  id                  String       @id @default(uuid()) @db.Uuid
+  valid_from          DateTime     @unique @db.Timestamptz(3)
+  week                Json
+  basis               String
+  published_by_id     String       @db.Uuid
+  source_operation_id String       @unique @db.Uuid
+  created_at          DateTime     @default(now()) @db.Timestamptz(3)
+  published_by        StaffAccount @relation(fields: [published_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_academy_hours_publisher")
+
+  @@index([published_by_id])
+  @@map("academy_hours")
 }

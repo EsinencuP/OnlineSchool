@@ -124,13 +124,13 @@
 
 | Задача | Приоритет | Статус | Что мешает | Проверка | Приёмка | Ссылка |
 |---|---|---|---|---|---|---|
-| [5.1](MASTER_DEVELOPMENT_PLAN.md#t5-1) Слой запросов к серверу | P0 | Можно начинать | — | — | — | — |
-| [5.2](MASTER_DEVELOPMENT_PLAN.md#t5-2) Вход и восстановление доступа | P0 | Ждёт | 5.1 | — | — | — |
-| [5.3](MASTER_DEVELOPMENT_PLAN.md#t5-3) Права в интерфейсе и отделение демо | P0 | Ждёт | 5.2 | — | — | — |
-| [5.4](MASTER_DEVELOPMENT_PLAN.md#t5-4) Состояния экрана и защита от повторов | P0 | Ждёт | 5.1 | — | — | — |
-| [5.5](MASTER_DEVELOPMENT_PLAN.md#t5-5) Обновление данных | P1 | Ждёт | 5.1 | — | — | — |
-| [5.6](MASTER_DEVELOPMENT_PLAN.md#t5-6) Точные типы и контракт | P1 | Ждёт | 5.1 | — | — | — |
-| [5.7](MASTER_DEVELOPMENT_PLAN.md#t5-7) Сквозной тестовый стенд | P0 | Ждёт | 5.2 | — | — | — |
+| [5.1](MASTER_DEVELOPMENT_PLAN.md#t5-1) Слой запросов к серверу | P0 | На проверке | слияние после PR 16 | ошибки, повтор команды с тем же ключом, потеря связи | — | [ветка](https://github.com/EsinencuP/OnlineSchool/tree/wave-2-web) |
+| [5.2](MASTER_DEVELOPMENT_PLAN.md#t5-2) Вход и восстановление доступа | P0 | На проверке | слияние после PR 16 | вход четырёх ролей в браузере, ключ входа, смена временного пароля | — | [ветка](https://github.com/EsinencuP/OnlineSchool/tree/wave-2-web) |
+| [5.3](MASTER_DEVELOPMENT_PLAN.md#t5-3) Права в интерфейсе и отделение демо | P0 | На проверке | слияние после PR 16 | чужой кабинет закрыт; рабочая сборка падает, если в неё попал демо-код | — | [ветка](https://github.com/EsinencuP/OnlineSchool/tree/wave-2-web) |
+| [5.4](MASTER_DEVELOPMENT_PLAN.md#t5-4) Состояния экрана и защита от повторов | P0 | На проверке | слияние после PR 16 | загрузка, отказ, устаревшие данные, неизвестный исход команды | — | [ветка](https://github.com/EsinencuP/OnlineSchool/tree/wave-2-web) |
+| [5.5](MASTER_DEVELOPMENT_PLAN.md#t5-5) Обновление данных | P1 | На проверке | слияние после PR 16 | обновление раз в минуту, при возврате на вкладку и между окнами | — | [ветка](https://github.com/EsinencuP/OnlineSchool/tree/wave-2-web) |
+| [5.6](MASTER_DEVELOPMENT_PLAN.md#t5-6) Точные типы и контракт | P1 | На проверке | слияние после PR 16 | типы кабинетов берутся из контракта, приведений через unknown в командных данных нет | — | [ветка](https://github.com/EsinencuP/OnlineSchool/tree/wave-2-web) |
+| [5.7](MASTER_DEVELOPMENT_PLAN.md#t5-7) Сквозной тестовый стенд | P0 | На проверке | слияние после PR 16 | `pnpm e2e`: четыре роли, одна команда, отдельная проверка в GitHub | — | [ветка](https://github.com/EsinencuP/OnlineSchool/tree/wave-2-web) |
 
 ## Этап 6. CRM и управление
 
@@ -145,11 +145,11 @@
 | [6.7](MASTER_DEVELOPMENT_PLAN.md#t6-7) Обзор менеджера | P1 | Ждёт | 6.1, 6.3 | — | — | — |
 | [6.8](MASTER_DEVELOPMENT_PLAN.md#t6-8) Решения руководителя | P0 | Ждёт | 3.4, 3.10, 5.4 | — | — | — |
 | [6.9](MASTER_DEVELOPMENT_PLAN.md#t6-9) Финансы руководителя | P0 | Ждёт | 3.9, 3.11, 5.4 | — | — | — |
-| [6.10](MASTER_DEVELOPMENT_PLAN.md#t6-10) Команда | P0 | Ждёт | 2.5, 5.4 | — | — | — |
+| [6.10](MASTER_DEVELOPMENT_PLAN.md#t6-10) Команда | P0 | На проверке | слияние после PR 16 | приглашение, документы, допуск, передача портфеля, отключение | — | [ветка](https://github.com/EsinencuP/OnlineSchool/tree/wave-2-web) |
 | [6.11](MASTER_DEVELOPMENT_PLAN.md#t6-11) Жалобы и претензии | P0 | Ждёт | 6.3 | — | — | — |
 | [6.12](MASTER_DEVELOPMENT_PLAN.md#t6-12) Продления | P1 | Ждёт | 6.6 | — | — | — |
 | [6.13](MASTER_DEVELOPMENT_PLAN.md#t6-13) Аналитика руководителя | P1 | Ждёт | 3.1, 6.9 | — | — | — |
-| [6.14](MASTER_DEVELOPMENT_PLAN.md#t6-14) Настройки академии | P1 | Ждёт | 2.1, 5.4 | — | — | — |
+| [6.14](MASTER_DEVELOPMENT_PLAN.md#t6-14) Настройки академии | P1 | На проверке | слияние после PR 16 | цена с будущей даты и её отмена, закрытие предмета, часы работы | — | [ветка](https://github.com/EsinencuP/OnlineSchool/tree/wave-2-web) |
 
 ## Этап 7. Система преподавателя
 

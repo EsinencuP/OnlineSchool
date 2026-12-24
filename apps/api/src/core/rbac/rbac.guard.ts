@@ -17,7 +17,7 @@ import { managerPasswordOnlyLogin } from '../session/manager-password-policy.js'
 import { qaPasswordOnlyLogin } from '../session/qa-password-policy.js';
 import {
   studentPasswordChangeRoute,
-  studentLogoutRoute,
+  studentSessionRoute,
 } from '../session/student-password-policy.js';
 
 @Injectable()
@@ -55,7 +55,7 @@ export class AccessService {
       return err(domainError('RECOVERY_REGISTRATION_ONLY', 403));
     if (actor?.kind === 'STUDENT' && path?.startsWith('/api/v1/auth/webauthn/'))
       return err(domainError('STUDENT_PASSKEYS_NOT_ALLOWED', 403));
-    if (actor?.kind === 'STUDENT' && actor.mustChangePassword && !studentLogoutRoute(request)) {
+    if (actor?.kind === 'STUDENT' && actor.mustChangePassword && !studentSessionRoute(request)) {
       if (
         actor.temporaryPasswordExpiresAt &&
         actor.temporaryPasswordExpiresAt <= actor.lastActiveAt

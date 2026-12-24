@@ -114,11 +114,11 @@ test('only the director sees the staff directory; it shows load per person', asy
   const first = find(all, QA.managers[0]);
   assert.equal(first.kind, 'MANAGER');
   assert.equal(first.active, true);
-  assert.equal(first.metrics.students, 1);
-  assert.equal(first.metrics.availability, 'AVAILABLE');
-  assert.equal(find(all, QA.managers[1]).metrics.students, 0);
+  assert.equal(first.managerLoad.students, 1);
+  assert.equal(first.managerLoad.availability, 'AVAILABLE');
+  assert.equal(find(all, QA.managers[1]).managerLoad.students, 0);
   assert.equal(find(all, QA.teachers[0]).kind, 'TEACHER');
-  assert.ok(find(all, QA.teachers[0]).metrics.activeStudents >= 1);
+  assert.ok(find(all, QA.teachers[0]).teacherLoad.activeStudents >= 1);
   assert.deepEqual(
     (await staff('?kind=TEACHER')).body.items.map((i) => i.kind),
     ['TEACHER', 'TEACHER'],
@@ -235,8 +235,8 @@ test('a hand-over moves the client and its open tasks, keeps history and is jour
   await assert.rejects(client.$executeRaw`UPDATE manager_handovers SET comment='tampered text'`);
   const card = await send('GET', `director/staff/MANAGER/${QA.managers[1]}`, 'director');
   assert.equal(card.body.handovers.length, 1);
-  assert.equal(card.body.metrics.students, 1);
-  assert.equal(card.body.metrics.openTasks, 1);
+  assert.equal(card.body.managerLoad.students, 1);
+  assert.equal(card.body.managerLoad.openTasks, 1);
 
   // A lead is handed over the same way, with its tasks.
   const subject = await client.subject.findFirstOrThrow({});
@@ -334,4 +334,42 @@ test('a manager can only be deactivated without clients; a teacher without futur
     ['REACTIVATED', 'DEACTIVATED'],
   );
   await assert.rejects(client.$executeRaw`DELETE FROM staff_status_changes`);
+});
+
+test('the whole portfolio moves at once, after which the manager can leave', async () => {
+  const [from, to] = [QA.managers[1], QA.managers[0]];
+  const path = `director/staff/MANAGER/${from}/portfolio`;
+  const loose = await client.crmTask.create({
+    data: {
+      type: 'FOLLOW_UP',
+      student_id: QA.students[1],
+      assigned_manager_id: from,
+      title: 'A task of a client of somebody else',
+      due_at: new Date(Date.now() + HOUR),
+    },
+  });
+  const before = (await send('GET', `director/staff/MANAGER/${from}`, 'director')).body;
+  assert.ok(before.clients.some((x) => x.kind === 'STUDENT' && x.name));
+  assert.equal(before.clients.length, before.managerLoad.students + before.managerLoad.leads);
+  assert.equal((await send('POST', path, 'manager', { managerId: to })).status, 403);
+  assert.equal(
+    (await send('POST', path, 'director', { managerId: from })).body.code,
+    'SAME_MANAGER',
+  );
+
+  const moved = await send('POST', path, 'director', {
+    managerId: to,
+    comment: 'Leaves the academy',
+  });
+  assert.equal(moved.status, 200, JSON.stringify(moved.body));
+  assert.equal(moved.body.students + moved.body.leads, before.clients.length);
+  assert.equal(moved.body.tasks, before.managerLoad.openTasks);
+  const task = await client.crmTask.findUniqueOrThrow({ where: { id: loose.id } });
+  assert.equal(task.assigned_manager_id, to);
+  const after = (await send('GET', `director/staff/MANAGER/${from}`, 'director')).body;
+  assert.deepEqual([after.clients.length, after.managerLoad.openTasks], [0, 0]);
+  const off = await send('POST', `director/staff/MANAGER/${from}/deactivate`, 'director', {
+    reason: 'Left the academy',
+  });
+  assert.equal(off.status, 200, JSON.stringify(off.body));
 });

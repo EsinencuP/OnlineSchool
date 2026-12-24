@@ -41,6 +41,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/academy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Legal name and working hours of today */
+        get: operations["getAcademy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accruals": {
         parameters: {
             query?: never;
@@ -377,6 +394,24 @@ export interface paths {
         get: operations["getConsentWithdrawalDocumentUrl"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/director/academy-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Versions of the working hours */
+        get: operations["listAcademyHours"];
+        put?: never;
+        /** Working hours from a date */
+        post: operations["publishAcademyHours"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1185,6 +1220,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/director/staff/MANAGER/{id}/portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand every pupil, lead and open task of a manager over to another active manager */
+        post: operations["handOverDirectorPortfolio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/director/staff/TEACHER/{id}/start": {
         parameters: {
             query?: never;
@@ -1213,6 +1265,23 @@ export interface paths {
         put?: never;
         /** Hand the student over to another active manager. Open tasks of the client move with them; history keeps the old executor */
         post: operations["reassignStudentManager"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/director/subjects/{id}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open or close a subject for new pupils; current pupils keep their lessons */
+        post: operations["setSubjectState"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3885,7 +3954,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Every subject, closed ones included */
+        get: operations["listSubjects"];
         put?: never;
         /**
          * Create subject
@@ -4984,6 +5054,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AcademyDto: {
+            /** @description Legal name in force now */
+            operator: string | null;
+            timezone: string;
+            /** @description Empty until the director sets the hours */
+            hours: components["schemas"]["WorkingDayDto"][];
+        };
         AcceptInvitationDto: {
             token: string;
             /** @description The address the director invited; the link does not contain it */
@@ -6218,6 +6295,20 @@ export interface components {
             teacherStatus: "REVIEWED" | "NEEDS_REVISION" | null;
             attachments: components["schemas"]["HomeworkAttachmentDto"][];
         };
+        HoursVersionDto: {
+            /** Format: uuid */
+            id: string;
+            days: components["schemas"]["WorkingDayDto"][];
+            /** Format: date-time */
+            validFrom: string;
+            basis: string;
+            /** @enum {string} */
+            status: "SCHEDULED" | "ACTIVE" | "ENDED";
+        };
+        HoursVersionsDto: {
+            /** @description Newest first */
+            items: components["schemas"]["HoursVersionDto"][];
+        };
         HouseholdCreatedResponse: {
             /** Format: uuid */
             id: string;
@@ -6835,6 +6926,16 @@ export interface components {
              */
             pendingChangeId: string | null;
             requiresApproval: boolean;
+        };
+        ManagerLoadDto: {
+            /** @description Pupils the manager is responsible for */
+            students: number;
+            leads: number;
+            openTasks: number;
+            /** @description Overdue tasks the director has not accepted yet */
+            openEscalations: number;
+            /** @enum {string} */
+            availability: "AVAILABLE" | "UNAVAILABLE" | "OFF_SHIFT";
         };
         ManagerMeResponseDto: {
             actorContext: components["schemas"]["StaffActorContextDto"];
@@ -7634,6 +7735,16 @@ export interface components {
             homework: components["schemas"]["WorkspaceHomeworkDto"][];
             tasks: components["schemas"]["WorkspaceTaskDto"][];
         };
+        PortfolioHandoverDto: {
+            /** Format: uuid */
+            fromManagerId: string;
+            /** Format: uuid */
+            toManagerId: string;
+            students: number;
+            leads: number;
+            /** @description All open tasks, also those without a client */
+            tasks: number;
+        };
         PrepareManagerDistributionDto: {
             /** Format: uuid */
             enrollmentId: string;
@@ -7712,6 +7823,16 @@ export interface components {
             /** @description Marks without which it is not accepted */
             requiredMarks?: string[];
         };
+        PublishHoursDto: {
+            /** @description Days that are not listed are days off */
+            days: components["schemas"]["WorkingDayDto"][];
+            /**
+             * Format: date-time
+             * @description Now when omitted; never the past
+             */
+            validFrom?: string;
+            basis: string;
+        };
         PublishOperatorVersionDto: {
             legalName: string;
             legalForm: string;
@@ -7754,6 +7875,11 @@ export interface components {
             priceBeforeDiscount: string;
             /** @description Absolute package discount in MDL */
             discount: string;
+            /**
+             * Format: date-time
+             * @description Start of the new price, now when omitted. The current price works until then
+             */
+            validFrom?: string;
             basis: string;
         };
         QueueHealthResponse: {
@@ -8667,13 +8793,22 @@ export interface components {
             active: boolean;
             /** Format: date-time */
             deactivatedAt: string | null;
-            /** @description MANAGER: students, leads, openTasks, openEscalations, availability. TEACHER: activeStudents, lessonsNext7Days, futureLessons */
-            metrics: {
-                [key: string]: unknown;
-            };
+            /** @description Filled for a manager */
+            managerLoad: components["schemas"]["ManagerLoadDto"] | null;
+            /** @description Filled for a teacher */
+            teacherLoad: components["schemas"]["TeacherLoadDto"] | null;
+            /** @description MANAGER: every pupil and lead the manager is responsible for now */
+            clients: components["schemas"]["StaffClientDto"][];
             statusHistory: components["schemas"]["StatusChangeDto"][];
             /** @description MANAGER: latest hand-overs to or from this manager */
             handovers: components["schemas"]["HandoverDto"][];
+        };
+        StaffClientDto: {
+            /** @enum {string} */
+            kind: "STUDENT" | "LEAD";
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         StaffInvitationDto: {
             /**
@@ -8700,10 +8835,10 @@ export interface components {
             active: boolean;
             /** Format: date-time */
             deactivatedAt: string | null;
-            /** @description MANAGER: students, leads, openTasks, openEscalations, availability. TEACHER: activeStudents, lessonsNext7Days, futureLessons */
-            metrics: {
-                [key: string]: unknown;
-            };
+            /** @description Filled for a manager */
+            managerLoad: components["schemas"]["ManagerLoadDto"] | null;
+            /** @description Filled for a teacher */
+            teacherLoad: components["schemas"]["TeacherLoadDto"] | null;
         };
         StaffListDto: {
             items: components["schemas"]["StaffItemDto"][];
@@ -8937,6 +9072,18 @@ export interface components {
             /** @enum {string} */
             category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS";
         };
+        SubjectItemDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            /** @enum {string|null} */
+            category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS" | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            /** @description Pupils who study it now */
+            pupils: number;
+        };
         SubjectResponse: {
             /** Format: uuid */
             id: string;
@@ -8946,6 +9093,9 @@ export interface components {
             category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS" | null;
         } & {
             [key: string]: unknown;
+        };
+        SubjectsDto: {
+            items: components["schemas"]["SubjectItemDto"][];
         };
         SubjectSkillMapDto: {
             /** Format: uuid */
@@ -8957,6 +9107,10 @@ export interface components {
             /** Format: date-time */
             lastSnapshotAt: string | null;
             nextSnapshotIn: number | null;
+        };
+        SubjectStateDto: {
+            /** @description false closes the subject for new pupils only */
+            open: boolean;
         };
         SubmitExecutorStatusDto: {
             /** @description How the teacher is registered */
@@ -9513,6 +9667,11 @@ export interface components {
             reportedAt: string;
             /** @description Latest report of the current lesson version */
             current: boolean;
+        };
+        TeacherLoadDto: {
+            activeStudents: number;
+            lessonsNext7Days: number;
+            futureLessons: number;
         };
         TeacherMaterialDto: {
             /** Format: uuid */
@@ -10120,6 +10279,14 @@ export interface components {
         WithdrawRequestDto: {
             note?: string;
         };
+        WorkingDayDto: {
+            /** @description Monday is 1 */
+            day: number;
+            /** @example 09:00 */
+            opens: string;
+            /** @example 20:00 */
+            closes: string;
+        };
         WorkspaceCoverageDto: {
             /** @enum {string} */
             scope: "OWN_TEACHER" | "SCHOOL" | "NOT_APPLICABLE";
@@ -10247,6 +10414,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthProbeResponse"];
+                };
+            };
+        };
+    };
+    getAcademy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcademyDto"];
                 };
             };
         };
@@ -11587,6 +11773,103 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listAcademyHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HoursVersionsDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    publishAcademyHours: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishHoursDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HoursVersionDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14392,6 +14675,79 @@ export interface operations {
             };
         };
     };
+    handOverDirectorPortfolio: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverCommandDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioHandoverDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description STAFF_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description SAME_MANAGER */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description MANAGER_NOT_FOUND */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     startDirectorTeacher: {
         parameters: {
             query?: never;
@@ -14528,6 +14884,68 @@ export interface operations {
                 };
             };
             /** @description MANAGER_NOT_FOUND */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    setSubjectState: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubjectStateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectItemDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -25965,6 +26383,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listSubjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectsDto"];
                 };
             };
         };

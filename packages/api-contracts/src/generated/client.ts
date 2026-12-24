@@ -8,6 +8,28 @@
 import { schoolFetch } from '../transport.js';
 import { schoolEmptyFetch } from '../transport.js';
 import { schoolBlobFetch } from '../transport.js';
+export interface WorkingDayDto {
+  /**
+     * Monday is 1
+     * @minimum 1
+     * @maximum 7
+     */
+  day: number;
+  opens: string;
+  closes: string;
+}
+
+export interface AcademyDto {
+  /**
+     * Legal name in force now
+     * @nullable
+     */
+  operator: string | null;
+  timezone: string;
+  /** Empty until the director sets the hours */
+  hours: WorkingDayDto[];
+}
+
 export interface AcceptInvitationDto {
   /**
      * @minLength 43
@@ -2088,6 +2110,28 @@ export interface HomeworkResponseDto {
   pageSize: number;
 }
 
+export type HoursVersionDtoStatus = typeof HoursVersionDtoStatus[keyof typeof HoursVersionDtoStatus];
+
+
+export const HoursVersionDtoStatus = {
+  SCHEDULED: 'SCHEDULED',
+  ACTIVE: 'ACTIVE',
+  ENDED: 'ENDED',
+} as const;
+
+export interface HoursVersionDto {
+  id: string;
+  days: WorkingDayDto[];
+  validFrom: string;
+  basis: string;
+  status: HoursVersionDtoStatus;
+}
+
+export interface HoursVersionsDto {
+  /** Newest first */
+  items: HoursVersionDto[];
+}
+
 export interface HouseholdCreatedResponse {
   id: string;
 }
@@ -3090,6 +3134,25 @@ export interface ManagerLessonDto {
      */
   pendingChangeId: string | null;
   requiresApproval: boolean;
+}
+
+export type ManagerLoadDtoAvailability = typeof ManagerLoadDtoAvailability[keyof typeof ManagerLoadDtoAvailability];
+
+
+export const ManagerLoadDtoAvailability = {
+  AVAILABLE: 'AVAILABLE',
+  UNAVAILABLE: 'UNAVAILABLE',
+  OFF_SHIFT: 'OFF_SHIFT',
+} as const;
+
+export interface ManagerLoadDto {
+  /** Pupils the manager is responsible for */
+  students: number;
+  leads: number;
+  openTasks: number;
+  /** Overdue tasks the director has not accepted yet */
+  openEscalations: number;
+  availability: ManagerLoadDtoAvailability;
 }
 
 export type ManagerMeResponseDtoRole = typeof ManagerMeResponseDtoRole[keyof typeof ManagerMeResponseDtoRole];
@@ -4372,6 +4435,15 @@ export interface PlatformWorkspaceDto {
   tasks: WorkspaceTaskDto[];
 }
 
+export interface PortfolioHandoverDto {
+  fromManagerId: string;
+  toManagerId: string;
+  students: number;
+  leads: number;
+  /** All open tasks, also those without a client */
+  tasks: number;
+}
+
 export interface PrepareManagerDistributionDto {
   enrollmentId: string;
   planId: string;
@@ -4488,6 +4560,18 @@ export interface PublishContractRevisionDto {
   requiredMarks?: string[];
 }
 
+export interface PublishHoursDto {
+  /** Days that are not listed are days off */
+  days: WorkingDayDto[];
+  /** Now when omitted; never the past */
+  validFrom?: string;
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  basis: string;
+}
+
 export interface PublishOperatorVersionDto {
   /**
      * @minLength 2
@@ -4559,6 +4643,8 @@ export interface PublishSaleConditionDto {
   priceBeforeDiscount: string;
   /** Absolute package discount in MDL */
   discount: string;
+  /** Start of the new price, now when omitted. The current price works until then */
+  validFrom?: string;
   /**
      * @minLength 5
      * @maxLength 500
@@ -5945,10 +6031,25 @@ export const StaffCardDtoKind = {
   TEACHER: 'TEACHER',
 } as const;
 
-/**
- * MANAGER: students, leads, openTasks, openEscalations, availability. TEACHER: activeStudents, lessonsNext7Days, futureLessons
- */
-export type StaffCardDtoMetrics = { [key: string]: unknown };
+export interface TeacherLoadDto {
+  activeStudents: number;
+  lessonsNext7Days: number;
+  futureLessons: number;
+}
+
+export type StaffClientDtoKind = typeof StaffClientDtoKind[keyof typeof StaffClientDtoKind];
+
+
+export const StaffClientDtoKind = {
+  STUDENT: 'STUDENT',
+  LEAD: 'LEAD',
+} as const;
+
+export interface StaffClientDto {
+  kind: StaffClientDtoKind;
+  id: string;
+  name: string;
+}
 
 export type StatusChangeDtoAction = typeof StatusChangeDtoAction[keyof typeof StatusChangeDtoAction];
 
@@ -5972,8 +6073,12 @@ export interface StaffCardDto {
   active: boolean;
   /** @nullable */
   deactivatedAt: string | null;
-  /** MANAGER: students, leads, openTasks, openEscalations, availability. TEACHER: activeStudents, lessonsNext7Days, futureLessons */
-  metrics: StaffCardDtoMetrics;
+  /** Filled for a manager */
+  managerLoad: ManagerLoadDto | null;
+  /** Filled for a teacher */
+  teacherLoad: TeacherLoadDto | null;
+  /** MANAGER: every pupil and lead the manager is responsible for now */
+  clients: StaffClientDto[];
   statusHistory: StatusChangeDto[];
   /** MANAGER: latest hand-overs to or from this manager */
   handovers: HandoverDto[];
@@ -6009,11 +6114,6 @@ export const StaffItemDtoKind = {
   TEACHER: 'TEACHER',
 } as const;
 
-/**
- * MANAGER: students, leads, openTasks, openEscalations, availability. TEACHER: activeStudents, lessonsNext7Days, futureLessons
- */
-export type StaffItemDtoMetrics = { [key: string]: unknown };
-
 export interface StaffItemDto {
   kind: StaffItemDtoKind;
   id: string;
@@ -6021,8 +6121,10 @@ export interface StaffItemDto {
   active: boolean;
   /** @nullable */
   deactivatedAt: string | null;
-  /** MANAGER: students, leads, openTasks, openEscalations, availability. TEACHER: activeStudents, lessonsNext7Days, futureLessons */
-  metrics: StaffItemDtoMetrics;
+  /** Filled for a manager */
+  managerLoad: ManagerLoadDto | null;
+  /** Filled for a teacher */
+  teacherLoad: TeacherLoadDto | null;
 }
 
 export interface StaffListDto {
@@ -6370,6 +6472,29 @@ export interface SubjectCreateRequest {
 /**
  * @nullable
  */
+export type SubjectItemDtoCategory = typeof SubjectItemDtoCategory[keyof typeof SubjectItemDtoCategory] | null;
+
+
+export const SubjectItemDtoCategory = {
+  SCHOOL_EDUCATION: 'SCHOOL_EDUCATION',
+  FUTURE_SKILLS: 'FUTURE_SKILLS',
+} as const;
+
+export interface SubjectItemDto {
+  id: string;
+  code: string;
+  name: string;
+  /** @nullable */
+  category: SubjectItemDtoCategory;
+  /** @nullable */
+  closedAt: string | null;
+  /** Pupils who study it now */
+  pupils: number;
+}
+
+/**
+ * @nullable
+ */
 export type SubjectResponseCategory = typeof SubjectResponseCategory[keyof typeof SubjectResponseCategory] | null;
 
 
@@ -6387,6 +6512,10 @@ export interface SubjectResponse {
   [key: string]: unknown;
  }
 
+export interface SubjectsDto {
+  items: SubjectItemDto[];
+}
+
 export interface SubjectSkillMapDto {
   subjectId: string;
   subjectName: string;
@@ -6401,6 +6530,11 @@ export interface SubjectSkillMapDto {
      * @nullable
      */
   nextSnapshotIn: number | null;
+}
+
+export interface SubjectStateDto {
+  /** false closes the subject for new pupils only */
+  open: boolean;
 }
 
 export interface SubmitExecutorStatusDto {
@@ -8824,6 +8958,30 @@ export const getWorkerHealth = ( options?: Parameters<typeof schoolFetch>[1]) =>
 
 
 
+export const getGetAcademyUrl = () => {
+
+
+
+
+  return `/api/v1/academy`
+}
+
+/**
+ * @summary Legal name and working hours of today
+ */
+export const getAcademy = ( options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<AcademyDto>(getGetAcademyUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
 export const getCreateTeacherAccrualUrl = () => {
 
 
@@ -9538,6 +9696,68 @@ export const getConsentWithdrawalDocumentUrl = (id: string, options?: Parameters
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export const getListAcademyHoursUrl = () => {
+
+
+
+
+  return `/api/v1/director/academy-hours`
+}
+
+/**
+ * @summary Versions of the working hours
+ */
+export const listAcademyHours = ( options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<HoursVersionsDto>(getListAcademyHoursUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getPublishAcademyHoursUrl = () => {
+
+
+
+
+  return `/api/v1/director/academy-hours`
+}
+
+/**
+ * @summary Working hours from a date
+ */
+export const publishAcademyHours = (publishHoursDto: PublishHoursDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<HoursVersionDto>(getPublishAcademyHoursUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(publishHoursDto)
   }
 );}
 
@@ -11228,6 +11448,45 @@ return schoolFetch<StaffItemDto>(getReactivateDirectorStaffUrl(kind,id),
 
 
 
+export const getHandOverDirectorPortfolioUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/director/staff/MANAGER/${id}/portfolio`
+}
+
+/**
+ * @summary Hand every pupil, lead and open task of a manager over to another active manager
+ */
+export const handOverDirectorPortfolio = (id: string,
+    handoverCommandDto: HandoverCommandDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<PortfolioHandoverDto>(getHandOverDirectorPortfolioUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(handoverCommandDto)
+  }
+);}
+
+
+
 export const getStartDirectorTeacherUrl = (id: string,) => {
 
 
@@ -11301,6 +11560,45 @@ return schoolFetch<HandoverDto>(getReassignStudentManagerUrl(studentId),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(handoverCommandDto)
+  }
+);}
+
+
+
+export const getSetSubjectStateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/director/subjects/${id}/state`
+}
+
+/**
+ * @summary Open or close a subject for new pupils; current pupils keep their lessons
+ */
+export const setSubjectState = (id: string,
+    subjectStateDto: SubjectStateDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<SubjectItemDto>(getSetSubjectStateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(subjectStateDto)
   }
 );}
 
@@ -16516,6 +16814,30 @@ return schoolFetch<RepresentativeLinkDto>(getRevokeStudentRepresentativeUrl(stud
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(revokeRepresentativeDto)
+  }
+);}
+
+
+
+export const getListSubjectsUrl = () => {
+
+
+
+
+  return `/api/v1/subjects`
+}
+
+/**
+ * @summary Every subject, closed ones included
+ */
+export const listSubjects = ( options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<SubjectsDto>(getListSubjectsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

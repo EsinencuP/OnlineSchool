@@ -4,6 +4,16 @@ Generated from the reviewed Prisma schema. SQL-only guards are verified separate
 
 ```mermaid
 erDiagram
+  academy_hours {
+    String id PK
+    DateTime valid_from
+    Json week
+    String basis
+    String published_by_id
+    String source_operation_id
+    DateTime created_at
+  }
+  staff_accounts ||--o{ academy_hours : "fk_academy_hours_publisher"
   access_revocations {
     String id PK
     String account_id
@@ -1873,6 +1883,7 @@ erDiagram
     String beneficiary_name
     String account_number
     String bank_name
+    DateTime teacher_confirmed_at
     String submitted_by_id
     String decision
     String decided_by_id

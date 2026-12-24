@@ -84,12 +84,18 @@ export class DirectorSaleConditionsService {
     staff: string,
     now: Date,
     reason: string,
+    from = now,
   ) {
-    if (!active(row, now) || row.valid_from >= now)
+    if (row.retired_by_id || (row.valid_to && row.valid_to <= now))
       return fail(domainError('SALE_CONDITION_NOT_RETIRABLE', 409));
     return tx.saleCondition.update({
       where: { id: row.id },
-      data: { valid_to: now, retired_by_id: staff, retirement_basis: reason },
+      data: {
+        // A price that has not started is withdrawn by an empty period: nothing was sold at it.
+        valid_to: row.valid_from < from ? from : new Date(+row.valid_from + 1),
+        retired_by_id: staff,
+        retirement_basis: reason,
+      },
     });
   }
 
@@ -117,9 +123,14 @@ export class DirectorSaleConditionsService {
     if (history.some((row) => row.category && row.category !== dto.category))
       return fail(domainError('SALE_CATEGORY_IS_FINAL', 409));
     const current = history.filter((row) => active(row, now));
-    if (current.length > 1 || history.some((row) => row.valid_from > now))
+    if (current.length > 1 || history.some((row) => row.valid_from > now && !row.valid_to))
       return fail(domainError('SALE_HISTORY_REQUIRES_REVIEW', 409));
-    if (current[0]) await this.close(ctx.tx, current[0], staff, now, basis);
+    const requested = dto.validFrom ? new Date(dto.validFrom) : now;
+    if (requested < now) return fail(domainError('SETTING_DATE_IN_PAST', 422));
+    // After a withdrawn price the new one starts where the closed one ended.
+    const from = new Date(Math.max(+requested, ...history.map((row) => +(row.valid_to ?? 0))));
+    if (current[0] && !current[0].retired_by_id)
+      await this.close(ctx.tx, current[0], staff, now, basis, from);
     const created = await ctx.tx.saleCondition.create({
       data: {
         code: dto.code,
@@ -133,7 +144,7 @@ export class DirectorSaleConditionsService {
         price,
         lesson_unit_price: unit,
         currency: 'MDL',
-        valid_from: now,
+        valid_from: from,
         published_by_id: staff,
         publication_basis: basis,
         source_operation_id: ctx.operationId,

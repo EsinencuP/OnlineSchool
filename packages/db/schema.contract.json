@@ -1,5 +1,110 @@
 [
   {
+    "name": "AcademyHours",
+    "table": "academy_hours",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "valid_from",
+        "column": "valid_from",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "week",
+        "column": "week",
+        "type": "Json",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "basis",
+        "column": "basis",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "published_by_id",
+        "column": "published_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "published_by",
+        "type": "StaffAccount",
+        "from": [
+          "published_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_academy_hours_publisher"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "valid_from"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
     "name": "AccessRevocation",
     "table": "access_revocations",
     "fields": [
@@ -19729,6 +19834,18 @@
         "nullable": false,
         "primary": false,
         "native": null
+      },
+      {
+        "name": "teacher_confirmed_at",
+        "column": "teacher_confirmed_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
       },
       {
         "name": "submitted_by_id",

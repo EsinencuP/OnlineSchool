@@ -3,7 +3,17 @@ import { SetMetadata } from '@nestjs/common';
 import { STRICT_INPUT_DTO } from '../../../openapi/dto-validation.pipe.js';
 import { SUBJECT_CATEGORIES } from '@online-school/shared';
 import type { SubjectCategory } from '@online-school/shared';
-import { IsIn, IsInt, IsOptional, IsUUID, Length, Matches, Max, Min } from 'class-validator';
+import {
+  IsDateString,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsUUID,
+  Length,
+  Matches,
+  Max,
+  Min,
+} from 'class-validator';
 import { RECEIPT_MONEY_REGEX } from '../../finance/receipt-policy.js';
 
 const planCode = /^[A-Z][A-Z0-9_-]{0,39}$/;
@@ -56,6 +66,14 @@ export class PublishSaleConditionDto {
   @ApiProperty({ description: 'Absolute package discount in MDL' })
   @Matches(RECEIPT_MONEY_REGEX)
   discount!: string;
+
+  @ApiPropertyOptional({
+    format: 'date-time',
+    description: 'Start of the new price, now when omitted. The current price works until then',
+  })
+  @IsOptional()
+  @IsDateString()
+  validFrom?: string;
 
   @ApiProperty({ minLength: 5, maxLength: 500 })
   @Length(5, 500)

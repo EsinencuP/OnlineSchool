@@ -56,6 +56,33 @@
         ]
       }
     },
+    "/api/v1/academy": {
+      "get": {
+        "operationId": "getAcademy",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Legal name and working hours of today",
+        "tags": [
+          "Academy"
+        ]
+      }
+    },
     "/api/v1/accruals": {
       "post": {
         "description": "MFA required. MANAGER/DIRECTOR, assigned student; immutable actual-start snapshot. Unpaid performed work requires explicit director amount decision.",
@@ -2171,6 +2198,146 @@
         "summary": "Short-lived address of the signed withdrawal; every issue is logged",
         "tags": [
           "Contracts"
+        ]
+      }
+    },
+    "/api/v1/director/academy-hours": {
+      "get": {
+        "operationId": "listAcademyHours",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoursVersionsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Versions of the working hours",
+        "tags": [
+          "director"
+        ]
+      },
+      "post": {
+        "operationId": "publishAcademyHours",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishHoursDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoursVersionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Working hours from a date",
+        "tags": [
+          "director"
         ]
       }
     },
@@ -6596,6 +6763,120 @@
         ]
       }
     },
+    "/api/v1/director/staff/MANAGER/{id}/portfolio": {
+      "post": {
+        "operationId": "handOverDirectorPortfolio",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverCommandDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioHandoverDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "STAFF_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SAME_MANAGER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "MANAGER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Hand every pupil, lead and open task of a manager over to another active manager",
+        "tags": [
+          "director"
+        ]
+      }
+    },
     "/api/v1/director/staff/TEACHER/{id}/start": {
       "post": {
         "operationId": "startDirectorTeacher",
@@ -6818,6 +7099,110 @@
           }
         ],
         "summary": "Hand the student over to another active manager. Open tasks of the client move with them; history keeps the old executor",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/subjects/{id}/state": {
+      "post": {
+        "operationId": "setSubjectState",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubjectStateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectItemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Open or close a subject for new pupils; current pupils keep their lessons",
         "tags": [
           "director"
         ]
@@ -24541,6 +24926,31 @@
       }
     },
     "/api/v1/subjects": {
+      "get": {
+        "operationId": "listSubjects",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Every subject, closed ones included",
+        "tags": [
+          "Academy"
+        ]
+      },
       "post": {
         "description": "MFA required. MANAGER/DIRECTOR; creates catalog subject, no account or rights.",
         "operationId": "createSubject",
@@ -30344,6 +30754,33 @@
       }
     },
     "schemas": {
+      "AcademyDto": {
+        "type": "object",
+        "properties": {
+          "operator": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Legal name in force now"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "hours": {
+            "description": "Empty until the director sets the hours",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkingDayDto"
+            }
+          }
+        },
+        "required": [
+          "operator",
+          "timezone",
+          "hours"
+        ]
+      },
       "AcceptInvitationDto": {
         "type": "object",
         "properties": {
@@ -34442,6 +34879,58 @@
           "attachments"
         ]
       },
+      "HoursVersionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkingDayDto"
+            }
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "ACTIVE",
+              "ENDED"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "days",
+          "validFrom",
+          "basis",
+          "status"
+        ]
+      },
+      "HoursVersionsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HoursVersionDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "HouseholdCreatedResponse": {
         "type": "object",
         "properties": {
@@ -36675,6 +37164,40 @@
           "requiresApproval"
         ],
         "additionalProperties": false
+      },
+      "ManagerLoadDto": {
+        "type": "object",
+        "properties": {
+          "students": {
+            "type": "integer",
+            "description": "Pupils the manager is responsible for"
+          },
+          "leads": {
+            "type": "integer"
+          },
+          "openTasks": {
+            "type": "integer"
+          },
+          "openEscalations": {
+            "type": "integer",
+            "description": "Overdue tasks the director has not accepted yet"
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "UNAVAILABLE",
+              "OFF_SHIFT"
+            ]
+          }
+        },
+        "required": [
+          "students",
+          "leads",
+          "openTasks",
+          "openEscalations",
+          "availability"
+        ]
       },
       "ManagerMeResponseDto": {
         "type": "object",
@@ -39497,6 +40020,36 @@
           "tasks"
         ]
       },
+      "PortfolioHandoverDto": {
+        "type": "object",
+        "properties": {
+          "fromManagerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toManagerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "students": {
+            "type": "integer"
+          },
+          "leads": {
+            "type": "integer"
+          },
+          "tasks": {
+            "type": "integer",
+            "description": "All open tasks, also those without a client"
+          }
+        },
+        "required": [
+          "fromManagerId",
+          "toManagerId",
+          "students",
+          "leads",
+          "tasks"
+        ]
+      },
       "PrepareManagerDistributionDto": {
         "type": "object",
         "properties": {
@@ -39735,6 +40288,32 @@
           "publishedAt"
         ]
       },
+      "PublishHoursDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "description": "Days that are not listed are days off",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkingDayDto"
+            }
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Now when omitted; never the past"
+          },
+          "basis": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "days",
+          "basis"
+        ]
+      },
       "PublishOperatorVersionDto": {
         "type": "object",
         "properties": {
@@ -39832,6 +40411,11 @@
           "discount": {
             "type": "string",
             "description": "Absolute package discount in MDL"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the new price, now when omitted. The current price works until then"
           },
           "basis": {
             "type": "string",
@@ -42877,10 +43461,34 @@
             ],
             "format": "date-time"
           },
-          "metrics": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "MANAGER: students, leads, openTasks, openEscalations, availability. TEACHER: activeStudents, lessonsNext7Days, futureLessons"
+          "managerLoad": {
+            "description": "Filled for a manager",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManagerLoadDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "teacherLoad": {
+            "description": "Filled for a teacher",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeacherLoadDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "clients": {
+            "description": "MANAGER: every pupil and lead the manager is responsible for now",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffClientDto"
+            }
           },
           "statusHistory": {
             "type": "array",
@@ -42902,9 +43510,35 @@
           "fullName",
           "active",
           "deactivatedAt",
-          "metrics",
+          "managerLoad",
+          "teacherLoad",
+          "clients",
           "statusHistory",
           "handovers"
+        ]
+      },
+      "StaffClientDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "STUDENT",
+              "LEAD"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name"
         ]
       },
       "StaffInvitationDto": {
@@ -42977,10 +43611,27 @@
             ],
             "format": "date-time"
           },
-          "metrics": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "MANAGER: students, leads, openTasks, openEscalations, availability. TEACHER: activeStudents, lessonsNext7Days, futureLessons"
+          "managerLoad": {
+            "description": "Filled for a manager",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManagerLoadDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "teacherLoad": {
+            "description": "Filled for a teacher",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeacherLoadDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -42989,7 +43640,8 @@
           "fullName",
           "active",
           "deactivatedAt",
-          "metrics"
+          "managerLoad",
+          "teacherLoad"
         ]
       },
       "StaffListDto": {
@@ -43880,6 +44532,51 @@
         ],
         "additionalProperties": false
       },
+      "SubjectItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "SCHOOL_EDUCATION",
+              "FUTURE_SKILLS",
+              null
+            ]
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "pupils": {
+            "type": "integer",
+            "description": "Pupils who study it now"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "category",
+          "closedAt",
+          "pupils"
+        ]
+      },
       "SubjectResponse": {
         "type": "object",
         "properties": {
@@ -43912,6 +44609,20 @@
           "category"
         ],
         "additionalProperties": true
+      },
+      "SubjectsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubjectItemDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
       },
       "SubjectSkillMapDto": {
         "type": "object",
@@ -43962,6 +44673,18 @@
           "learningGoals",
           "lastSnapshotAt",
           "nextSnapshotIn"
+        ]
+      },
+      "SubjectStateDto": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "false closes the subject for new pupils only"
+          }
+        },
+        "required": [
+          "open"
         ]
       },
       "SubmitExecutorStatusDto": {
@@ -45766,6 +46489,25 @@
           "note",
           "reportedAt",
           "current"
+        ]
+      },
+      "TeacherLoadDto": {
+        "type": "object",
+        "properties": {
+          "activeStudents": {
+            "type": "integer"
+          },
+          "lessonsNext7Days": {
+            "type": "integer"
+          },
+          "futureLessons": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "activeStudents",
+          "lessonsNext7Days",
+          "futureLessons"
         ]
       },
       "TeacherMaterialDto": {
@@ -47834,6 +48576,30 @@
             "maxLength": 500
           }
         }
+      },
+      "WorkingDayDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 7,
+            "description": "Monday is 1"
+          },
+          "opens": {
+            "type": "string",
+            "example": "09:00"
+          },
+          "closes": {
+            "type": "string",
+            "example": "20:00"
+          }
+        },
+        "required": [
+          "day",
+          "opens",
+          "closes"
+        ]
       },
       "WorkspaceCoverageDto": {
         "type": "object",

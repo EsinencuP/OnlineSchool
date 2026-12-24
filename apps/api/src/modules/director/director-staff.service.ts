@@ -12,7 +12,10 @@ import { MEET_REVOCATION_TOPIC } from '../schedule/google-meet/meet-operations.j
 import type {
   HandoverDto,
   HandoverListDto,
+  ManagerLoadDto,
+  PortfolioHandoverDto,
   StaffCardDto,
+  StaffClientDto,
   StaffItemDto,
   StaffKind,
   StaffListDto,
@@ -112,20 +115,24 @@ const item = (r: StaffRow): StaffItemDto => ({
   fullName: r.full_name,
   active: !r.deactivated_at && !r.disabled_at,
   deactivatedAt: r.deactivated_at?.toISOString() ?? null,
-  metrics:
+  managerLoad:
     r.kind === 'MANAGER'
       ? {
           students: r.students,
           leads: r.leads,
           openTasks: r.open_tasks,
           openEscalations: r.open_escalations,
-          availability: r.availability ?? 'AVAILABLE',
+          availability: (r.availability ?? 'AVAILABLE') as ManagerLoadDto['availability'],
         }
-      : {
+      : null,
+  teacherLoad:
+    r.kind === 'TEACHER'
+      ? {
           activeStudents: r.active_students,
           lessonsNext7Days: r.lessons_7d,
           futureLessons: r.future_lessons,
-        },
+        }
+      : null,
 });
 
 /** DEV-07/B and staff lifecycle: director-only people management. */
@@ -179,7 +186,18 @@ export class DirectorStaffService {
         byDirectorName: c.by_name,
         changedAt: c.changed_at.toISOString(),
       }));
-      return ok({ ...item(row), statusHistory, handovers: handovers.map(handover) });
+      const clients =
+        kind === 'MANAGER'
+          ? await this.db.client.$queryRaw<StaffClientDto[]>(Prisma.sql`
+              SELECT CASE WHEN am.student_id IS NULL THEN 'LEAD' ELSE 'STUDENT' END AS kind,
+                     coalesce(am.student_id, am.lead_id) AS id, coalesce(st.full_name, l.full_name) AS name
+              FROM assigned_managers am
+              LEFT JOIN students st ON st.id = am.student_id
+              LEFT JOIN leads l ON l.id = am.lead_id
+              WHERE am.manager_id = ${id}::uuid AND am.ended_at IS NULL
+              ORDER BY kind DESC, name, id`)
+          : [];
+      return ok({ ...item(row), clients, statusHistory, handovers: handovers.map(handover) });
     } catch (error: unknown) {
       return err(failure(error));
     }
@@ -209,6 +227,95 @@ export class DirectorStaffService {
     return row?.id ?? fail(domainError('FORBIDDEN_ROLE', 403));
   }
 
+  private async activeManager(tx: CriticalContext['tx'], id: string): Promise<boolean> {
+    const [target] = await tx.$queryRaw<{ id: string }[]>`
+      SELECT s.id FROM staff_accounts s JOIN auth_accounts a ON a.id = s.account_id
+      WHERE s.id = ${id}::uuid AND s.deactivated_at IS NULL AND a.disabled_at IS NULL
+        AND EXISTS (SELECT 1 FROM role_assignments ra JOIN roles r ON r.id = ra.role_id
+                    WHERE ra.account_id = s.account_id AND r.code = 'MANAGER' AND ra.valid_to IS NULL)`;
+    return Boolean(target);
+  }
+
+  /** Moves one client with the open tasks; null when the manager is already responsible. */
+  private async move(
+    { tx }: CriticalContext,
+    director: string,
+    subject: { kind: 'STUDENT' | 'LEAD'; id: string },
+    managerId: string,
+    comment: string | undefined,
+  ) {
+    const key = subject.kind === 'STUDENT' ? { student_id: subject.id } : { lead_id: subject.id };
+    // Serialises two hand-overs of the same client.
+    await tx.$queryRaw`SELECT id FROM assigned_managers WHERE ${subject.kind === 'STUDENT' ? Prisma.sql`student_id` : Prisma.sql`lead_id`} = ${subject.id}::uuid AND ended_at IS NULL FOR UPDATE`;
+    const current = await tx.assignedManager.findFirst({ where: { ...key, ended_at: null } });
+    if (current?.manager_id === managerId) return null;
+    const now = await at(tx);
+    if (current)
+      await tx.assignedManager.update({ where: { id: current.id }, data: { ended_at: now } });
+    await tx.assignedManager.create({ data: { manager_id: managerId, ...key, assigned_at: now } });
+    const moved = current
+      ? await tx.crmTask.updateMany({
+          where: {
+            ...key,
+            assigned_manager_id: current.manager_id,
+            status: { in: ['OPEN', 'IN_PROGRESS'] },
+          },
+          data: { assigned_manager_id: managerId, version: { increment: 1 } },
+        })
+      : { count: 0 };
+    const [row] = await tx.$queryRaw<{ id: string; moved: number }[]>`
+      INSERT INTO manager_handovers (student_id, lead_id, from_manager_id, to_manager_id, by_director_id, comment, moved_tasks, handed_over_at)
+      VALUES (${subject.kind === 'STUDENT' ? subject.id : null}::uuid, ${subject.kind === 'LEAD' ? subject.id : null}::uuid,
+              ${current?.manager_id ?? null}::uuid, ${managerId}::uuid, ${director}::uuid, ${comment?.trim() ?? null}, ${moved.count}, ${now})
+      RETURNING id, moved_tasks AS moved`;
+    return row!;
+  }
+
+  /** Hands over everything at once, so nobody is left without a responsible manager. */
+  async handOverPortfolio(
+    ctx: CriticalContext,
+    fromId: string,
+    toId: string,
+    comment: string | undefined,
+  ): Promise<Result<PortfolioHandoverDto, DomainError>> {
+    try {
+      const director = await this.director(ctx);
+      const { tx } = ctx;
+      if (!UUID_RE.test(fromId)) return err(domainError('STAFF_NOT_FOUND', 404));
+      const [from] = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM staff_accounts WHERE id = ${fromId}::uuid FOR UPDATE`;
+      if (!from) return err(domainError('STAFF_NOT_FOUND', 404));
+      if (fromId === toId) return err(domainError('SAME_MANAGER', 409));
+      if (!(await this.activeManager(tx, toId))) return err(domainError('MANAGER_NOT_FOUND', 422));
+      const clients = await tx.assignedManager.findMany({
+        where: { manager_id: fromId, ended_at: null },
+        select: { student_id: true, lead_id: true },
+        orderBy: { id: 'asc' },
+      });
+      let tasks = 0;
+      for (const { student_id, lead_id } of clients) {
+        const subject = student_id
+          ? { kind: 'STUDENT' as const, id: student_id }
+          : { kind: 'LEAD' as const, id: lead_id! };
+        tasks += (await this.move(ctx, director, subject, toId, comment))?.moved ?? 0;
+      }
+      const rest = await tx.crmTask.updateMany({
+        where: { assigned_manager_id: fromId, status: { in: ['OPEN', 'IN_PROGRESS'] } },
+        data: { assigned_manager_id: toId, version: { increment: 1 } },
+      });
+      const students = clients.filter((x) => x.student_id).length;
+      return ok({
+        fromManagerId: fromId,
+        toManagerId: toId,
+        students,
+        leads: clients.length - students,
+        tasks: tasks + rest.count,
+      });
+    } catch (error: unknown) {
+      return err(failure(error));
+    }
+  }
+
   /** Responsible manager changes by hand only; open tasks follow the client, history stays attributed. */
   async reassign(
     ctx: CriticalContext,
@@ -229,40 +336,12 @@ export class DirectorStaffService {
           ? await tx.student.findUnique({ where: { id: subject.id }, select: { id: true } })
           : await tx.lead.findUnique({ where: { id: subject.id }, select: { id: true } });
       if (!exists) return err(missing);
-      const [target] = await tx.$queryRaw<{ id: string }[]>`
-        SELECT s.id FROM staff_accounts s JOIN auth_accounts a ON a.id = s.account_id
-        WHERE s.id = ${managerId}::uuid AND s.deactivated_at IS NULL AND a.disabled_at IS NULL
-          AND EXISTS (SELECT 1 FROM role_assignments ra JOIN roles r ON r.id = ra.role_id
-                      WHERE ra.account_id = s.account_id AND r.code = 'MANAGER' AND ra.valid_to IS NULL)`;
-      if (!target) return err(domainError('MANAGER_NOT_FOUND', 422));
-      const key = subject.kind === 'STUDENT' ? { student_id: subject.id } : { lead_id: subject.id };
-      // Serialises two hand-overs of the same client.
-      await tx.$queryRaw`SELECT id FROM assigned_managers WHERE ${subject.kind === 'STUDENT' ? Prisma.sql`student_id` : Prisma.sql`lead_id`} = ${subject.id}::uuid AND ended_at IS NULL FOR UPDATE`;
-      const current = await tx.assignedManager.findFirst({ where: { ...key, ended_at: null } });
-      if (current?.manager_id === managerId) return err(domainError('SAME_MANAGER', 409));
-      const now = await at(tx);
-      if (current)
-        await tx.assignedManager.update({ where: { id: current.id }, data: { ended_at: now } });
-      await tx.assignedManager.create({
-        data: { manager_id: managerId, ...key, assigned_at: now },
-      });
-      const moved = current
-        ? await tx.crmTask.updateMany({
-            where: {
-              ...key,
-              assigned_manager_id: current.manager_id,
-              status: { in: ['OPEN', 'IN_PROGRESS'] },
-            },
-            data: { assigned_manager_id: managerId, version: { increment: 1 } },
-          })
-        : { count: 0 };
-      const [row] = await tx.$queryRaw<{ id: string }[]>`
-        INSERT INTO manager_handovers (student_id, lead_id, from_manager_id, to_manager_id, by_director_id, comment, moved_tasks, handed_over_at)
-        VALUES (${subject.kind === 'STUDENT' ? subject.id : null}::uuid, ${subject.kind === 'LEAD' ? subject.id : null}::uuid,
-                ${current?.manager_id ?? null}::uuid, ${managerId}::uuid, ${director}::uuid, ${comment?.trim() ?? null}, ${moved.count}, ${now})
-        RETURNING id`;
+      if (!(await this.activeManager(tx, managerId)))
+        return err(domainError('MANAGER_NOT_FOUND', 422));
+      const row = await this.move(ctx, director, subject, managerId, comment);
+      if (!row) return err(domainError('SAME_MANAGER', 409));
       const [view] = await tx.$queryRaw<HandoverRow[]>(
-        Prisma.sql`${handoverSelect} WHERE h.id = ${row!.id}::uuid`,
+        Prisma.sql`${handoverSelect} WHERE h.id = ${row.id}::uuid`,
       );
       return ok(handover(view!));
     } catch (error: unknown) {

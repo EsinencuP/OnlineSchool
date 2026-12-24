@@ -12,6 +12,13 @@ export function webAuthnSettings(
     const rpId = env.WEBAUTHN_RP_ID ?? '';
     const raw = env.WEBAUTHN_ALLOWED_ORIGIN ?? '';
     const origin = new URL(raw);
+    // Browsers treat localhost as a secure origin: the local stand signs in with real passkeys.
+    if (
+      env.NODE_ENV !== 'production' &&
+      rpId === 'localhost' &&
+      /^http:\/\/localhost:\d{4,5}$/.test(raw)
+    )
+      return ok({ rpId, origin: raw, rpName: '2K Academy' });
     if (
       !/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(rpId) ||
       raw !== origin.origin ||
@@ -23,7 +30,7 @@ export function webAuthnSettings(
       rpId === 'vercel.app'
     )
       return err(domainError('WEBAUTHN_CONFIGURATION_INVALID', 503));
-    return ok({ rpId, origin: origin.origin, rpName: 'OnlineSchool' });
+    return ok({ rpId, origin: origin.origin, rpName: '2K Academy' });
   } catch {
     return err(domainError('WEBAUTHN_CONFIGURATION_INVALID', 503));
   }
