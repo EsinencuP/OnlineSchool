@@ -16,6 +16,7 @@ import { domainError, unwrap } from '../../../core/errors/domain-error.js';
 import type { DomainError } from '../../../core/errors/domain-error.js';
 import type { CriticalContext } from '../../../core/http.js';
 import { at } from '../finance-common.js';
+import { addCalendarMonths } from '../teacher-rate.service.js';
 import { ManagerAllocationFinance, subscriptionFailure } from './finance-facade.js';
 import { LessonCancellationPort } from './contracts.js';
 import type {
@@ -292,6 +293,73 @@ export class ManagerSubscriptionLifecycle {
     } catch (error: unknown) {
       return err(subscriptionFailure(error));
     }
+  }
+  /**
+   * Lessons paid to a teacher live twelve months from the transfer. They join the open subscription of the
+   * subject, so the schedule, the freeze and the balance work the same way as before.
+   */
+  async attachPurchase(
+    ctx: CriticalContext,
+    actor: SubscriptionActor,
+    purchase: { sub: Funding['sub']; distributionId: string; paidAt: Date },
+  ): Promise<void> {
+    const { sub, distributionId } = purchase;
+    const until = addCalendarMonths(purchase.paidAt, 12);
+    await this.enrollmentLock(ctx.tx, sub.enrollment_id);
+    const attached = await ctx.tx.managerSubscriptionPeriod.findUnique({
+      where: { financial_subscription_id: sub.id },
+    });
+    const existing = attached
+      ? { id: attached.manager_subscription_id }
+      : await ctx.tx.managerSubscription.findFirst({
+          where: { enrollment_id: sub.enrollment_id },
+          orderBy: [{ status: 'asc' }, { ends_at: 'desc' }],
+          select: { id: true },
+        });
+    let root = existing ? await this.lock(ctx.tx, existing.id) : null;
+    const type = root ? 'RENEW' : 'CREATE';
+    if (root)
+      root = await ctx.tx.managerSubscription.update({
+        where: { id: root.id },
+        data: {
+          current_plan_id: sub.sale_condition_id,
+          ends_at: root.ends_at > until ? root.ends_at : until,
+          ...(root.status === 'EXPIRED' ? { status: 'ACTIVE' as const } : {}),
+        },
+      });
+    else
+      root = await ctx.tx.managerSubscription.create({
+        data: {
+          id: sub.id,
+          enrollment_id: sub.enrollment_id,
+          current_plan_id: sub.sale_condition_id,
+          starts_at: sub.valid_from,
+          ends_at: until,
+          timezone: unwrap(freezePolicy()).zone,
+        },
+      });
+    if (!attached)
+      await ctx.tx.managerSubscriptionPeriod.create({
+        data: { manager_subscription_id: root.id, financial_subscription_id: sub.id },
+      });
+    const freeze = await ctx.tx.subscriptionFreeze.findFirst({
+      where: { subscription_id: root.id, actual_ends_on: null },
+    });
+    await this.window(
+      ctx.tx,
+      root,
+      freeze ? { from: freeze.starts_at, until: freeze.ends_at } : undefined,
+    );
+    if (!attached)
+      await this.record(ctx.tx, root, type, await at(ctx.tx), actor, randomUUID(), {
+        sub,
+        plan: await ctx.tx.saleCondition.findUniqueOrThrow({
+          where: { id: sub.sale_condition_id },
+        }),
+        distributionId,
+        publicationId: null,
+        fullyPaid: true,
+      });
   }
   async freeze(
     ctx: CriticalContext,

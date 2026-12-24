@@ -14,6 +14,7 @@ import {
   READ_TTL_SECONDS,
   UPLOAD_TTL_SECONDS,
 } from '../storage/private-uploads.service.js';
+import { DOCUMENT_KINDS } from './contracts.dto.js';
 import type {
   CheckWithdrawalDto,
   ContractsQueryDto,
@@ -263,7 +264,7 @@ export class ContractsService {
     const document = await ctx.tx.privateDocument.findFirst({
       where: {
         id,
-        kind: { in: ['CONTRACT', 'CONSENT', 'EXECUTOR_STATUS'] },
+        kind: { in: [...DOCUMENT_KINDS] },
         file_ref: { uploaded_by: ctx.actor.accountId },
       },
       include: { file_ref: true },
@@ -419,11 +420,7 @@ export class ContractsService {
   }
 
   /** A checked file that no contract uses yet. The director may take a file prepared by a manager. */
-  async checkedFile(
-    ctx: CriticalContext,
-    id: string,
-    kind: 'CONTRACT' | 'CONSENT' | 'EXECUTOR_STATUS',
-  ) {
+  async checkedFile(ctx: CriticalContext, id: string, kind: (typeof DOCUMENT_KINDS)[number]) {
     const document = await ctx.tx.privateDocument.findFirst({
       where: {
         id,
@@ -435,6 +432,7 @@ export class ContractsService {
         ended_contract: { select: { id: true } },
         contract_revision: { select: { id: true } },
         executor_status: { select: { id: true } },
+        payment_receipt_receipt_document: { select: { id: true } },
       },
     });
     if (!document) return fail(domainError('NOT_FOUND', 404));
@@ -443,7 +441,8 @@ export class ContractsService {
       document.contract ||
       document.ended_contract ||
       document.contract_revision ||
-      document.executor_status
+      document.executor_status ||
+      document.payment_receipt_receipt_document.length
     )
       return fail(domainError('CONTRACT_DOCUMENT_USED', 409));
     return document.id;

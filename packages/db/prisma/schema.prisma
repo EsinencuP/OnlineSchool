@@ -98,6 +98,7 @@ enum CrmTaskStatus {
 
 // Owner: Student registry / Relations. Contacts never identify/deduplicate a person.
 model Student {
+  discount_approval_student DiscountApproval[] @relation("DiscountApproval_student_id")
   contracts Contract[]
   meet_spaces TeacherMeetSpace[]
   meet_operations TeacherMeetOperation[]
@@ -255,6 +256,7 @@ model StudentNotification {
 
 // A representative is a person, never a separate parent login.
 model Representative {
+  payment_receipt_payer PaymentReceipt[] @relation("PaymentReceipt_payer_id")
   contracts Contract[]
   id          String    @id @default(uuid()) @db.Uuid
   full_name   String // PII
@@ -467,6 +469,19 @@ model StudentAccount {
 }
 
 model StaffAccount {
+  discount_approval_decided_by DiscountApproval[] @relation("DiscountApproval_decided_by_id")
+  discount_approval_requested_by DiscountApproval[] @relation("DiscountApproval_requested_by_id")
+  half_payment_approval_approved_by HalfPaymentApproval[] @relation("HalfPaymentApproval_approved_by_id")
+  receipt_case_opened_by ReceiptCase[] @relation("ReceiptCase_opened_by_id")
+  receipt_case_resolved_by ReceiptCase[] @relation("ReceiptCase_resolved_by_id")
+  payment_revocation_decided_by PaymentRevocation[] @relation("PaymentRevocation_decided_by_id")
+  teacher_month_points_author TeacherMonthPoints[] @relation("TeacherMonthPoints_author_id")
+  commission_adjustment_author CommissionAdjustment[] @relation("CommissionAdjustment_author_id")
+  commission_dispute_resolved_by CommissionDispute[] @relation("CommissionDispute_resolved_by_id")
+  commission_payment_confirmed_by CommissionPayment[] @relation("CommissionPayment_confirmed_by_id")
+  commission_payment_registered_by CommissionPayment[] @relation("CommissionPayment_registered_by_id")
+  payment_receipt_verified_by PaymentReceipt[] @relation("PaymentReceipt_verified_by_id")
+  payment_distribution_approved_by_staff PaymentDistribution[] @relation("PaymentDistribution_approved_by_staff_id")
   sent_invitations StaffInvitation[]
   decided_executor_statuses TeacherExecutorStatus[]
   decided_requisites TeacherRequisites[]
@@ -552,6 +567,12 @@ model StaffAccount {
 }
 
 model TeacherAccount {
+  teacher_month_points_teacher TeacherMonthPoints[] @relation("TeacherMonthPoints_teacher_id")
+  commission_charge_teacher CommissionCharge[] @relation("CommissionCharge_teacher_id")
+  commission_statement_teacher CommissionStatement[] @relation("CommissionStatement_teacher_id")
+  commission_payment_teacher CommissionPayment[] @relation("CommissionPayment_teacher_id")
+  subscription_executor_teacher Subscription[] @relation("Subscription_executor_teacher_id")
+  payment_receipt_executor_teacher PaymentReceipt[] @relation("PaymentReceipt_executor_teacher_id")
   admission_required Boolean @default(false)
   terms_acceptances TermsAcceptance[]
   executor_statuses TeacherExecutorStatus[]
@@ -1029,6 +1050,8 @@ enum GrantBasis {
 enum ConsumptionBasis {
   CONFIRMED_LESSON
   APPROVED_CANCELLATION
+  LATE_CANCELLATION
+  NO_SHOW
 }
 
 enum EntitlementAdjustmentKind {
@@ -1050,12 +1073,16 @@ enum LedgerAccountType {
   TEACHER_PAYABLE
   REFUND_PAYABLE
   CORRECTION
+  COMMISSION_RECEIVABLE
+  COMMISSION_REVENUE
 }
 
 enum AccrualRateBasis {
   ORDINARY_POINTS
   INDIVIDUAL_PROMISE
   FINANCIAL_EXCEPTION
+  POINTS_LINEAR
+  FIXED_LATE_CANCELLATION
 }
 
 enum PayoutAttemptStatus {
@@ -1362,6 +1389,7 @@ model RecurringSlot {
 }
 
 model LessonOccurrence {
+  commission_charge_lesson_occurrence CommissionCharge[] @relation("CommissionCharge_lesson_occurrence_id")
   group_session_id String?       @db.Uuid
   group_session    GroupSession? @relation(fields: [group_session_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_lesson_group_session")
   @@unique([group_session_id, enrollment_id], map: "uq_group_session_enrollment")
@@ -1498,6 +1526,7 @@ model LessonActualOutcome {
 }
 
 model SaleCondition {
+  discount_approval_sale_condition DiscountApproval[] @relation("DiscountApproval_sale_condition_id")
   category SubjectCategory?
   lesson_duration_min Int?
   published_by_id String? @db.Uuid
@@ -1529,6 +1558,17 @@ model SaleCondition {
 }
 
 model Subscription {
+  executor_teacher_id String? @db.Uuid
+  contract_id String? @db.Uuid
+  list_unit_price Decimal? @db.Decimal(20, 4)
+  discount_approval_id String? @unique @db.Uuid
+  contract Contract? @relation("Subscription_contract_id", fields: [contract_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  discount_approval DiscountApproval? @relation("Subscription_discount_approval_id", fields: [discount_approval_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  executor_teacher TeacherAccount? @relation("Subscription_executor_teacher_id", fields: [executor_teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([contract_id])
+  @@index([executor_teacher_id])
+  half_payment_approval_subscription HalfPaymentApproval? @relation("HalfPaymentApproval_subscription_id")
+  paid_right_subscription PaidRight[] @relation("PaidRight_subscription_id")
   replacement_proposals PaymentAllocationCorrection[] @relation("AllocationCorrectionTarget")
   manager_requests ManagerRequest[] @relation("RequestSubscription")
   managed_period                                 ManagerSubscriptionPeriod?
@@ -1708,6 +1748,27 @@ enum ManagerPaymentPurpose {
 }
 
 model PaymentReceipt {
+  executor_teacher_id String? @db.Uuid
+  requisites_id String? @db.Uuid
+  payer_id String? @db.Uuid
+  receipt_document_id String? @db.Uuid
+  bank_operation_ref String?
+  verified_by_id String? @db.Uuid
+  verified_at DateTime? @db.Timestamptz(3)
+  verification_operation_id String? @unique @db.Uuid
+  executor_teacher TeacherAccount? @relation("PaymentReceipt_executor_teacher_id", fields: [executor_teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  payer Representative? @relation("PaymentReceipt_payer_id", fields: [payer_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  receipt_document PrivateDocument? @relation("PaymentReceipt_receipt_document_id", fields: [receipt_document_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  requisites TeacherRequisites? @relation("PaymentReceipt_requisites_id", fields: [requisites_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  verified_by StaffAccount? @relation("PaymentReceipt_verified_by_id", fields: [verified_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([executor_teacher_id])
+  @@index([payer_id])
+  @@index([requisites_id])
+  @@index([verified_by_id])
+  @@unique([executor_teacher_id, bank_operation_ref], map: "uq_receipt_bank_operation", where: raw("((bank_operation_ref IS NOT NULL) AND (rejected_at IS NULL))"))
+  @@unique([receipt_document_id], map: "uq_receipt_file", where: raw("receipt_document_id IS NOT NULL"))
+  receipt_case_receipt ReceiptCase[] @relation("ReceiptCase_receipt_id")
+  payment_revocation_receipt PaymentRevocation? @relation("PaymentRevocation_receipt_id")
   method ManagerPaymentMethod?
   purpose ManagerPaymentPurpose?
   received_at DateTime? @db.Timestamptz(3)
@@ -1748,6 +1809,9 @@ model PaymentReceipt {
 }
 
 model PaymentDistribution {
+  approved_by_staff_id String? @db.Uuid
+  approved_by_staff StaffAccount? @relation("PaymentDistribution_approved_by_staff_id", fields: [approved_by_staff_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([approved_by_staff_id])
   correction_proposals PaymentAllocationCorrection[] @relation("AllocationCorrectionSource")
   manager_prepared Boolean @default(false)
   manager_operation ManagerSubscriptionOperation?
@@ -1834,6 +1898,7 @@ model TemporaryAccessPermission {
 }
 
 model EntitlementGrant {
+  paid_right_grant PaidRight[] @relation("PaidRight_grant_id")
   id                                  String                   @id @default(uuid()) @db.Uuid
   subscription_id                     String                   @db.Uuid
   payment_distribution_id             String                   @db.Uuid
@@ -1857,6 +1922,10 @@ model EntitlementGrant {
 }
 
 model EntitlementConsumption {
+  paid_right_id String? @db.Uuid
+  paid_right PaidRight? @relation("EntitlementConsumption_paid_right_id", fields: [paid_right_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([paid_right_id], map: "uq_right_consumption", where: raw("cancelled_at IS NULL"))
+  commission_charge_consumption CommissionCharge[] @relation("CommissionCharge_consumption_id")
   disputes CrmTask[] @relation("TaskOriginalConsumption")
   ledger_document                                   LedgerDocument?         @relation("ConsumptionLedgerDocument")
   id                                                String                  @id @default(uuid()) @db.Uuid
@@ -1890,6 +1959,10 @@ model EntitlementConsumption {
 }
 
 model EntitlementAdjustment {
+  revocation_id String? @db.Uuid
+  revocation PaymentRevocation? @relation("EntitlementAdjustment_revocation_id", fields: [revocation_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([revocation_id])
+  paid_right_retired_by_adjustment PaidRight[] @relation("PaidRight_retired_by_adjustment_id")
   refund_id String? @db.Uuid
   refund RefundRecord? @relation(fields: [refund_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   id                                                    String                    @id @default(uuid()) @db.Uuid
@@ -1919,6 +1992,9 @@ model EntitlementAdjustment {
 }
 
 model FinancialPeriod {
+  commission_charge_financial_period CommissionCharge[] @relation("CommissionCharge_financial_period_id")
+  commission_adjustment_financial_period CommissionAdjustment[] @relation("CommissionAdjustment_financial_period_id")
+  commission_statement_financial_period CommissionStatement[] @relation("CommissionStatement_financial_period_id")
   lesson_outcome_dispute_decisions LessonOutcomeDisputeDecision[]
   disputes FinancialPeriodDispute[]
   id                                            String                  @id @default(uuid()) @db.Uuid
@@ -2142,6 +2218,12 @@ model ConfirmedPayout {
 }
 
 model LedgerDocument {
+  commission_charge_id String? @unique @db.Uuid
+  commission_adjustment_id String? @unique @db.Uuid
+  commission_payment_id String? @unique @db.Uuid
+  commission_adjustment CommissionAdjustment? @relation("LedgerDocument_commission_adjustment_id", fields: [commission_adjustment_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  commission_charge CommissionCharge? @relation("LedgerDocument_commission_charge_id", fields: [commission_charge_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  commission_payment CommissionPayment? @relation("LedgerDocument_commission_payment_id", fields: [commission_payment_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   refund_approval_id String? @unique @db.Uuid
   refund_transfer_id String? @unique @db.Uuid
   refund_approval RefundRecord? @relation("RefundApprovalDocument", fields: [refund_approval_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -3238,6 +3320,7 @@ model ContractRevision {
 }
 
 model PrivateDocument {
+  payment_receipt_receipt_document PaymentReceipt[] @relation("PaymentReceipt_receipt_document_id")
   contract_revision ContractRevision?
   executor_status TeacherExecutorStatus?
   id           String              @id @db.Uuid
@@ -3255,6 +3338,8 @@ model PrivateDocument {
 }
 
 model Contract {
+  commission_charge_terms_contract CommissionCharge[] @relation("CommissionCharge_terms_contract_id")
+  subscription_contract Subscription[] @relation("Subscription_contract_id")
   acceptance TermsAcceptance?
   admissions TeacherAdmission[]
   id                   String           @id @default(uuid()) @db.Uuid
@@ -3352,6 +3437,7 @@ model TeacherExecutorStatus {
 }
 
 model TeacherRequisites {
+  payment_receipt_requisites PaymentReceipt[] @relation("PaymentReceipt_requisites_id")
   id                  String         @id @default(uuid()) @db.Uuid
   teacher_id          String         @db.Uuid
   beneficiary_name    String // PII
@@ -3472,4 +3558,272 @@ model AcademyHours {
 
   @@index([published_by_id])
   @@map("academy_hours")
+}
+
+model DiscountApproval {
+  subscription_discount_approval Subscription? @relation("Subscription_discount_approval_id")
+  id String @id @default(uuid()) @db.Uuid
+  student_id String @db.Uuid
+  percent_bps Int
+  basis String
+  note String?
+  status String
+  sale_condition_id String? @db.Uuid
+  max_lessons Int?
+  rules_version String
+  requested_by_id String @db.Uuid
+  decided_by_id String? @db.Uuid
+  decided_at DateTime? @db.Timestamptz(3)
+  decision_reason String?
+  expires_at DateTime? @db.Timestamptz(3)
+  consumed_at DateTime? @db.Timestamptz(3)
+  source_operation_id String @unique @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  decided_by StaffAccount? @relation("DiscountApproval_decided_by_id", fields: [decided_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  requested_by StaffAccount @relation("DiscountApproval_requested_by_id", fields: [requested_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sale_condition SaleCondition? @relation("DiscountApproval_sale_condition_id", fields: [sale_condition_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student Student @relation("DiscountApproval_student_id", fields: [student_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([decided_by_id])
+  @@index([requested_by_id])
+  @@index([sale_condition_id])
+  @@unique([student_id], map: "uq_student_discount", where: raw("(status <> ALL (ARRAY['REJECTED'::text, 'REVOKED'::text, 'EXPIRED'::text]))"))
+  @@map("discount_approvals")
+}
+
+model HalfPaymentApproval {
+  subscription_id String @id @default(uuid()) @db.Uuid
+  rest_due_on DateTime @db.Date
+  reason String
+  approved_by_id String @db.Uuid
+  approved_at DateTime @db.Timestamptz(3)
+  source_operation_id String @unique @db.Uuid
+  approved_by StaffAccount @relation("HalfPaymentApproval_approved_by_id", fields: [approved_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  subscription Subscription @relation("HalfPaymentApproval_subscription_id", fields: [subscription_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([approved_by_id])
+  @@map("half_payment_approvals")
+}
+
+model PaidRight {
+  commission_charge_paid_right CommissionCharge[] @relation("CommissionCharge_paid_right_id")
+  entitlement_consumption_paid_right EntitlementConsumption[] @relation("EntitlementConsumption_paid_right_id")
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  grant_id String @db.Uuid
+  subscription_id String @db.Uuid
+  number Int
+  list_price Decimal @db.Decimal(20, 4)
+  paid_price Decimal @db.Decimal(20, 4)
+  expires_at DateTime @db.Timestamptz(3)
+  retired_by_adjustment_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  grant EntitlementGrant @relation("PaidRight_grant_id", fields: [grant_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  retired_by_adjustment EntitlementAdjustment? @relation("PaidRight_retired_by_adjustment_id", fields: [retired_by_adjustment_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  subscription Subscription @relation("PaidRight_subscription_id", fields: [subscription_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([grant_id])
+  @@index([retired_by_adjustment_id])
+  @@unique([subscription_id, number])
+  @@map("paid_rights")
+}
+
+model ReceiptCase {
+  id String @id @default(uuid()) @db.Uuid
+  receipt_id String @db.Uuid
+  kind String
+  note String
+  opened_by_id String @db.Uuid
+  opened_at DateTime @db.Timestamptz(3)
+  director_required Boolean @default(false)
+  resolved_by_id String? @db.Uuid
+  resolved_at DateTime? @db.Timestamptz(3)
+  resolution String?
+  source_operation_id String @unique @db.Uuid
+  opened_by StaffAccount @relation("ReceiptCase_opened_by_id", fields: [opened_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  receipt PaymentReceipt @relation("ReceiptCase_receipt_id", fields: [receipt_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  resolved_by StaffAccount? @relation("ReceiptCase_resolved_by_id", fields: [resolved_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([opened_by_id])
+  @@index([receipt_id, opened_at])
+  @@index([resolved_by_id])
+  @@unique([receipt_id], map: "uq_open_receipt_case", where: raw("resolved_at IS NULL"))
+  @@map("receipt_cases")
+}
+
+model PaymentRevocation {
+  entitlement_adjustment_revocation EntitlementAdjustment[] @relation("EntitlementAdjustment_revocation_id")
+  id String @id @default(uuid()) @db.Uuid
+  receipt_id String @unique @db.Uuid
+  reason String
+  retired_rights Int
+  used_rights Int
+  decided_by_id String @db.Uuid
+  revoked_at DateTime @db.Timestamptz(3)
+  source_operation_id String @unique @db.Uuid
+  decided_by StaffAccount @relation("PaymentRevocation_decided_by_id", fields: [decided_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  receipt PaymentReceipt @relation("PaymentRevocation_receipt_id", fields: [receipt_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([decided_by_id])
+  @@map("payment_revocations")
+}
+
+model TeacherMonthPoints {
+  id String @id @default(uuid()) @db.Uuid
+  teacher_id String @db.Uuid
+  month DateTime @db.Date
+  version Int
+  eligible_months Int
+  active_students Int
+  tenure_points Int
+  student_points Int
+  reason String?
+  author_id String? @db.Uuid
+  calculated_at DateTime @db.Timestamptz(3)
+  source_operation_id String @unique @db.Uuid
+  author StaffAccount? @relation("TeacherMonthPoints_author_id", fields: [author_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  teacher TeacherAccount @relation("TeacherMonthPoints_teacher_id", fields: [teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([author_id])
+  @@unique([teacher_id, month, version])
+  @@map("teacher_month_points")
+}
+
+model CommissionCharge {
+  commission_adjustment_charge CommissionAdjustment[] @relation("CommissionAdjustment_charge_id")
+  commission_dispute_charge CommissionDispute[] @relation("CommissionDispute_charge_id")
+  ledger_document_commission_charge LedgerDocument? @relation("LedgerDocument_commission_charge_id")
+  id String @id @default(uuid()) @db.Uuid
+  teacher_id String @db.Uuid
+  paid_right_id String @db.Uuid
+  lesson_occurrence_id String @db.Uuid
+  consumption_id String? @db.Uuid
+  reason String
+  price Decimal @db.Decimal(20, 4)
+  points Int
+  share_basis AccrualRateBasis
+  share Decimal @db.Decimal(20, 4)
+  amount Decimal @db.Decimal(20, 4)
+  currency String @default("MDL") @db.VarChar(3)
+  terms_contract_id String @db.Uuid
+  financial_period_id String @db.Uuid
+  charged_at DateTime @db.Timestamptz(3)
+  reversed_by_id String? @unique @db.Uuid
+  source_operation_id String @unique @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  consumption EntitlementConsumption? @relation("CommissionCharge_consumption_id", fields: [consumption_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  financial_period FinancialPeriod @relation("CommissionCharge_financial_period_id", fields: [financial_period_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  lesson_occurrence LessonOccurrence @relation("CommissionCharge_lesson_occurrence_id", fields: [lesson_occurrence_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  paid_right PaidRight @relation("CommissionCharge_paid_right_id", fields: [paid_right_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reversed_by CommissionAdjustment? @relation("CommissionCharge_reversed_by_id", fields: [reversed_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  teacher TeacherAccount @relation("CommissionCharge_teacher_id", fields: [teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  terms_contract Contract @relation("CommissionCharge_terms_contract_id", fields: [terms_contract_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([consumption_id])
+  @@index([financial_period_id])
+  @@index([lesson_occurrence_id])
+  @@index([paid_right_id])
+  @@index([teacher_id, financial_period_id])
+  @@index([terms_contract_id])
+  @@unique([paid_right_id], map: "uq_commission_right", where: raw("reversed_by_id IS NULL"))
+  @@map("commission_charges")
+}
+
+model CommissionAdjustment {
+  commission_charge_reversed_by CommissionCharge? @relation("CommissionCharge_reversed_by_id")
+  commission_dispute_adjustment CommissionDispute[] @relation("CommissionDispute_adjustment_id")
+  ledger_document_commission_adjustment LedgerDocument? @relation("LedgerDocument_commission_adjustment_id")
+  id String @id @default(uuid()) @db.Uuid
+  charge_id String @db.Uuid
+  delta Decimal @db.Decimal(20, 4)
+  reason String
+  financial_period_id String @db.Uuid
+  author_id String @db.Uuid
+  effective_at DateTime @db.Timestamptz(3)
+  source_operation_id String @unique @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  author StaffAccount @relation("CommissionAdjustment_author_id", fields: [author_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  charge CommissionCharge @relation("CommissionAdjustment_charge_id", fields: [charge_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  financial_period FinancialPeriod @relation("CommissionAdjustment_financial_period_id", fields: [financial_period_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([author_id])
+  @@index([charge_id])
+  @@index([financial_period_id])
+  @@map("commission_adjustments")
+}
+
+model CommissionDispute {
+  id String @id @default(uuid()) @db.Uuid
+  charge_id String @db.Uuid
+  reason String
+  opened_at DateTime @db.Timestamptz(3)
+  resolved_at DateTime? @db.Timestamptz(3)
+  resolved_by_id String? @db.Uuid
+  resolution String?
+  adjustment_id String? @db.Uuid
+  source_operation_id String @unique @db.Uuid
+  adjustment CommissionAdjustment? @relation("CommissionDispute_adjustment_id", fields: [adjustment_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  charge CommissionCharge @relation("CommissionDispute_charge_id", fields: [charge_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  resolved_by StaffAccount? @relation("CommissionDispute_resolved_by_id", fields: [resolved_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([adjustment_id])
+  @@index([charge_id])
+  @@index([resolved_by_id])
+  @@unique([charge_id], map: "uq_open_commission_dispute", where: raw("resolved_at IS NULL"))
+  @@map("commission_disputes")
+}
+
+model CommissionStatement {
+  commission_payment_allocation_statement CommissionPaymentAllocation[] @relation("CommissionPaymentAllocation_statement_id")
+  id String @id @default(uuid()) @db.Uuid
+  teacher_id String @db.Uuid
+  financial_period_id String @db.Uuid
+  charged Decimal @db.Decimal(20, 4)
+  adjusted Decimal @db.Decimal(20, 4)
+  disputed Decimal @db.Decimal(20, 4)
+  published_at DateTime @db.Timestamptz(3)
+  answered_at DateTime? @db.Timestamptz(3)
+  source_operation_id String @unique @db.Uuid
+  financial_period FinancialPeriod @relation("CommissionStatement_financial_period_id", fields: [financial_period_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  teacher TeacherAccount @relation("CommissionStatement_teacher_id", fields: [teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([financial_period_id])
+  @@unique([teacher_id, financial_period_id])
+  @@map("commission_statements")
+}
+
+model CommissionPayment {
+  commission_payment_allocation_payment CommissionPaymentAllocation[] @relation("CommissionPaymentAllocation_payment_id")
+  ledger_document_commission_payment LedgerDocument? @relation("LedgerDocument_commission_payment_id")
+  id String @id @default(uuid()) @db.Uuid
+  teacher_id String? @db.Uuid
+  amount Decimal @db.Decimal(20, 4)
+  currency String @default("MDL") @db.VarChar(3)
+  received_at DateTime @db.Timestamptz(3)
+  bank_operation_ref String @unique
+  registered_by_id String @db.Uuid
+  confirmed_by_id String? @db.Uuid
+  confirmed_at DateTime? @db.Timestamptz(3)
+  source_operation_id String @unique @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  confirmed_by StaffAccount? @relation("CommissionPayment_confirmed_by_id", fields: [confirmed_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  registered_by StaffAccount @relation("CommissionPayment_registered_by_id", fields: [registered_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  teacher TeacherAccount? @relation("CommissionPayment_teacher_id", fields: [teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([confirmed_by_id])
+  @@index([registered_by_id])
+  @@index([teacher_id])
+  @@map("commission_payments")
+}
+
+model CommissionPaymentAllocation {
+  payment_id String @db.Uuid
+  statement_id String @db.Uuid
+  amount Decimal @db.Decimal(20, 4)
+  payment CommissionPayment @relation("CommissionPaymentAllocation_payment_id", fields: [payment_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  statement CommissionStatement @relation("CommissionPaymentAllocation_statement_id", fields: [statement_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([payment_id, statement_id])
+
+  @@index([statement_id])
+  @@map("commission_payment_allocations")
 }

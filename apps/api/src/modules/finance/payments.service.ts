@@ -279,7 +279,12 @@ export class PaymentsService {
     }
     return { ...approved, ledgerEntryId: entry.id };
   }
-  async subscription(ctx: CriticalContext, body: unknown, preparedStartsAt?: Date) {
+  async subscription(
+    ctx: CriticalContext,
+    body: unknown,
+    preparedStartsAt?: Date,
+    executor?: { teacherId: string; contractId: string },
+  ) {
     const input = object(body, ['enrollmentId', 'saleConditionId']);
     const enrollmentId = uuid(input.enrollmentId);
     const enrollment = await ctx.tx.studentSubjectEnrollment.findUnique({
@@ -316,6 +321,13 @@ export class PaymentsService {
         original_paid_unit_price: sale.lesson_unit_price,
         currency: sale.currency,
         valid_from: preparedStartsAt ?? now,
+        ...(executor
+          ? {
+              executor_teacher_id: executor.teacherId,
+              contract_id: executor.contractId,
+              list_unit_price: sale.lesson_unit_price,
+            }
+          : {}),
         ...operation(ctx.operationId),
       },
     });

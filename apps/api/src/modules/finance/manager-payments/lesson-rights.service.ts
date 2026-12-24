@@ -27,6 +27,7 @@ export class ManagerLessonRights {
     end: Date,
     subscriptionId?: string,
     enrollmentId?: string,
+    teacherId?: string,
   ): Promise<Result<LessonRights, DomainError>> {
     try {
       const now = await at(ctx.tx);
@@ -65,14 +66,13 @@ export class ManagerLessonRights {
         orderBy: { financial_subscription_id: 'asc' },
       });
       for (const period of periods) {
-        const [facts] = await ctx.tx.$queryRaw<
-          { paid: string; price: string; remaining: number }[]
-        >(Prisma.sql`
+        const [facts] = await ctx.tx.$queryRaw<{ open: boolean; remaining: number }[]>(Prisma.sql`
           ${subscriptionFacts(studentId, { subscriptionId: period.financial_subscription_id }, now, { financialOnly: true })}
-          SELECT coalesce((SELECT sum(amount) FROM allocations),0)::text AS paid,
-            (SELECT full_price::text FROM selected) AS price,(SELECT coalesce(sum(delta),0)::int FROM events) AS remaining`);
-        if (!facts?.price || new Prisma.Decimal(facts.paid).lt(facts.price) || facts.remaining < 1)
-          continue;
+          SELECT coalesce((SELECT CASE WHEN p.executor_teacher_id IS NULL
+              THEN (SELECT coalesce(sum(amount),0) FROM allocations)>=p.full_price
+              ELSE rights_open(p.id,${now}) AND p.executor_teacher_id=coalesce(${teacherId ?? null}::uuid,p.executor_teacher_id) END
+            FROM selected_periods p),false) AS open,(SELECT coalesce(sum(delta),0)::int FROM events) AS remaining`);
+        if (!facts?.open || facts.remaining < 1) continue;
         const grants = await ctx.tx.entitlementGrant.findMany({
           where: { subscription_id: period.financial_subscription_id, granted_at: { lte: now } },
           orderBy: [{ granted_at: 'asc' }, { id: 'asc' }],
@@ -96,7 +96,7 @@ export class ManagerLessonRights {
   async deduct(
     ctx: CriticalContext,
     input: DeductLesson,
-  ): Promise<Result<{ ledgerPublicationId: string }, DomainError>> {
+  ): Promise<Result<{ ledgerPublicationId: string | null }, DomainError>> {
     try {
       const lesson = await ctx.tx.lessonOccurrence.findUnique({ where: { id: input.lessonId } });
       if (!lesson || lesson.status !== 'CANCELLED')
@@ -108,6 +108,7 @@ export class ManagerLessonRights {
         lesson.scheduled_end_at,
         input.subscriptionId,
         lesson.enrollment_id,
+        lesson.scheduled_teacher_id,
       );
       if (!rights.ok) return rights;
       const result = await this.entitlements.consume(

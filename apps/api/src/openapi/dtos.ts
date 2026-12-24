@@ -2271,6 +2271,16 @@ export class ConfirmLessonOutcomeRequest {
   @IsString()
   @IsUUID('all')
   'temporaryAccessPermissionId'?: string;
+  @ApiProperty({
+    type: 'string',
+    enum: ['TEACHER_FAULT', 'OTHER'],
+    required: false,
+    description:
+      'Why a lesson bought from the teacher was not held; required unless the pupil did not come',
+  } as ApiPropertyOptions)
+  @IsOptional()
+  @IsIn(['TEACHER_FAULT', 'OTHER'])
+  'cause'?: 'TEACHER_FAULT' | 'OTHER';
 }
 
 export class TeacherAvailabilityRequest {

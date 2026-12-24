@@ -126,15 +126,22 @@ export class ExecutorsService {
 
   /** Nothing is sold and no money details leave the platform unless both checks are in force. */
   async verified(tx: Tx, teacherId: string, now: Date) {
+    return (
+      (await this.papers(tx, teacherId, now)) ?? fail(domainError('EXECUTOR_NOT_VERIFIED', 409))
+    );
+  }
+  /** The account a family may be shown today, or nothing. */
+  async payable(tx: Tx, teacherId: string, now: Date) {
+    return (await this.papers(tx, teacherId, now))?.requisites ?? null;
+  }
+  private async papers(tx: Tx, teacherId: string, now: Date) {
     const status = await tx.teacherExecutorStatus.findFirst({
       where: { teacher_id: teacherId, valid_from: { lte: now }, valid_to: null },
     });
     const requisites = await tx.teacherRequisites.findFirst({
       where: { teacher_id: teacherId, valid_from: { lte: now }, valid_to: null },
     });
-    if (!status || !requisites || overdue(status, now))
-      return fail(domainError('EXECUTOR_NOT_VERIFIED', 409));
-    return { status, requisites };
+    return !status || !requisites || overdue(status, now) ? null : { status, requisites };
   }
 
   // ---- what the teacher or the staff submits ----

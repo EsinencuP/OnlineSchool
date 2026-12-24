@@ -269,6 +269,15 @@ export function createHandlers(uploadCleanup?: Handler): ReadonlyMap<string, Han
 }
 
 const OBSERVED_TOPICS = [
+  'commission.charged.v1',
+  'commission.adjusted.v1',
+  'purchase.created.v1',
+  'purchase.closed.v1',
+  'purchase.half-approved.v1',
+  'purchase.rest-date-moved.v1',
+  ...['registered', 'verified', 'allocated', 'questioned', 'escalated', 'answered', 'revoked'].map(
+    (name) => `purchase.receipt-${name}.v1`,
+  ),
   'director.meet.close-without-space.v1',
   'director.meet.retire-space.v1',
   'director.sale-condition.publish.v1',

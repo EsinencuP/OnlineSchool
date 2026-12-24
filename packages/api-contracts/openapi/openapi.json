@@ -2341,6 +2341,187 @@
         ]
       }
     },
+    "/api/v1/director/commission": {
+      "get": {
+        "operationId": "getDirectorCommission",
+        "parameters": [
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "Leave out for the current month",
+            "schema": {
+              "pattern": "^20\\d{2}-(?:0[1-9]|1[0-2])$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "teacherId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionMonthDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Commission of one teacher",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/commission/{id}/correct": {
+      "post": {
+        "operationId": "correctCommission",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectCommissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionMonthDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Change one commission with a reason; the first record stays",
+        "tags": [
+          "director"
+        ]
+      }
+    },
     "/api/v1/director/consent-withdrawals": {
       "get": {
         "operationId": "listConsentWithdrawals",
@@ -3469,6 +3650,120 @@
           }
         ],
         "summary": "Take responsibility for an escalated task; the task stays open, the client keeps their manager",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/family-receipts/{id}/revoke": {
+      "post": {
+        "operationId": "revokeFamilyReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyReceiptDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "The money did not come or went back: close the unused lessons",
         "tags": [
           "director"
         ]
@@ -5128,6 +5423,120 @@
           }
         ],
         "summary": "Preview open disputes or read the register preserved at period closure",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/purchases/{id}/half": {
+      "post": {
+        "operationId": "approveHalfPayment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveHalfDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Open half of the lessons after half of the price; once per purchase",
         "tags": [
           "director"
         ]
@@ -7559,6 +7968,120 @@
         ]
       }
     },
+    "/api/v1/director/teachers/{id}/points": {
+      "post": {
+        "operationId": "correctTeacherPoints",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectPointsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthPointsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Correct the points of a month; commission already charged gets the difference",
+        "tags": [
+          "director"
+        ]
+      }
+    },
     "/api/v1/director/teachers/{id}/requisites/{requisitesId}/decision": {
       "post": {
         "operationId": "decideRequisites",
@@ -8846,6 +9369,635 @@
         "summary": "Send the letter once more",
         "tags": [
           "Mail"
+        ]
+      }
+    },
+    "/api/v1/family-receipts": {
+      "get": {
+        "operationId": "listFamilyReceipts",
+        "parameters": [
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CHECKING",
+                "QUESTION",
+                "VERIFIED",
+                "REJECTED",
+                "REVOKED"
+              ]
+            }
+          },
+          {
+            "name": "studentId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyReceiptPageDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Receipts of transfers to teachers",
+        "tags": [
+          "Purchases"
+        ]
+      }
+    },
+    "/api/v1/family-receipts/{id}/allocate": {
+      "post": {
+        "operationId": "allocateFamilyReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllocateReceiptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyReceiptDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Use what is left on a receipt for another purchase from the same teacher",
+        "tags": [
+          "Purchases"
+        ]
+      }
+    },
+    "/api/v1/family-receipts/{id}/document": {
+      "get": {
+        "operationId": "getFamilyReceiptDocumentUrl",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDocumentUrlDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Short-lived address of the receipt file; every issue is logged",
+        "tags": [
+          "Purchases"
+        ]
+      }
+    },
+    "/api/v1/family-receipts/{id}/question": {
+      "post": {
+        "operationId": "questionFamilyReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenQuestionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyReceiptDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Something is wrong with the receipt: lessons stay closed until it is answered",
+        "tags": [
+          "Purchases"
+        ]
+      }
+    },
+    "/api/v1/family-receipts/{id}/question/answer": {
+      "post": {
+        "operationId": "answerFamilyReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveQuestionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyReceiptDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Close the question: the receipt is clear or is not counted",
+        "tags": [
+          "Purchases"
+        ]
+      }
+    },
+    "/api/v1/family-receipts/{id}/question/escalate": {
+      "post": {
+        "operationId": "escalateFamilyReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyReceiptDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Hand the question over to the director",
+        "tags": [
+          "Purchases"
+        ]
+      }
+    },
+    "/api/v1/family-receipts/{id}/verify": {
+      "post": {
+        "operationId": "verifyFamilyReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyReceiptDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "The receipt is clear: count the money and open the lessons at once",
+        "tags": [
+          "Purchases"
         ]
       }
     },
@@ -19508,6 +20660,528 @@
         ]
       }
     },
+    "/api/v1/purchases": {
+      "get": {
+        "operationId": "listPurchases",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "description": "OPEN: money is still expected",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "ALL"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePageDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Lessons families buy from teachers",
+        "tags": [
+          "Purchases"
+        ]
+      },
+      "post": {
+        "operationId": "createPurchase",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePurchaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Agree a plan with the family; needs a contract with the teacher and a checked teacher",
+        "tags": [
+          "Purchases"
+        ]
+      }
+    },
+    "/api/v1/purchases/{id}": {
+      "get": {
+        "operationId": "getPurchase",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "One purchase with its money and lessons",
+        "tags": [
+          "Purchases"
+        ]
+      }
+    },
+    "/api/v1/purchases/{id}/close": {
+      "post": {
+        "operationId": "closePurchase",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Close a purchase nobody paid for",
+        "tags": [
+          "Purchases"
+        ]
+      }
+    },
+    "/api/v1/purchases/{id}/receipts": {
+      "post": {
+        "operationId": "registerFamilyReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterReceiptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyReceiptDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Attach the receipt of a transfer to the teacher",
+        "tags": [
+          "Purchases"
+        ]
+      }
+    },
+    "/api/v1/purchases/{id}/rest-date": {
+      "post": {
+        "operationId": "moveRestDate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveRestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Agree another day for the rest of the price",
+        "tags": [
+          "Purchases"
+        ]
+      }
+    },
     "/api/v1/qa/components": {
       "get": {
         "description": "Requires an ordinary MFA staff/teacher session. Worker heartbeat is process liveness, not queue or release readiness.",
@@ -26780,6 +28454,64 @@
         ]
       }
     },
+    "/api/v1/teacher/commission": {
+      "get": {
+        "operationId": "getTeacherCommission",
+        "parameters": [
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "Leave out for the current month",
+            "schema": {
+              "pattern": "^20\\d{2}-(?:0[1-9]|1[0-2])$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionMonthDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, TEACHER_INACTIVE, TEACHER_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "The teacher's own commission",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
     "/api/v1/teacher/contracts": {
       "get": {
         "operationId": "listTeacherContracts",
@@ -31043,6 +32775,24 @@
         ],
         "additionalProperties": false
       },
+      "AllocateReceiptDto": {
+        "type": "object",
+        "properties": {
+          "purchaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "string",
+            "example": "350.00",
+            "pattern": "^(?:0|[1-9]\\d{0,9})(?:\\.\\d{1,2})?$"
+          }
+        },
+        "required": [
+          "purchaseId",
+          "amount"
+        ]
+      },
       "AllocationCorrectionDto": {
         "type": "object",
         "properties": {
@@ -31361,6 +33111,25 @@
         "type": "object",
         "properties": {},
         "additionalProperties": false
+      },
+      "ApproveHalfDto": {
+        "type": "object",
+        "properties": {
+          "restDueOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Day by which the family pays the rest"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "restDueOn",
+          "reason"
+        ]
       },
       "ApproveRequestCommandDto": {
         "type": "object",
@@ -31770,6 +33539,174 @@
         },
         "additionalProperties": false
       },
+      "CommissionCorrectionDto": {
+        "type": "object",
+        "properties": {
+          "delta": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "delta",
+          "reason",
+          "at"
+        ]
+      },
+      "CommissionLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "chargedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lessonAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "subjectName": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "LESSON",
+              "LATE_CANCELLATION",
+              "NO_SHOW",
+              "TEACHER_FAULT"
+            ]
+          },
+          "rightNumber": {
+            "type": "integer",
+            "description": "Number of the paid lesson in its purchase"
+          },
+          "price": {
+            "type": "string"
+          },
+          "points": {
+            "type": "integer"
+          },
+          "shareBasis": {
+            "type": "string",
+            "enum": [
+              "POINTS_LINEAR",
+              "INDIVIDUAL_PROMISE",
+              "FIXED_LATE_CANCELLATION"
+            ]
+          },
+          "share": {
+            "type": "string"
+          },
+          "charged": {
+            "type": "string",
+            "description": "As it was first charged"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Now, with every correction"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "reversed": {
+            "type": "boolean"
+          },
+          "corrections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommissionCorrectionDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "chargedAt",
+          "lessonAt",
+          "studentName",
+          "subjectName",
+          "reason",
+          "rightNumber",
+          "price",
+          "points",
+          "shareBasis",
+          "share",
+          "charged",
+          "amount",
+          "currency",
+          "reversed",
+          "corrections"
+        ]
+      },
+      "CommissionMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "teacherName": {
+            "type": "string"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonthPointsDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price": {
+            "type": "string",
+            "description": "Prices of the used lessons"
+          },
+          "charged": {
+            "type": "string",
+            "description": "Commission charged in the month"
+          },
+          "corrected": {
+            "type": "string",
+            "description": "Corrections made in the month"
+          },
+          "total": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommissionLineDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "More than 500 lines: the sums cover all of them"
+          }
+        },
+        "required": [
+          "month",
+          "teacherName",
+          "points",
+          "price",
+          "charged",
+          "corrected",
+          "total",
+          "lines",
+          "truncated"
+        ]
+      },
       "CompleteCheckpointDto": {
         "type": "object",
         "properties": {
@@ -31956,6 +33893,14 @@
           "temporaryAccessPermissionId": {
             "type": "string",
             "format": "uuid"
+          },
+          "cause": {
+            "type": "string",
+            "enum": [
+              "TEACHER_FAULT",
+              "OTHER"
+            ],
+            "description": "Why a lesson bought from the teacher was not held; required unless the pupil did not come"
           }
         },
         "required": [
@@ -32506,6 +34451,55 @@
           "current"
         ]
       },
+      "CorrectCommissionDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "example": "120.00",
+            "description": "What the commission has to be after the change"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "amount",
+          "reason"
+        ]
+      },
+      "CorrectPointsDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^20\\d{2}-(?:0[1-9]|1[0-2])$"
+          },
+          "eligibleMonths": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 600
+          },
+          "activeStudents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "month",
+          "eligibleMonths",
+          "activeStudents",
+          "reason"
+        ]
+      },
       "CreateCandidateDto": {
         "type": "object",
         "properties": {
@@ -32770,6 +34764,31 @@
           "endsAt"
         ]
       },
+      "CreatePurchaseDto": {
+        "type": "object",
+        "properties": {
+          "enrollmentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Subject of the pupil"
+          },
+          "planId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Plan from the price list"
+          },
+          "teacherId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The teacher the family pays"
+          }
+        },
+        "required": [
+          "enrollmentId",
+          "planId",
+          "teacherId"
+        ]
+      },
       "CreateRequestDto": {
         "type": "object",
         "properties": {
@@ -32890,7 +34909,10 @@
             ]
           },
           "ledgerPublicationId": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "uuid"
           },
           "refundAmount": {
@@ -34623,6 +36645,163 @@
           "items"
         ]
       },
+      "FamilyReceiptDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "CHECKING",
+              "QUESTION",
+              "VERIFIED",
+              "REJECTED",
+              "REVOKED"
+            ]
+          },
+          "student": {
+            "$ref": "#/components/schemas/NamedDto"
+          },
+          "teacher": {
+            "$ref": "#/components/schemas/NamedDto"
+          },
+          "payer": {
+            "$ref": "#/components/schemas/NamedDto"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "bankOperationRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "beneficiaryName": {
+            "type": "string",
+            "description": "Beneficiary the family was given"
+          },
+          "accountEnd": {
+            "type": "string",
+            "description": "Last digits of the account"
+          },
+          "registeredBy": {
+            "type": "string"
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verifiedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "rejectionReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "allocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceiptAllocationDto"
+            }
+          },
+          "unallocated": {
+            "type": "string",
+            "description": "Paid to the teacher but not used for lessons: the teacher owes it to the family"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceiptQuestionDto"
+            }
+          },
+          "revocation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReceiptRevocationDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "similar": {
+            "type": "integer",
+            "description": "Other receipts to this teacher with the same sum within three days; only a hint"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "student",
+          "teacher",
+          "payer",
+          "amount",
+          "currency",
+          "paidOn",
+          "bankOperationRef",
+          "beneficiaryName",
+          "accountEnd",
+          "registeredBy",
+          "registeredAt",
+          "verifiedBy",
+          "verifiedAt",
+          "rejectionReason",
+          "allocations",
+          "unallocated",
+          "questions",
+          "revocation",
+          "similar"
+        ]
+      },
+      "FamilyReceiptPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FamilyReceiptDto"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
       "FileAccessResponse": {
         "type": "object",
         "properties": {
@@ -34766,6 +36945,31 @@
         "required": [
           "id",
           "status"
+        ]
+      },
+      "HalfPaymentDto": {
+        "type": "object",
+        "properties": {
+          "restDueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "overdue": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "restDueOn",
+          "reason",
+          "approvedAt",
+          "overdue"
         ]
       },
       "HandoverCommandDto": {
@@ -38648,6 +40852,91 @@
           "queuedAt"
         ]
       },
+      "MonthPointsDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "eligibleMonths": {
+            "type": "integer",
+            "description": "Full months of cooperation"
+          },
+          "activeStudents": {
+            "type": "integer",
+            "description": "Assigned pupils with paid lessons on the 1st"
+          },
+          "tenurePoints": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "studentPoints": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "share": {
+            "type": "string",
+            "description": "Calculated share of one lesson"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the points were corrected"
+          },
+          "calculatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "version",
+          "eligibleMonths",
+          "activeStudents",
+          "tenurePoints",
+          "studentPoints",
+          "points",
+          "share",
+          "reason",
+          "calculatedAt"
+        ]
+      },
+      "MoveRestDto": {
+        "type": "object",
+        "properties": {
+          "restDueOn": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "restDueOn"
+        ]
+      },
+      "NamedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "NextLessonDto": {
         "type": "object",
         "properties": {
@@ -38791,6 +41080,30 @@
           "unreadCount",
           "page",
           "pageSize"
+        ]
+      },
+      "OpenQuestionDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "UNCLEAR",
+              "DUPLICATE",
+              "FAKE",
+              "OTHER_RECIPIENT",
+              "DISPUTE"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "kind",
+          "note"
         ]
       },
       "OperatorVersionDto": {
@@ -40676,6 +42989,183 @@
           "basis"
         ]
       },
+      "PurchaseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "AWAITING_PAYMENT",
+              "CHECKING",
+              "PARTLY_PAID",
+              "HALF_OPEN",
+              "PAID",
+              "CLOSED"
+            ]
+          },
+          "student": {
+            "$ref": "#/components/schemas/NamedDto"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/NamedDto"
+          },
+          "teacher": {
+            "$ref": "#/components/schemas/NamedDto"
+          },
+          "enrollmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contractId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "planCode": {
+            "type": "string"
+          },
+          "lessons": {
+            "type": "integer"
+          },
+          "listLessonPrice": {
+            "type": "string"
+          },
+          "lessonPrice": {
+            "type": "string"
+          },
+          "price": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paid": {
+            "type": "string",
+            "description": "Checked money only"
+          },
+          "due": {
+            "type": "string"
+          },
+          "opened": {
+            "type": "integer",
+            "description": "Lessons opened so far"
+          },
+          "remaining": {
+            "type": "integer",
+            "description": "Opened and not used"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "requisites": {
+            "description": "Null until the teacher passed both checks: nothing may be paid then",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PurchaseRequisitesDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "half": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HalfPaymentDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "receipts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FamilyReceiptDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "student",
+          "subject",
+          "teacher",
+          "enrollmentId",
+          "contractId",
+          "planCode",
+          "lessons",
+          "listLessonPrice",
+          "lessonPrice",
+          "price",
+          "currency",
+          "createdAt",
+          "paid",
+          "due",
+          "opened",
+          "remaining",
+          "expiresAt",
+          "requisites",
+          "half",
+          "receipts"
+        ]
+      },
+      "PurchasePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseDto"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "PurchaseRequisitesDto": {
+        "type": "object",
+        "properties": {
+          "beneficiaryName": {
+            "type": "string"
+          },
+          "accountNumber": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "beneficiaryName",
+          "accountNumber",
+          "bankName"
+        ]
+      },
       "QueueHealthResponse": {
         "type": "object",
         "properties": {
@@ -40706,6 +43196,125 @@
           "jobs",
           "recovery",
           "latestDead"
+        ]
+      },
+      "ReceiptAllocationDto": {
+        "type": "object",
+        "properties": {
+          "purchaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "planCode": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "counted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "purchaseId",
+          "planCode",
+          "amount",
+          "counted"
+        ]
+      },
+      "ReceiptQuestionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "UNCLEAR",
+              "DUPLICATE",
+              "FAKE",
+              "OTHER_RECIPIENT",
+              "DISPUTE"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "openedBy": {
+            "type": "string"
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "directorRequired": {
+            "type": "boolean",
+            "description": "Only a director can answer it"
+          },
+          "resolvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "resolution": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "note",
+          "openedBy",
+          "openedAt",
+          "directorRequired",
+          "resolvedAt",
+          "resolution"
+        ]
+      },
+      "ReceiptReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ReceiptRevocationDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "revokedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "retiredLessons": {
+            "type": "integer",
+            "description": "Unused lessons that were closed"
+          },
+          "usedLessons": {
+            "type": "integer",
+            "description": "Lessons used before; their history stays"
+          }
+        },
+        "required": [
+          "reason",
+          "revokedAt",
+          "retiredLessons",
+          "usedLessons"
         ]
       },
       "ReconcilePayoutRequest": {
@@ -41769,6 +44378,43 @@
           "validFrom"
         ]
       },
+      "RegisterReceiptDto": {
+        "type": "object",
+        "properties": {
+          "payerId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Representative who made the transfer"
+          },
+          "amount": {
+            "type": "string",
+            "example": "2800.00",
+            "pattern": "^(?:0|[1-9]\\d{0,9})(?:\\.\\d{1,2})?$"
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Day of the transfer on the receipt"
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A checked RECEIPT file"
+          },
+          "bankOperationRef": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 100,
+            "description": "Number of the bank operation; one operation is counted once per teacher"
+          }
+        },
+        "required": [
+          "payerId",
+          "amount",
+          "paidOn",
+          "documentId"
+        ]
+      },
       "ReinviteStaffDto": {
         "type": "object",
         "properties": {
@@ -42032,7 +44678,8 @@
             "enum": [
               "CONTRACT",
               "CONSENT",
-              "EXECUTOR_STATUS"
+              "EXECUTOR_STATUS",
+              "RECEIPT"
             ],
             "default": "CONTRACT",
             "description": "CONSENT is for a consent to data processing and for its withdrawal"
@@ -42304,6 +44951,14 @@
             "type": "string",
             "format": "uuid",
             "description": "Existing director admission applicable at actual start."
+          },
+          "cause": {
+            "type": "string",
+            "enum": [
+              "TEACHER_FAULT",
+              "OTHER"
+            ],
+            "description": "Why the lesson was not held; required for a lesson bought from the teacher"
           }
         },
         "required": [
@@ -42407,6 +45062,28 @@
           "version"
         ],
         "additionalProperties": false
+      },
+      "ResolveQuestionDto": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "CLEARED",
+              "REJECTED"
+            ],
+            "description": "REJECTED: the receipt is not counted"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "result",
+          "note"
+        ]
       },
       "RetireSaleConditionDto": {
         "type": "object",

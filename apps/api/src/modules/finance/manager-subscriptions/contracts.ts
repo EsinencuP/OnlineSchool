@@ -37,7 +37,8 @@ export type Funding = {
   sub: Subscription;
   plan: SaleCondition;
   distributionId: string;
-  publicationId: string;
+  /** Null when the family paid the teacher: such money never enters the operator's ledger. */
+  publicationId: string | null;
   fullyPaid: boolean;
 };
 export interface ManagerFinancePort {

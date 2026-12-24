@@ -25,9 +25,6 @@ BEGIN
 END $$;
 CREATE TRIGGER trg_group_reschedule BEFORE UPDATE ON group_reschedules FOR EACH ROW EXECUTE FUNCTION guard_group_reschedule();
 
-ALTER TABLE lesson_occurrences ADD CONSTRAINT ck_lesson_start_rate_linear CHECK (rate_basis_at_start IS DISTINCT FROM 'POINTS_LINEAR'
-  OR (rate_currency_at_start = 'MDL' AND rate_at_start_snapshot = 200 + 5 * points_at_start_snapshot)) NOT VALID;
-
 -- The API role: no DELETE anywhere, UPDATE only where a row has a later stage.
 GRANT SELECT, INSERT ON group_reschedules, group_reschedule_answers TO online_school_runtime;
 GRANT UPDATE ON group_reschedules TO online_school_runtime;

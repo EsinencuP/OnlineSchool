@@ -8,6 +8,10 @@ import { recordCheckpoints } from '../education/checkpoints.js';
 import { FinanceAccess } from '../finance/finance-access.service.js';
 import { at, count, date } from '../finance/finance-common.js';
 import { FinanceLedger } from '../finance/finance-ledger.service.js';
+import {
+  outcomeCause,
+  OutcomeSettlement,
+} from '../finance/commission/outcome-settlement.service.js';
 import { TeacherRateService } from '../finance/teacher-rate.service.js';
 import { object, string, uuid } from '../identity/input.js';
 import { lessonOutcomeAdmission } from '../schedule/lesson-outcome-admission.js';
@@ -42,6 +46,7 @@ export class DirectorLessonDisputeService {
     private readonly rates: TeacherRateService,
     private readonly ledger: FinanceLedger,
     private readonly events: ScheduleEvents,
+    private readonly settlement: OutcomeSettlement,
   ) {}
 
   async review(id: string): Promise<LessonDisputeReviewDto> {
@@ -85,7 +90,8 @@ export class DirectorLessonDisputeService {
           decision: decision
             ? decisionView(
                 decision,
-                !!decision.outcome?.t03_teacheraccrual_lesson_actual_outcome_id,
+                !!decision.outcome?.t03_teacheraccrual_lesson_actual_outcome_id ||
+                  (await this.settled(tx, id)),
               )
             : null,
           decisionEvidenceReference: decision
@@ -113,11 +119,13 @@ export class DirectorLessonDisputeService {
       'temporaryAccessPermissionId',
       'evidenceReference',
       'reason',
+      'cause',
     ]);
     const reportId = uuid(input.reportId);
     const { result } = input;
     if (result !== 'CONDUCTED' && result !== 'NOT_CONDUCTED')
       return fail(domainError('INVALID_OUTCOME_RESULT', 422));
+    const cause = outcomeCause(input.cause, result === 'NOT_CONDUCTED');
     const evidenceReference = string(input.evidenceReference, 1, 200);
     const reason = string(input.reason, 5, 500);
     if (
@@ -172,7 +180,11 @@ export class DirectorLessonDisputeService {
       },
     });
     const status = result === 'CONDUCTED' ? 'CONDUCTED' : 'CANCELLED';
-    await ctx.tx.lessonOccurrence.update({ where: { id }, data: { status } });
+    const updated = await ctx.tx.lessonOccurrence.update({ where: { id }, data: { status } });
+    await this.settlement.settle(ctx, updated, {
+      reason: result === 'CONDUCTED' ? 'LESSON' : cause,
+      basis: reason,
+    });
     if (outcomeId)
       await recordCheckpoints(ctx.tx, {
         enrollmentId: lesson.enrollment_id,
@@ -187,7 +199,11 @@ export class DirectorLessonDisputeService {
       { status, reportId, decisionId: decision.id, outcomeId, originPeriodId: origin?.id ?? null },
       reason,
     );
-    return decisionView(decision);
+    return decisionView(decision, await this.settled(ctx.tx, id));
+  }
+  /** A lesson bought from a teacher needs no accrual: its commission is already in the books. */
+  private async settled(tx: Prisma.TransactionClient, lessonId: string) {
+    return (await tx.commissionCharge.count({ where: { lesson_occurrence_id: lessonId } })) > 0;
   }
 
   private async verifyConducted(

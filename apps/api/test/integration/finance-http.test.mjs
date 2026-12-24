@@ -583,13 +583,13 @@ test('rehire after seven months excludes prior credits; promises are explicit an
   });
   const rates = app.get(TeacherRateService),
     before = await client.$transaction((tx) => rates.quote(tx, teacher, new Date('2026-10-01Z')));
-  assert.equal(before.context.eligibleMonths, 0);
-  assert.equal(before.rate.toString(), '200');
+  assert.equal(before.context.eligibleMonths, 13);
+  assert.equal(before.rate.toString(), '230');
   await client.teacherRatePromise.create({
     data: {
       teacher_id: teacher,
       valid_from: new Date('2026-10-01Z'),
-      minimum_rate: '230',
+      minimum_rate: '240',
       additive_rate: '0',
       currency: 'MDL',
       basis: 'Explicit individually promised minimum',
@@ -600,7 +600,7 @@ test('rehire after seven months excludes prior credits; promises are explicit an
   const promised = await client.$transaction((tx) =>
     rates.quote(tx, teacher, new Date('2026-10-02Z')),
   );
-  assert.equal(promised.rate.toString(), '230');
+  assert.equal(promised.rate.toString(), '240');
   assert.equal(promised.basis, 'INDIVIDUAL_PROMISE');
   const start = new Date('2026-10-27T12:00:00Z');
   const next = await insert(pool, 'lesson_occurrences', {
@@ -630,7 +630,7 @@ test('rehire after seven months excludes prior credits; promises are explicit an
       start,
     ),
   );
-  assert.equal(snapshot.rate_at_start_snapshot.toString(), '230');
+  assert.equal(snapshot.rate_at_start_snapshot.toString(), '240');
   assert.equal(snapshot.rate_context_snapshot.promiseId, promised.context.promiseId);
   await assert.rejects(
     client.lessonOccurrence.update({

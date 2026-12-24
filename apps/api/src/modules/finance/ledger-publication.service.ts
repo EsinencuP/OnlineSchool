@@ -68,11 +68,15 @@ export class ContextualLedgerPublicationPolicy extends LedgerPublicationPolicy {
       LEFT JOIN teacher_accruals ac ON ac.id=coalesce(d.accrual_id,po.accrual_id)
       LEFT JOIN lesson_actual_outcomes o ON o.id=ac.lesson_actual_outcome_id LEFT JOIN lesson_occurrences l ON l.id=o.lesson_occurrence_id
       LEFT JOIN student_subject_enrollments ae ON ae.id=l.enrollment_id
-      JOIN assigned_managers m ON m.manager_id=s.id AND m.student_id=coalesce(en.student_id,ae.student_id)
+      LEFT JOIN commission_adjustments ca ON ca.id=d.commission_adjustment_id
+      LEFT JOIN commission_charges cc ON cc.id=coalesce(d.commission_charge_id,ca.charge_id)
+      LEFT JOIN lesson_occurrences cl ON cl.id=cc.lesson_occurrence_id
+      LEFT JOIN student_subject_enrollments ce ON ce.id=cl.enrollment_id
+      JOIN assigned_managers m ON m.manager_id=s.id AND m.student_id=coalesce(en.student_id,ae.student_id,ce.student_id)
       WHERE s.id=${actorStaffId}::uuid AND s.deactivated_at IS NULL AND p.disabled_at IS NULL
       AND r.code='MANAGER' AND a.valid_from<=clock_timestamp() AND (a.valid_to IS NULL OR a.valid_to>clock_timestamp())
       AND m.assigned_at<=clock_timestamp() AND (m.ended_at IS NULL OR m.ended_at>clock_timestamp())
-      AND (d.consumption_id IS NOT NULL OR d.accrual_id IS NOT NULL OR d.payout_id IS NOT NULL)`;
+      AND (d.consumption_id IS NOT NULL OR d.accrual_id IS NOT NULL OR d.payout_id IS NOT NULL OR cc.id IS NOT NULL)`;
     return rows.length ? ok(undefined) : err({ code: 'FORBIDDEN' });
   }
 }

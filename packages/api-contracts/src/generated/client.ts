@@ -75,6 +75,12 @@ export interface AllocateManagerPaymentDto {
   amount: string;
 }
 
+export interface AllocateReceiptDto {
+  purchaseId: string;
+  /** @pattern ^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$ */
+  amount: string;
+}
+
 export type AllocationCorrectionDtoStatus = typeof AllocationCorrectionDtoStatus[keyof typeof AllocationCorrectionDtoStatus];
 
 
@@ -183,6 +189,16 @@ export interface ApproveDisputeCommandDto {
 }
 
 export interface ApproveDistributionRequest { [key: string]: unknown }
+
+export interface ApproveHalfDto {
+  /** Day by which the family pays the rest */
+  restDueOn: string;
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  reason: string;
+}
 
 export interface ApproveRequestCommandDto {
   /**
@@ -395,6 +411,100 @@ export interface CloseFinancialPeriodRequest {
   disputesRevision?: string;
 }
 
+export interface CommissionCorrectionDto {
+  delta: string;
+  reason: string;
+  at: string;
+}
+
+export type CommissionLineDtoReason = typeof CommissionLineDtoReason[keyof typeof CommissionLineDtoReason];
+
+
+export const CommissionLineDtoReason = {
+  LESSON: 'LESSON',
+  LATE_CANCELLATION: 'LATE_CANCELLATION',
+  NO_SHOW: 'NO_SHOW',
+  TEACHER_FAULT: 'TEACHER_FAULT',
+} as const;
+
+export type CommissionLineDtoShareBasis = typeof CommissionLineDtoShareBasis[keyof typeof CommissionLineDtoShareBasis];
+
+
+export const CommissionLineDtoShareBasis = {
+  POINTS_LINEAR: 'POINTS_LINEAR',
+  INDIVIDUAL_PROMISE: 'INDIVIDUAL_PROMISE',
+  FIXED_LATE_CANCELLATION: 'FIXED_LATE_CANCELLATION',
+} as const;
+
+export interface CommissionLineDto {
+  id: string;
+  chargedAt: string;
+  lessonAt: string;
+  studentName: string;
+  subjectName: string;
+  reason: CommissionLineDtoReason;
+  /** Number of the paid lesson in its purchase */
+  rightNumber: number;
+  price: string;
+  points: number;
+  shareBasis: CommissionLineDtoShareBasis;
+  share: string;
+  /** As it was first charged */
+  charged: string;
+  /** Now, with every correction */
+  amount: string;
+  currency: string;
+  reversed: boolean;
+  corrections: CommissionCorrectionDto[];
+}
+
+export interface MonthPointsDto {
+  version: number;
+  /** Full months of cooperation */
+  eligibleMonths: number;
+  /** Assigned pupils with paid lessons on the 1st */
+  activeStudents: number;
+  /**
+     * @minimum 0
+     * @maximum 6
+     */
+  tenurePoints: number;
+  /**
+     * @minimum 0
+     * @maximum 4
+     */
+  studentPoints: number;
+  /**
+     * @minimum 0
+     * @maximum 10
+     */
+  points: number;
+  /** Calculated share of one lesson */
+  share: string;
+  /**
+     * Why the points were corrected
+     * @nullable
+     */
+  reason: string | null;
+  calculatedAt: string;
+}
+
+export interface CommissionMonthDto {
+  month: string;
+  teacherName: string;
+  points: MonthPointsDto | null;
+  /** Prices of the used lessons */
+  price: string;
+  /** Commission charged in the month */
+  charged: string;
+  /** Corrections made in the month */
+  corrected: string;
+  total: string;
+  lines: CommissionLineDto[];
+  /** More than 500 lines: the sums cover all of them */
+  truncated: boolean;
+}
+
 export interface CompleteCheckpointDto {
   /**
      * Shown with the frozen skill snapshot
@@ -531,10 +641,23 @@ export interface ConfirmedPayoutResponse {
   [key: string]: unknown;
  }
 
+/**
+ * Why a lesson bought from the teacher was not held; required unless the pupil did not come
+ */
+export type ConfirmLessonOutcomeRequestCause = typeof ConfirmLessonOutcomeRequestCause[keyof typeof ConfirmLessonOutcomeRequestCause];
+
+
+export const ConfirmLessonOutcomeRequestCause = {
+  TEACHER_FAULT: 'TEACHER_FAULT',
+  OTHER: 'OTHER',
+} as const;
+
 export interface ConfirmLessonOutcomeRequest {
   reportId: string;
   basis: string;
   temporaryAccessPermissionId?: string;
+  /** Why a lesson bought from the teacher was not held; required unless the pupil did not come */
+  cause?: ConfirmLessonOutcomeRequestCause;
 }
 
 export interface ConfirmPaymentRequest { [key: string]: unknown }
@@ -772,6 +895,36 @@ export interface ContractRevisionsDto {
   items: ContractRevisionViewDto[];
 }
 
+export interface CorrectCommissionDto {
+  /** What the commission has to be after the change */
+  amount: string;
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+export interface CorrectPointsDto {
+  /** @pattern ^20\d{2}-(?:0[1-9]|1[0-2])$ */
+  month: string;
+  /**
+     * @minimum 0
+     * @maximum 600
+     */
+  eligibleMonths: number;
+  /**
+     * @minimum 0
+     * @maximum 1000
+     */
+  activeStudents: number;
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  reason: string;
+}
+
 export interface CreateCandidateDto {
   /**
      * @minLength 2
@@ -936,6 +1089,15 @@ export interface CreatePeriodDto {
   endsAt: string;
 }
 
+export interface CreatePurchaseDto {
+  /** Subject of the pupil */
+  enrollmentId: string;
+  /** Plan from the price list */
+  planId: string;
+  /** The teacher the family pays */
+  teacherId: string;
+}
+
 /**
  * TEMPORARY_ACCESS: admit the student to limited lessons while the subscription is partly paid. REFUND: ask the director to prepare a refund calculation
  */
@@ -1063,7 +1225,8 @@ export interface CrmDisputeResolutionDto {
   taskId: string;
   version: number;
   status: CrmDisputeResolutionDtoStatus;
-  ledgerPublicationId: string;
+  /** @nullable */
+  ledgerPublicationId: string | null;
   refundAmount: string;
   refundLessons: number;
   currency: string;
@@ -1934,6 +2097,102 @@ export interface FailedMailListDto {
   items: FailedMailDto[];
 }
 
+export type FamilyReceiptDtoState = typeof FamilyReceiptDtoState[keyof typeof FamilyReceiptDtoState];
+
+
+export const FamilyReceiptDtoState = {
+  CHECKING: 'CHECKING',
+  QUESTION: 'QUESTION',
+  VERIFIED: 'VERIFIED',
+  REJECTED: 'REJECTED',
+  REVOKED: 'REVOKED',
+} as const;
+
+export interface NamedDto {
+  id: string;
+  name: string;
+}
+
+export interface ReceiptAllocationDto {
+  purchaseId: string;
+  planCode: string;
+  amount: string;
+  counted: boolean;
+}
+
+export type ReceiptQuestionDtoKind = typeof ReceiptQuestionDtoKind[keyof typeof ReceiptQuestionDtoKind];
+
+
+export const ReceiptQuestionDtoKind = {
+  UNCLEAR: 'UNCLEAR',
+  DUPLICATE: 'DUPLICATE',
+  FAKE: 'FAKE',
+  OTHER_RECIPIENT: 'OTHER_RECIPIENT',
+  DISPUTE: 'DISPUTE',
+} as const;
+
+export interface ReceiptQuestionDto {
+  id: string;
+  kind: ReceiptQuestionDtoKind;
+  note: string;
+  openedBy: string;
+  openedAt: string;
+  /** Only a director can answer it */
+  directorRequired: boolean;
+  /** @nullable */
+  resolvedAt: string | null;
+  /** @nullable */
+  resolution: string | null;
+}
+
+export interface ReceiptRevocationDto {
+  reason: string;
+  revokedAt: string;
+  /** Unused lessons that were closed */
+  retiredLessons: number;
+  /** Lessons used before; their history stays */
+  usedLessons: number;
+}
+
+export interface FamilyReceiptDto {
+  id: string;
+  state: FamilyReceiptDtoState;
+  student: NamedDto;
+  teacher: NamedDto;
+  payer: NamedDto;
+  amount: string;
+  currency: string;
+  paidOn: string;
+  /** @nullable */
+  bankOperationRef: string | null;
+  /** Beneficiary the family was given */
+  beneficiaryName: string;
+  /** Last digits of the account */
+  accountEnd: string;
+  registeredBy: string;
+  registeredAt: string;
+  /** @nullable */
+  verifiedBy: string | null;
+  /** @nullable */
+  verifiedAt: string | null;
+  /** @nullable */
+  rejectionReason: string | null;
+  allocations: ReceiptAllocationDto[];
+  /** Paid to the teacher but not used for lessons: the teacher owes it to the family */
+  unallocated: string;
+  questions: ReceiptQuestionDto[];
+  revocation: ReceiptRevocationDto | null;
+  /** Other receipts to this teacher with the same sum within three days; only a hint */
+  similar: number;
+}
+
+export interface FamilyReceiptPageDto {
+  items: FamilyReceiptDto[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export interface FileAccessResponse {
   objectId: string;
   accessible: true;
@@ -1999,6 +2258,13 @@ export interface GoalCommandResponseDto {
   /** Goal id */
   id: string;
   status: GoalCommandResponseDtoStatus;
+}
+
+export interface HalfPaymentDto {
+  restDueOn: string;
+  reason: string;
+  approvedAt: string;
+  overdue: boolean;
 }
 
 export interface HandoverCommandDto {
@@ -3802,6 +4068,10 @@ export interface MeetDirectorInventoryDto {
   nextSpace: string | null;
 }
 
+export interface MoveRestDto {
+  restDueOn: string;
+}
+
 export type NotificationItemDtoType = typeof NotificationItemDtoType[keyof typeof NotificationItemDtoType];
 
 
@@ -3848,6 +4118,26 @@ export interface NotificationsResponseDto {
   unreadCount: number;
   page: number;
   pageSize: number;
+}
+
+export type OpenQuestionDtoKind = typeof OpenQuestionDtoKind[keyof typeof OpenQuestionDtoKind];
+
+
+export const OpenQuestionDtoKind = {
+  UNCLEAR: 'UNCLEAR',
+  DUPLICATE: 'DUPLICATE',
+  FAKE: 'FAKE',
+  OTHER_RECIPIENT: 'OTHER_RECIPIENT',
+  DISPUTE: 'DISPUTE',
+} as const;
+
+export interface OpenQuestionDto {
+  kind: OpenQuestionDtoKind;
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  note: string;
 }
 
 export type OperatorVersionDtoStatus = typeof OperatorVersionDtoStatus[keyof typeof OperatorVersionDtoStatus];
@@ -4690,6 +4980,61 @@ export interface PublishSaleConditionDto {
   basis: string;
 }
 
+export type PurchaseDtoState = typeof PurchaseDtoState[keyof typeof PurchaseDtoState];
+
+
+export const PurchaseDtoState = {
+  AWAITING_PAYMENT: 'AWAITING_PAYMENT',
+  CHECKING: 'CHECKING',
+  PARTLY_PAID: 'PARTLY_PAID',
+  HALF_OPEN: 'HALF_OPEN',
+  PAID: 'PAID',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface PurchaseRequisitesDto {
+  beneficiaryName: string;
+  accountNumber: string;
+  bankName: string;
+}
+
+export interface PurchaseDto {
+  id: string;
+  state: PurchaseDtoState;
+  student: NamedDto;
+  subject: NamedDto;
+  teacher: NamedDto;
+  enrollmentId: string;
+  contractId: string;
+  planCode: string;
+  lessons: number;
+  listLessonPrice: string;
+  lessonPrice: string;
+  price: string;
+  currency: string;
+  createdAt: string;
+  /** Checked money only */
+  paid: string;
+  due: string;
+  /** Lessons opened so far */
+  opened: number;
+  /** Opened and not used */
+  remaining: number;
+  /** @nullable */
+  expiresAt: string | null;
+  /** Null until the teacher passed both checks: nothing may be paid then */
+  requisites: PurchaseRequisitesDto | null;
+  half: HalfPaymentDto | null;
+  receipts: FamilyReceiptDto[];
+}
+
+export interface PurchasePageDto {
+  items: PurchaseDto[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export interface RecoveryHealthCounts {
   /** @minimum 0 */
   waiting: number;
@@ -4704,6 +5049,14 @@ export interface QueueHealthResponse {
   recovery: RecoveryHealthCounts;
   /** @maxItems 20 */
   latestDead: DeadOutboxStatus[];
+}
+
+export interface ReceiptReasonDto {
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  reason: string;
 }
 
 export type ReconcilePayoutRequestStatus = typeof ReconcilePayoutRequestStatus[keyof typeof ReconcilePayoutRequestStatus];
@@ -5142,6 +5495,23 @@ export interface RegisterContractDto {
   marks?: string[];
 }
 
+export interface RegisterReceiptDto {
+  /** Representative who made the transfer */
+  payerId: string;
+  /** @pattern ^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$ */
+  amount: string;
+  /** Day of the transfer on the receipt */
+  paidOn: string;
+  /** A checked RECEIPT file */
+  documentId: string;
+  /**
+     * Number of the bank operation; one operation is counted once per teacher
+     * @minLength 3
+     * @maxLength 100
+     */
+  bankOperationRef?: string;
+}
+
 export interface ReinviteStaffDto {
   /** Corrects the address before the person has joined */
   email?: string;
@@ -5274,6 +5644,7 @@ export const RequestContractDocumentDtoKind = {
   CONTRACT: 'CONTRACT',
   CONSENT: 'CONSENT',
   EXECUTOR_STATUS: 'EXECUTOR_STATUS',
+  RECEIPT: 'RECEIPT',
 } as const;
 
 export type RequestContractDocumentDtoMimeType = typeof RequestContractDocumentDtoMimeType[keyof typeof RequestContractDocumentDtoMimeType];
@@ -5428,6 +5799,17 @@ export const ResolveLessonDisputeDtoResult = {
   NOT_CONDUCTED: 'NOT_CONDUCTED',
 } as const;
 
+/**
+ * Why the lesson was not held; required for a lesson bought from the teacher
+ */
+export type ResolveLessonDisputeDtoCause = typeof ResolveLessonDisputeDtoCause[keyof typeof ResolveLessonDisputeDtoCause];
+
+
+export const ResolveLessonDisputeDtoCause = {
+  TEACHER_FAULT: 'TEACHER_FAULT',
+  OTHER: 'OTHER',
+} as const;
+
 export interface ResolveLessonDisputeDto {
   reportId: string;
   result: ResolveLessonDisputeDtoResult;
@@ -5448,6 +5830,8 @@ export interface ResolveLessonDisputeDto {
   durationMin?: number;
   /** Existing director admission applicable at actual start. */
   temporaryAccessPermissionId?: string;
+  /** Why the lesson was not held; required for a lesson bought from the teacher */
+  cause?: ResolveLessonDisputeDtoCause;
 }
 
 export type ResolveManagerDisputeDtoDecision = typeof ResolveManagerDisputeDtoDecision[keyof typeof ResolveManagerDisputeDtoDecision];
@@ -5510,6 +5894,27 @@ export interface ResolveManagerRescheduleDto {
   overrideLateRule?: boolean;
   /** @minimum 1 */
   version: number;
+}
+
+/**
+ * REJECTED: the receipt is not counted
+ */
+export type ResolveQuestionDtoResult = typeof ResolveQuestionDtoResult[keyof typeof ResolveQuestionDtoResult];
+
+
+export const ResolveQuestionDtoResult = {
+  CLEARED: 'CLEARED',
+  REJECTED: 'REJECTED',
+} as const;
+
+export interface ResolveQuestionDto {
+  /** REJECTED: the receipt is not counted */
+  result: ResolveQuestionDtoResult;
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  note: string;
 }
 
 export interface RetireSaleConditionDto {
@@ -8124,6 +8529,15 @@ teacherId?: string;
 after?: string;
 };
 
+export type GetDirectorCommissionParams = {
+/**
+ * Leave out for the current month
+ * @pattern ^20\d{2}-(?:0[1-9]|1[0-2])$
+ */
+month?: string;
+teacherId: string;
+};
+
 export type ListConsentWithdrawalsParams = {
 after?: string;
 };
@@ -8246,6 +8660,26 @@ export type ListDirectorStaffKind = typeof ListDirectorStaffKind[keyof typeof Li
 export const ListDirectorStaffKind = {
   MANAGER: 'MANAGER',
   TEACHER: 'TEACHER',
+} as const;
+
+export type ListFamilyReceiptsParams = {
+state?: ListFamilyReceiptsState;
+studentId?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+};
+
+export type ListFamilyReceiptsState = typeof ListFamilyReceiptsState[keyof typeof ListFamilyReceiptsState];
+
+
+export const ListFamilyReceiptsState = {
+  CHECKING: 'CHECKING',
+  QUESTION: 'QUESTION',
+  VERIFIED: 'VERIFIED',
+  REJECTED: 'REJECTED',
+  REVOKED: 'REVOKED',
 } as const;
 
 export type ListManagerContactsParams = {
@@ -8550,6 +8984,26 @@ from: string;
 to: string;
 };
 
+export type ListPurchasesParams = {
+studentId?: string;
+/**
+ * OPEN: money is still expected
+ */
+scope?: ListPurchasesScope;
+/**
+ * @minimum 1
+ */
+page?: number;
+};
+
+export type ListPurchasesScope = typeof ListPurchasesScope[keyof typeof ListPurchasesScope];
+
+
+export const ListPurchasesScope = {
+  OPEN: 'OPEN',
+  ALL: 'ALL',
+} as const;
+
 export type GetStudentHomeworkParams = {
 lessonId?: string;
 /**
@@ -8821,6 +9275,14 @@ export const GetTeacherCheckpointsType = {
   LESSON_4: 'LESSON_4',
   LESSON_8: 'LESSON_8',
 } as const;
+
+export type GetTeacherCommissionParams = {
+/**
+ * Leave out for the current month
+ * @pattern ^20\d{2}-(?:0[1-9]|1[0-2])$
+ */
+month?: string;
+};
 
 export type ListTeacherContractsParams = {
 after?: string;
@@ -9805,6 +10267,76 @@ return schoolFetch<HoursVersionDto>(getPublishAcademyHoursUrl(),
 
 
 
+export const getGetDirectorCommissionUrl = (params: GetDirectorCommissionParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/director/commission?${stringifiedParams}` : `/api/v1/director/commission`
+}
+
+/**
+ * @summary Commission of one teacher
+ */
+export const getDirectorCommission = (params: GetDirectorCommissionParams, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<CommissionMonthDto>(getGetDirectorCommissionUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getCorrectCommissionUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/director/commission/${id}/correct`
+}
+
+/**
+ * @summary Change one commission with a reason; the first record stays
+ */
+export const correctCommission = (id: string,
+    correctCommissionDto: CorrectCommissionDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<CommissionMonthDto>(getCorrectCommissionUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(correctCommissionDto)
+  }
+);}
+
+
+
 export const getListConsentWithdrawalsUrl = (params?: ListConsentWithdrawalsParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -10231,6 +10763,45 @@ return schoolFetch<EscalationDto>(getAcceptDirectorEscalationUrl(id),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(directorEmptyCommandDto)
+  }
+);}
+
+
+
+export const getRevokeFamilyReceiptUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/director/family-receipts/${id}/revoke`
+}
+
+/**
+ * @summary The money did not come or went back: close the unused lessons
+ */
+export const revokeFamilyReceipt = (id: string,
+    receiptReasonDto: ReceiptReasonDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<FamilyReceiptDto>(getRevokeFamilyReceiptUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(receiptReasonDto)
   }
 );}
 
@@ -10881,6 +11452,45 @@ export const getDirectorPeriodDisputes = (id: string,
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export const getApproveHalfPaymentUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/director/purchases/${id}/half`
+}
+
+/**
+ * @summary Open half of the lessons after half of the price; once per purchase
+ */
+export const approveHalfPayment = (id: string,
+    approveHalfDto: ApproveHalfDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<PurchaseDto>(getApproveHalfPaymentUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(approveHalfDto)
   }
 );}
 
@@ -11765,6 +12375,45 @@ return schoolFetch<ExecutorStatusDto>(getDecideExecutorStatusUrl(id,statusId),
 
 
 
+export const getCorrectTeacherPointsUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/director/teachers/${id}/points`
+}
+
+/**
+ * @summary Correct the points of a month; commission already charged gets the difference
+ */
+export const correctTeacherPoints = (id: string,
+    correctPointsDto: CorrectPointsDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<MonthPointsDto>(getCorrectTeacherPointsUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(correctPointsDto)
+  }
+);}
+
+
+
 export const getDecideRequisitesUrl = (id: string,
     requisitesId: string,) => {
 
@@ -12166,6 +12815,226 @@ export const getRepeatFailedMailUrl = (id: string,) => {
 export const repeatFailedMail = (id: string, options?: Parameters<typeof schoolFetch>[1]) => {
 
   return schoolFetch<RepeatedMailDto>(getRepeatFailedMailUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export const getListFamilyReceiptsUrl = (params?: ListFamilyReceiptsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/family-receipts?${stringifiedParams}` : `/api/v1/family-receipts`
+}
+
+/**
+ * @summary Receipts of transfers to teachers
+ */
+export const listFamilyReceipts = (params?: ListFamilyReceiptsParams, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<FamilyReceiptPageDto>(getListFamilyReceiptsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getAllocateFamilyReceiptUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/family-receipts/${id}/allocate`
+}
+
+/**
+ * @summary Use what is left on a receipt for another purchase from the same teacher
+ */
+export const allocateFamilyReceipt = (id: string,
+    allocateReceiptDto: AllocateReceiptDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<FamilyReceiptDto>(getAllocateFamilyReceiptUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(allocateReceiptDto)
+  }
+);}
+
+
+
+export const getGetFamilyReceiptDocumentUrlUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/family-receipts/${id}/document`
+}
+
+/**
+ * @summary Short-lived address of the receipt file; every issue is logged
+ */
+export const getFamilyReceiptDocumentUrl = (id: string, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<ContractDocumentUrlDto>(getGetFamilyReceiptDocumentUrlUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getQuestionFamilyReceiptUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/family-receipts/${id}/question`
+}
+
+/**
+ * @summary Something is wrong with the receipt: lessons stay closed until it is answered
+ */
+export const questionFamilyReceipt = (id: string,
+    openQuestionDto: OpenQuestionDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<FamilyReceiptDto>(getQuestionFamilyReceiptUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(openQuestionDto)
+  }
+);}
+
+
+
+export const getAnswerFamilyReceiptUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/family-receipts/${id}/question/answer`
+}
+
+/**
+ * @summary Close the question: the receipt is clear or is not counted
+ */
+export const answerFamilyReceipt = (id: string,
+    resolveQuestionDto: ResolveQuestionDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<FamilyReceiptDto>(getAnswerFamilyReceiptUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(resolveQuestionDto)
+  }
+);}
+
+
+
+export const getEscalateFamilyReceiptUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/family-receipts/${id}/question/escalate`
+}
+
+/**
+ * @summary Hand the question over to the director
+ */
+export const escalateFamilyReceipt = (id: string, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<FamilyReceiptDto>(getEscalateFamilyReceiptUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export const getVerifyFamilyReceiptUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/family-receipts/${id}/verify`
+}
+
+/**
+ * @summary The receipt is clear: count the money and open the lessons at once
+ */
+export const verifyFamilyReceipt = (id: string, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<FamilyReceiptDto>(getVerifyFamilyReceiptUrl(id),
   {
     ...options,
     method: 'POST'
@@ -15171,6 +16040,201 @@ return schoolFetch<PublicLeadReceiptDto>(getSubmitPublicLeadUrl(),
 
 
 
+export const getListPurchasesUrl = (params?: ListPurchasesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/purchases?${stringifiedParams}` : `/api/v1/purchases`
+}
+
+/**
+ * @summary Lessons families buy from teachers
+ */
+export const listPurchases = (params?: ListPurchasesParams, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<PurchasePageDto>(getListPurchasesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getCreatePurchaseUrl = () => {
+
+
+
+
+  return `/api/v1/purchases`
+}
+
+/**
+ * @summary Agree a plan with the family; needs a contract with the teacher and a checked teacher
+ */
+export const createPurchase = (createPurchaseDto: CreatePurchaseDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<PurchaseDto>(getCreatePurchaseUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(createPurchaseDto)
+  }
+);}
+
+
+
+export const getGetPurchaseUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/purchases/${id}`
+}
+
+/**
+ * @summary One purchase with its money and lessons
+ */
+export const getPurchase = (id: string, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<PurchaseDto>(getGetPurchaseUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getClosePurchaseUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/purchases/${id}/close`
+}
+
+/**
+ * @summary Close a purchase nobody paid for
+ */
+export const closePurchase = (id: string, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<PurchaseDto>(getClosePurchaseUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export const getRegisterFamilyReceiptUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/purchases/${id}/receipts`
+}
+
+/**
+ * @summary Attach the receipt of a transfer to the teacher
+ */
+export const registerFamilyReceipt = (id: string,
+    registerReceiptDto: RegisterReceiptDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<FamilyReceiptDto>(getRegisterFamilyReceiptUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(registerReceiptDto)
+  }
+);}
+
+
+
+export const getMoveRestDateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/purchases/${id}/rest-date`
+}
+
+/**
+ * @summary Agree another day for the rest of the price
+ */
+export const moveRestDate = (id: string,
+    moveRestDto: MoveRestDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<PurchaseDto>(getMoveRestDateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(moveRestDto)
+  }
+);}
+
+
+
 export const getGetComponentStatusUrl = () => {
 
 
@@ -17499,6 +18563,37 @@ export const publishTeacherReport = (checkpointId: string, options?: Parameters<
   {
     ...options,
     method: 'POST'
+
+
+  }
+);}
+
+
+
+export const getGetTeacherCommissionUrl = (params?: GetTeacherCommissionParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/teacher/commission?${stringifiedParams}` : `/api/v1/teacher/commission`
+}
+
+/**
+ * @summary The teacher's own commission
+ */
+export const getTeacherCommission = (params?: GetTeacherCommissionParams, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<CommissionMonthDto>(getGetTeacherCommissionUrl(params),
+  {
+    ...options,
+    method: 'GET'
 
 
   }

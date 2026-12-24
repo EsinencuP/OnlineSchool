@@ -5,12 +5,12 @@ import {
   addCalendarMonths,
 } from '../../apps/api/dist/modules/finance/teacher-rate.service.js';
 
-test('full rate calculation: all 200/220/250 boundaries, never ordinary 230 MDL', () => {
+test('the share grows by five lei with every point, from 200 to 250', () => {
   for (let months = 0; months <= 30; months++)
     for (let students = 0; students <= 20; students++) {
       const tenure = Math.min(6, Math.floor(months / 2));
       const pupils = Math.min(4, Math.floor(students / 2));
-      const expected = tenure + pupils < 5 ? '200' : tenure + pupils < 10 ? '220' : '250';
+      const expected = String(200 + 5 * (tenure + pupils));
       const actual = ordinaryRate(months, students);
       expect(actual.points).toBe(tenure + pupils);
       expect(actual.rate.toString()).toBe(expected);

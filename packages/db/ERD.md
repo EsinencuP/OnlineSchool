@@ -79,6 +79,97 @@ erDiagram
     DateTime created_at
     DateTime updated_at
   }
+  commission_adjustments {
+    String id PK
+    String charge_id
+    Decimal delta
+    String reason
+    String financial_period_id
+    String author_id
+    DateTime effective_at
+    String source_operation_id
+    DateTime created_at
+  }
+  staff_accounts ||--o{ commission_adjustments : "author"
+  commission_charges ||--o{ commission_adjustments : "charge"
+  financial_periods ||--o{ commission_adjustments : "financial_period"
+  commission_charges {
+    String id PK
+    String teacher_id
+    String paid_right_id
+    String lesson_occurrence_id
+    String consumption_id
+    String reason
+    Decimal price
+    Int points
+    AccrualRateBasis share_basis
+    Decimal share
+    Decimal amount
+    String currency
+    String terms_contract_id
+    String financial_period_id
+    DateTime charged_at
+    String reversed_by_id
+    String source_operation_id
+    DateTime created_at
+  }
+  entitlement_consumptions o|--o{ commission_charges : "consumption"
+  financial_periods ||--o{ commission_charges : "financial_period"
+  lesson_occurrences ||--o{ commission_charges : "lesson_occurrence"
+  paid_rights ||--o{ commission_charges : "paid_right"
+  commission_adjustments o|--o| commission_charges : "reversed_by"
+  teacher_accounts ||--o{ commission_charges : "teacher"
+  contracts ||--o{ commission_charges : "terms_contract"
+  commission_disputes {
+    String id PK
+    String charge_id
+    String reason
+    DateTime opened_at
+    DateTime resolved_at
+    String resolved_by_id
+    String resolution
+    String adjustment_id
+    String source_operation_id
+  }
+  commission_adjustments o|--o{ commission_disputes : "adjustment"
+  commission_charges ||--o{ commission_disputes : "charge"
+  staff_accounts o|--o{ commission_disputes : "resolved_by"
+  commission_payment_allocations {
+    String payment_id
+    String statement_id
+    Decimal amount
+  }
+  commission_payments ||--o{ commission_payment_allocations : "payment"
+  commission_statements ||--o{ commission_payment_allocations : "statement"
+  commission_payments {
+    String id PK
+    String teacher_id
+    Decimal amount
+    String currency
+    DateTime received_at
+    String bank_operation_ref
+    String registered_by_id
+    String confirmed_by_id
+    DateTime confirmed_at
+    String source_operation_id
+    DateTime created_at
+  }
+  staff_accounts o|--o{ commission_payments : "confirmed_by"
+  staff_accounts ||--o{ commission_payments : "registered_by"
+  teacher_accounts o|--o{ commission_payments : "teacher"
+  commission_statements {
+    String id PK
+    String teacher_id
+    String financial_period_id
+    Decimal charged
+    Decimal adjusted
+    Decimal disputed
+    DateTime published_at
+    DateTime answered_at
+    String source_operation_id
+  }
+  financial_periods ||--o{ commission_statements : "financial_period"
+  teacher_accounts ||--o{ commission_statements : "teacher"
   confirmed_payouts {
     String id PK
     String attempt_id
@@ -225,6 +316,29 @@ erDiagram
   staff_accounts o|--o{ crm_tasks : "fk_task_assigned_staff"
   staff_accounts o|--o{ crm_tasks : "fk_task_resolved_staff"
   outbox_events o|--o{ crm_tasks : "fk_t04_crm_source_event"
+  discount_approvals {
+    String id PK
+    String student_id
+    Int percent_bps
+    String basis
+    String note
+    String status
+    String sale_condition_id
+    Int max_lessons
+    String rules_version
+    String requested_by_id
+    String decided_by_id
+    DateTime decided_at
+    String decision_reason
+    DateTime expires_at
+    DateTime consumed_at
+    String source_operation_id
+    DateTime created_at
+  }
+  staff_accounts o|--o{ discount_approvals : "decided_by"
+  staff_accounts ||--o{ discount_approvals : "requested_by"
+  sale_conditions o|--o{ discount_approvals : "sale_condition"
+  students ||--o{ discount_approvals : "student"
   education_report_reads {
     String id PK
     String report_id
@@ -258,6 +372,7 @@ erDiagram
   teacher_accounts o|--o{ education_reports : "fk_t04_education_report_published_by"
   education_reports o|--o| education_reports : "fk_t04_education_report_supersedes_report"
   entitlement_adjustments {
+    String revocation_id
     String refund_id
     String id PK
     String grant_id
@@ -272,12 +387,14 @@ erDiagram
     DateTime created_at
     DateTime updated_at
   }
+  payment_revocations o|--o{ entitlement_adjustments : "revocation"
   refund_records o|--o{ entitlement_adjustments : "refund"
   entitlement_grants ||--o{ entitlement_adjustments : "fk_t03_entitlement_adjustment_grant"
   entitlement_consumptions o|--o{ entitlement_adjustments : "fk_t03_entitlement_adjustment_original_consumption"
   staff_accounts ||--o{ entitlement_adjustments : "fk_t03_entitlement_adjustment_author"
   financial_periods ||--o{ entitlement_adjustments : "fk_t03_entitlement_adjustment_financial_period"
   entitlement_consumptions {
+    String paid_right_id
     String id PK
     String grant_id
     String subscription_id
@@ -293,6 +410,7 @@ erDiagram
     DateTime created_at
     DateTime updated_at
   }
+  paid_rights o|--o{ entitlement_consumptions : "paid_right"
   entitlement_grants ||--o{ entitlement_consumptions : "fk_t03_entitlement_consumption_grant"
   subscriptions ||--o{ entitlement_consumptions : "fk_t03_entitlement_consumption_subscription"
   lesson_occurrences ||--o{ entitlement_consumptions : "fk_t03_entitlement_consumption_lesson_occurrence"
@@ -408,6 +526,16 @@ erDiagram
   }
   course_groups ||--o{ group_sessions : "fk_group_session_group"
   teacher_accounts ||--o{ group_sessions : "fk_group_session_teacher"
+  half_payment_approvals {
+    String subscription_id PK
+    DateTime rest_due_on
+    String reason
+    String approved_by_id
+    DateTime approved_at
+    String source_operation_id
+  }
+  staff_accounts ||--o{ half_payment_approvals : "approved_by"
+  subscriptions ||--o| half_payment_approvals : "subscription"
   homework_assignment_attachments {
     String assignment_id
     String file_id
@@ -636,6 +764,9 @@ erDiagram
   teacher_accounts ||--o{ learning_goals : "author_ref"
   teacher_accounts ||--o{ learning_goals : "editor_ref"
   ledger_documents {
+    String commission_charge_id
+    String commission_adjustment_id
+    String commission_payment_id
     String refund_approval_id
     String refund_transfer_id
     String distribution_id
@@ -651,6 +782,9 @@ erDiagram
     DateTime created_at
     DateTime updated_at
   }
+  commission_adjustments o|--o| ledger_documents : "commission_adjustment"
+  commission_charges o|--o| ledger_documents : "commission_charge"
+  commission_payments o|--o| ledger_documents : "commission_payment"
   refund_records o|--o| ledger_documents : "refund_approval"
   refund_transfers o|--o| ledger_documents : "refund_transfer"
   payment_distributions o|--o| ledger_documents : "fk_ledger_document_distribution"
@@ -962,6 +1096,20 @@ erDiagram
     DateTime updated_at
   }
   audit_events ||--o{ outbox_events : "fk_t04_outbox_event_audit_event"
+  paid_rights {
+    String id PK
+    String grant_id
+    String subscription_id
+    Int number
+    Decimal list_price
+    Decimal paid_price
+    DateTime expires_at
+    String retired_by_adjustment_id
+    DateTime created_at
+  }
+  entitlement_grants ||--o{ paid_rights : "grant"
+  entitlement_adjustments o|--o{ paid_rights : "retired_by_adjustment"
+  subscriptions ||--o{ paid_rights : "subscription"
   payment_allocation_corrections {
     String id PK
     String source_distribution_id
@@ -982,6 +1130,7 @@ erDiagram
   staff_accounts ||--o{ payment_allocation_corrections : "proposer"
   staff_accounts o|--o{ payment_allocation_corrections : "decider"
   payment_distributions {
+    String approved_by_staff_id
     Boolean manager_prepared
     String id PK
     String payment_id
@@ -995,10 +1144,19 @@ erDiagram
     DateTime created_at
     DateTime updated_at
   }
+  staff_accounts o|--o{ payment_distributions : "approved_by_staff"
   payment_receipts ||--o{ payment_distributions : "fk_t03_payment_distribution_payment"
   subscriptions ||--o{ payment_distributions : "fk_t03_payment_distribution_subscription"
   staff_accounts o|--o{ payment_distributions : "fk_t03_payment_distribution_approved_by_director"
   payment_receipts {
+    String executor_teacher_id
+    String requisites_id
+    String payer_id
+    String receipt_document_id
+    String bank_operation_ref
+    String verified_by_id
+    DateTime verified_at
+    String verification_operation_id
     ManagerPaymentMethod method
     ManagerPaymentPurpose purpose
     DateTime received_at
@@ -1022,10 +1180,27 @@ erDiagram
     DateTime created_at
     DateTime updated_at
   }
+  teacher_accounts o|--o{ payment_receipts : "executor_teacher"
+  representatives o|--o{ payment_receipts : "payer"
+  private_documents o|--o{ payment_receipts : "receipt_document"
+  teacher_requisites o|--o{ payment_receipts : "requisites"
+  staff_accounts o|--o{ payment_receipts : "verified_by"
   staff_accounts o|--o{ payment_receipts : "rejected_by_staff"
   students o|--o{ payment_receipts : "fk_payment_contact_student"
   staff_accounts ||--o{ payment_receipts : "fk_t03_payment_receipt_registered_by_manager"
   staff_accounts o|--o{ payment_receipts : "fk_t03_payment_receipt_confirmed_by_director"
+  payment_revocations {
+    String id PK
+    String receipt_id
+    String reason
+    Int retired_rights
+    Int used_rights
+    String decided_by_id
+    DateTime revoked_at
+    String source_operation_id
+  }
+  staff_accounts ||--o{ payment_revocations : "decided_by"
+  payment_receipts ||--o| payment_revocations : "receipt"
   payout_attempts {
     String id PK
     String obligation_id
@@ -1100,6 +1275,22 @@ erDiagram
   teacher_accounts o|--o{ progress_checkpoints : "completed_by_ref"
   student_subject_enrollments ||--o{ progress_checkpoints : "fk_t04_progress_checkpoint_enrollment"
   lesson_actual_outcomes ||--o{ progress_checkpoints : "fk_t04_progress_checkpoint_lesson_actual_outcome"
+  receipt_cases {
+    String id PK
+    String receipt_id
+    String kind
+    String note
+    String opened_by_id
+    DateTime opened_at
+    Boolean director_required
+    String resolved_by_id
+    DateTime resolved_at
+    String resolution
+    String source_operation_id
+  }
+  staff_accounts ||--o{ receipt_cases : "opened_by"
+  payment_receipts ||--o{ receipt_cases : "receipt"
+  staff_accounts o|--o{ receipt_cases : "resolved_by"
   recovery_authorizations {
     String id PK
     String subject_account_id
@@ -1630,6 +1821,10 @@ erDiagram
   }
   manager_subscriptions ||--o{ subscription_freezes : "subscription"
   subscriptions {
+    String executor_teacher_id
+    String contract_id
+    Decimal list_unit_price
+    String discount_approval_id
     String id PK
     String enrollment_id
     String sale_condition_id
@@ -1646,6 +1841,9 @@ erDiagram
     DateTime created_at
     DateTime updated_at
   }
+  contracts o|--o{ subscriptions : "contract"
+  discount_approvals o|--o| subscriptions : "discount_approval"
+  teacher_accounts o|--o{ subscriptions : "executor_teacher"
   student_subject_enrollments ||--o{ subscriptions : "fk_t03_subscription_enrollment"
   sale_conditions ||--o{ subscriptions : "fk_t03_subscription_sale_condition"
   task_escalations {
@@ -1866,6 +2064,22 @@ erDiagram
   students ||--o{ teacher_meet_spaces : "student"
   teacher_accounts ||--o{ teacher_meet_spaces : "teacher"
   staff_accounts o|--o{ teacher_meet_spaces : "retired_by"
+  teacher_month_points {
+    String id PK
+    String teacher_id
+    DateTime month
+    Int version
+    Int eligible_months
+    Int active_students
+    Int tenure_points
+    Int student_points
+    String reason
+    String author_id
+    DateTime calculated_at
+    String source_operation_id
+  }
+  staff_accounts o|--o{ teacher_month_points : "author"
+  teacher_accounts ||--o{ teacher_month_points : "teacher"
   teacher_rate_promises {
     String id PK
     String teacher_id

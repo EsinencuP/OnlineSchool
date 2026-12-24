@@ -24,7 +24,7 @@ export const CONTRACT_KINDS = [
 ] as const;
 /** TEACHER_RULES is accepted in the cabinet and never signed as a contract. */
 export const REVISION_KINDS = [...CONTRACT_KINDS, 'TEACHER_RULES'] as const;
-export const DOCUMENT_KINDS = ['CONTRACT', 'CONSENT', 'EXECUTOR_STATUS'] as const;
+export const DOCUMENT_KINDS = ['CONTRACT', 'CONSENT', 'EXECUTOR_STATUS', 'RECEIPT'] as const;
 export type ContractKindDto = (typeof CONTRACT_KINDS)[number];
 export const CONTRACT_LOCALES = ['ro', 'ru'] as const;
 export const DOCUMENT_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;

@@ -24,7 +24,7 @@ export function studentSubjectsSql(student: IStudentContext): Prisma.Sql {
     SELECT s.*,root.id AS manager_id,coalesce(root.ends_at,s.valid_to) AS display_end,
       coalesce(s.valid_to>${now},true) AS period_current,
       coalesce(s.frozen_from<=${now} AND s.frozen_until>${now},false) AS is_frozen,
-      t03_paid_at(s.id,${now})>=s.full_price AS fully_paid
+      rights_open(s.id,${now}) AS fully_paid
     FROM subscriptions s JOIN enrollments e ON e.id=s.enrollment_id
     JOIN sale_conditions sc ON sc.id=s.sale_condition_id
     LEFT JOIN manager_subscription_periods link ON link.financial_subscription_id=s.id
@@ -47,10 +47,10 @@ export function studentSubjectsSql(student: IStudentContext): Prisma.Sql {
     FROM grants g LEFT JOIN adjustments a ON a.grant_id=g.id LEFT JOIN consumptions c ON c.grant_id=g.id
     GROUP BY g.subscription_id
   ), payment_epochs AS (
-    SELECT d.subscription_id,max(greatest(d.approved_at,r.confirmed_by_director_at)) AS latest
+    SELECT d.subscription_id,max(greatest(d.approved_at,coalesce(r.confirmed_by_director_at,r.verified_at))) AS latest
     FROM selected_periods s JOIN payment_distributions d ON d.subscription_id=s.id
     JOIN payment_receipts r ON r.id=d.payment_id
-    WHERE d.approved_at<=${now} AND r.confirmed_by_director_at<=${now}
+    WHERE d.approved_at<=${now} AND coalesce(r.confirmed_by_director_at,r.verified_at)<=${now}
     GROUP BY d.subscription_id
   ), permissions AS (
     SELECT p.* FROM temporary_access_permissions p

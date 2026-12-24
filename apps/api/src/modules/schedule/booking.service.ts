@@ -16,14 +16,15 @@ import { occurrences, timezone } from './recurrence.js';
 
 export async function admission(
   tx: Prisma.TransactionClient,
-  enrollment: string,
+  target: { enrollmentId: string; teacherId: string },
   time: Date,
   preferredPermissionId?: string,
 ) {
   const paid = await tx.$queryRaw<{ ok: boolean }[]>`SELECT EXISTS(
     SELECT 1 FROM subscriptions sub JOIN entitlement_grants g ON g.subscription_id=sub.id
-    WHERE sub.enrollment_id=${enrollment}::uuid AND ${lessonSubscriptionWindowSql(time)}
-      AND g.granted_at<=${time} AND t03_paid_at(sub.id,${time})>=sub.full_price
+    WHERE sub.enrollment_id=${target.enrollmentId}::uuid AND ${lessonSubscriptionWindowSql(time)}
+      AND (sub.executor_teacher_id IS NULL OR sub.executor_teacher_id=${target.teacherId}::uuid)
+      AND g.granted_at<=${time} AND rights_open(sub.id,${time})
       AND g.quantity+coalesce((SELECT sum(delta_quantity) FROM entitlement_adjustments WHERE grant_id=g.id AND effective_at<=${time}),0)
         -coalesce((SELECT sum(quantity) FROM entitlement_consumptions WHERE grant_id=g.id AND consumed_at<=${time}
           AND (cancelled_at IS NULL OR cancelled_at>${time})),0)>0
@@ -32,8 +33,8 @@ export async function admission(
   const permissions = await tx.$queryRaw<
     { id: string }[]
   >`SELECT p.id FROM temporary_access_permissions p JOIN subscriptions sub ON sub.id=p.subscription_id
-    WHERE sub.enrollment_id=${enrollment}::uuid AND ${lessonSubscriptionWindowSql(time)}
-      AND t03_paid_at(sub.id,${time})<sub.full_price
+    WHERE sub.enrollment_id=${target.enrollmentId}::uuid AND ${lessonSubscriptionWindowSql(time)}
+      AND NOT rights_open(sub.id,${time})
       AND (${preferredPermissionId ?? null}::uuid IS NULL OR p.id=${preferredPermissionId ?? null}::uuid)
       AND ${directorAdmissionWindowSql(time)}
       AND t03_admission_slots_used(p.id,NULL,NULL)<p.max_lessons
@@ -135,7 +136,7 @@ export class BookingService {
     if (!trial) await this.lessonLength(ctx, a.enrollment_id, (+end - +start) / 60000);
     const allowed = trial
       ? { paid: true, permissionId: null }
-      : await admission(ctx.tx, a.enrollment_id, start);
+      : await admission(ctx.tx, { enrollmentId: a.enrollment_id, teacherId: a.teacher_id }, start);
     const lesson = await ctx.tx.lessonOccurrence.create({
       data: {
         kind: trial ? 'TRIAL' : 'REGULAR',
@@ -225,7 +226,11 @@ export class BookingService {
       }
       const a = await this.assignment(ctx, slot.teaching_assignment_id, o.start, o.end);
       await this.resources(ctx, a.teacher_id, o.start, o.end);
-      const allowed = await admission(ctx.tx, a.enrollment_id, o.start);
+      const allowed = await admission(
+        ctx.tx,
+        { enrollmentId: a.enrollment_id, teacherId: a.teacher_id },
+        o.start,
+      );
       const lesson = await ctx.tx.lessonOccurrence.create({
         data: {
           enrollment_id: slot.enrollment_id,

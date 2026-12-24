@@ -418,6 +418,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/director/commission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Commission of one teacher */
+        get: operations["getDirectorCommission"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/director/commission/{id}/correct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change one commission with a reason; the first record stays */
+        post: operations["correctCommission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/director/consent-withdrawals": {
         parameters: {
             query?: never;
@@ -633,6 +667,23 @@ export interface paths {
         put?: never;
         /** Take responsibility for an escalated task; the task stays open, the client keeps their manager */
         post: operations["acceptDirectorEscalation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/director/family-receipts/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The money did not come or went back: close the unused lessons */
+        post: operations["revokeFamilyReceipt"];
         delete?: never;
         options?: never;
         head?: never;
@@ -941,6 +992,23 @@ export interface paths {
         get: operations["getDirectorPeriodDisputes"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/director/purchases/{id}/half": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open half of the lessons after half of the price; once per purchase */
+        post: operations["approveHalfPayment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1339,6 +1407,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/director/teachers/{id}/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Correct the points of a month; commission already charged gets the difference */
+        post: operations["correctTeacherPoints"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/director/teachers/{id}/requisites/{requisitesId}/decision": {
         parameters: {
             query?: never;
@@ -1552,6 +1637,125 @@ export interface paths {
         put?: never;
         /** Send the letter once more */
         post: operations["repeatFailedMail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family-receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Receipts of transfers to teachers */
+        get: operations["listFamilyReceipts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family-receipts/{id}/allocate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Use what is left on a receipt for another purchase from the same teacher */
+        post: operations["allocateFamilyReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family-receipts/{id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Short-lived address of the receipt file; every issue is logged */
+        get: operations["getFamilyReceiptDocumentUrl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family-receipts/{id}/question": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Something is wrong with the receipt: lessons stay closed until it is answered */
+        post: operations["questionFamilyReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family-receipts/{id}/question/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close the question: the receipt is clear or is not counted */
+        post: operations["answerFamilyReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family-receipts/{id}/question/escalate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand the question over to the director */
+        post: operations["escalateFamilyReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family-receipts/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The receipt is clear: count the money and open the lessons at once */
+        post: operations["verifyFamilyReceipt"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2949,6 +3153,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lessons families buy from teachers */
+        get: operations["listPurchases"];
+        put?: never;
+        /** Agree a plan with the family; needs a contract with the teacher and a checked teacher */
+        post: operations["createPurchase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One purchase with its money and lessons */
+        get: operations["getPurchase"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a purchase nobody paid for */
+        post: operations["closePurchase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach the receipt of a transfer to the teacher */
+        post: operations["registerFamilyReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases/{id}/rest-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agree another day for the rest of the price */
+        post: operations["moveRestDate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/qa/components": {
         parameters: {
             query?: never;
@@ -4284,6 +4574,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/commission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The teacher's own commission */
+        get: operations["getTeacherCommission"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teacher/contracts": {
         parameters: {
             query?: never;
@@ -5138,6 +5445,12 @@ export interface components {
             subscriptionId: string;
             amount: string;
         };
+        AllocateReceiptDto: {
+            /** Format: uuid */
+            purchaseId: string;
+            /** @example 350.00 */
+            amount: string;
+        };
         AllocationCorrectionDto: {
             /** Format: uuid */
             id: string;
@@ -5228,6 +5541,14 @@ export interface components {
             version: number;
         };
         ApproveDistributionRequest: Record<string, never>;
+        ApproveHalfDto: {
+            /**
+             * Format: date
+             * @description Day by which the family pays the rest
+             */
+            restDueOn: string;
+            reason: string;
+        };
         ApproveRequestCommandDto: {
             /** @description TEMPORARY_ACCESS: lesson limit; defaults to the manager proposal */
             maxLessons?: number;
@@ -5349,6 +5670,53 @@ export interface components {
             /** @description Revision from the director dispute register preview. Required if cases remain open. */
             disputesRevision?: string;
         };
+        CommissionCorrectionDto: {
+            delta: string;
+            reason: string;
+            /** Format: date-time */
+            at: string;
+        };
+        CommissionLineDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            chargedAt: string;
+            /** Format: date-time */
+            lessonAt: string;
+            studentName: string;
+            subjectName: string;
+            /** @enum {string} */
+            reason: "LESSON" | "LATE_CANCELLATION" | "NO_SHOW" | "TEACHER_FAULT";
+            /** @description Number of the paid lesson in its purchase */
+            rightNumber: number;
+            price: string;
+            points: number;
+            /** @enum {string} */
+            shareBasis: "POINTS_LINEAR" | "INDIVIDUAL_PROMISE" | "FIXED_LATE_CANCELLATION";
+            share: string;
+            /** @description As it was first charged */
+            charged: string;
+            /** @description Now, with every correction */
+            amount: string;
+            currency: string;
+            reversed: boolean;
+            corrections: components["schemas"]["CommissionCorrectionDto"][];
+        };
+        CommissionMonthDto: {
+            month: string;
+            teacherName: string;
+            points: components["schemas"]["MonthPointsDto"] | null;
+            /** @description Prices of the used lessons */
+            price: string;
+            /** @description Commission charged in the month */
+            charged: string;
+            /** @description Corrections made in the month */
+            corrected: string;
+            total: string;
+            lines: components["schemas"]["CommissionLineDto"][];
+            /** @description More than 500 lines: the sums cover all of them */
+            truncated: boolean;
+        };
         CompleteCheckpointDto: {
             /** @description Shown with the frozen skill snapshot */
             teacherSummary: string;
@@ -5409,6 +5777,11 @@ export interface components {
             basis: string;
             /** Format: uuid */
             temporaryAccessPermissionId?: string;
+            /**
+             * @description Why a lesson bought from the teacher was not held; required unless the pupil did not come
+             * @enum {string}
+             */
+            cause?: "TEACHER_FAULT" | "OTHER";
         };
         ConfirmPaymentRequest: Record<string, never>;
         ConfirmUploadResponseDto: {
@@ -5556,6 +5929,20 @@ export interface components {
             /** @description The latest text of this kind and language */
             current: boolean;
         };
+        CorrectCommissionDto: {
+            /**
+             * @description What the commission has to be after the change
+             * @example 120.00
+             */
+            amount: string;
+            reason: string;
+        };
+        CorrectPointsDto: {
+            month: string;
+            eligibleMonths: number;
+            activeStudents: number;
+            reason: string;
+        };
         CreateCandidateDto: {
             fullName: string;
             email: string;
@@ -5649,6 +6036,23 @@ export interface components {
              */
             endsAt: string;
         };
+        CreatePurchaseDto: {
+            /**
+             * Format: uuid
+             * @description Subject of the pupil
+             */
+            enrollmentId: string;
+            /**
+             * Format: uuid
+             * @description Plan from the price list
+             */
+            planId: string;
+            /**
+             * Format: uuid
+             * @description The teacher the family pays
+             */
+            teacherId: string;
+        };
         CreateRequestDto: {
             /**
              * @description TEMPORARY_ACCESS: admit the student to limited lessons while the subscription is partly paid. REFUND: ask the director to prepare a refund calculation
@@ -5688,7 +6092,7 @@ export interface components {
             /** @enum {string} */
             status: "RESOLVED";
             /** Format: uuid */
-            ledgerPublicationId: string;
+            ledgerPublicationId: string | null;
             refundAmount: string;
             refundLessons: number;
             currency: string;
@@ -6219,6 +6623,44 @@ export interface components {
         FailedMailListDto: {
             items: components["schemas"]["FailedMailDto"][];
         };
+        FamilyReceiptDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            state: "CHECKING" | "QUESTION" | "VERIFIED" | "REJECTED" | "REVOKED";
+            student: components["schemas"]["NamedDto"];
+            teacher: components["schemas"]["NamedDto"];
+            payer: components["schemas"]["NamedDto"];
+            amount: string;
+            currency: string;
+            /** Format: date */
+            paidOn: string;
+            bankOperationRef: string | null;
+            /** @description Beneficiary the family was given */
+            beneficiaryName: string;
+            /** @description Last digits of the account */
+            accountEnd: string;
+            registeredBy: string;
+            /** Format: date-time */
+            registeredAt: string;
+            verifiedBy: string | null;
+            /** Format: date-time */
+            verifiedAt: string | null;
+            rejectionReason: string | null;
+            allocations: components["schemas"]["ReceiptAllocationDto"][];
+            /** @description Paid to the teacher but not used for lessons: the teacher owes it to the family */
+            unallocated: string;
+            questions: components["schemas"]["ReceiptQuestionDto"][];
+            revocation: components["schemas"]["ReceiptRevocationDto"] | null;
+            /** @description Other receipts to this teacher with the same sum within three days; only a hint */
+            similar: number;
+        };
+        FamilyReceiptPageDto: {
+            items: components["schemas"]["FamilyReceiptDto"][];
+            total: number;
+            page: number;
+            pageSize: number;
+        };
         FileAccessResponse: {
             /** Format: uuid */
             objectId: string;
@@ -6272,6 +6714,14 @@ export interface components {
             id: string;
             /** @enum {string} */
             status: "ACTIVE" | "ACHIEVED" | "PAUSED" | "ARCHIVED";
+        };
+        HalfPaymentDto: {
+            /** Format: date */
+            restDueOn: string;
+            reason: string;
+            /** Format: date-time */
+            approvedAt: string;
+            overdue: boolean;
         };
         HandoverCommandDto: {
             /**
@@ -7321,6 +7771,31 @@ export interface components {
             /** Format: date-time */
             queuedAt: string;
         };
+        MonthPointsDto: {
+            version: number;
+            /** @description Full months of cooperation */
+            eligibleMonths: number;
+            /** @description Assigned pupils with paid lessons on the 1st */
+            activeStudents: number;
+            tenurePoints: number;
+            studentPoints: number;
+            points: number;
+            /** @description Calculated share of one lesson */
+            share: string;
+            /** @description Why the points were corrected */
+            reason: string | null;
+            /** Format: date-time */
+            calculatedAt: string;
+        };
+        MoveRestDto: {
+            /** Format: date */
+            restDueOn: string;
+        };
+        NamedDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         NextLessonDto: {
             /** Format: uuid */
             lessonId: string;
@@ -7357,6 +7832,11 @@ export interface components {
             unreadCount: number;
             page: number;
             pageSize: number;
+        };
+        OpenQuestionDto: {
+            /** @enum {string} */
+            kind: "UNCLEAR" | "DUPLICATE" | "FAKE" | "OTHER_RECIPIENT" | "DISPUTE";
+            note: string;
         };
         OperatorVersionDto: {
             /** Format: uuid */
@@ -7951,6 +8431,51 @@ export interface components {
             validFrom?: string;
             basis: string;
         };
+        PurchaseDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            state: "AWAITING_PAYMENT" | "CHECKING" | "PARTLY_PAID" | "HALF_OPEN" | "PAID" | "CLOSED";
+            student: components["schemas"]["NamedDto"];
+            subject: components["schemas"]["NamedDto"];
+            teacher: components["schemas"]["NamedDto"];
+            /** Format: uuid */
+            enrollmentId: string;
+            /** Format: uuid */
+            contractId: string;
+            planCode: string;
+            lessons: number;
+            listLessonPrice: string;
+            lessonPrice: string;
+            price: string;
+            currency: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Checked money only */
+            paid: string;
+            due: string;
+            /** @description Lessons opened so far */
+            opened: number;
+            /** @description Opened and not used */
+            remaining: number;
+            /** Format: date-time */
+            expiresAt: string | null;
+            /** @description Null until the teacher passed both checks: nothing may be paid then */
+            requisites: components["schemas"]["PurchaseRequisitesDto"] | null;
+            half: components["schemas"]["HalfPaymentDto"] | null;
+            receipts: components["schemas"]["FamilyReceiptDto"][];
+        };
+        PurchasePageDto: {
+            items: components["schemas"]["PurchaseDto"][];
+            total: number;
+            page: number;
+            pageSize: number;
+        };
+        PurchaseRequisitesDto: {
+            beneficiaryName: string;
+            accountNumber: string;
+            bankName: string;
+        };
         QueueHealthResponse: {
             /** Format: date-time */
             checkedAt: string;
@@ -7958,6 +8483,40 @@ export interface components {
             jobs: components["schemas"]["JobHealthCounts"];
             recovery: components["schemas"]["RecoveryHealthCounts"];
             latestDead: components["schemas"]["DeadOutboxStatus"][];
+        };
+        ReceiptAllocationDto: {
+            /** Format: uuid */
+            purchaseId: string;
+            planCode: string;
+            amount: string;
+            counted: boolean;
+        };
+        ReceiptQuestionDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "UNCLEAR" | "DUPLICATE" | "FAKE" | "OTHER_RECIPIENT" | "DISPUTE";
+            note: string;
+            openedBy: string;
+            /** Format: date-time */
+            openedAt: string;
+            /** @description Only a director can answer it */
+            directorRequired: boolean;
+            /** Format: date-time */
+            resolvedAt: string | null;
+            resolution: string | null;
+        };
+        ReceiptReasonDto: {
+            reason: string;
+        };
+        ReceiptRevocationDto: {
+            reason: string;
+            /** Format: date-time */
+            revokedAt: string;
+            /** @description Unused lessons that were closed */
+            retiredLessons: number;
+            /** @description Lessons used before; their history stays */
+            usedLessons: number;
         };
         ReconcilePayoutRequest: {
             /** @enum {string} */
@@ -8277,6 +8836,27 @@ export interface components {
             /** @description Marks set in the signed file */
             marks?: string[];
         };
+        RegisterReceiptDto: {
+            /**
+             * Format: uuid
+             * @description Representative who made the transfer
+             */
+            payerId: string;
+            /** @example 2800.00 */
+            amount: string;
+            /**
+             * Format: date
+             * @description Day of the transfer on the receipt
+             */
+            paidOn: string;
+            /**
+             * Format: uuid
+             * @description A checked RECEIPT file
+             */
+            documentId: string;
+            /** @description Number of the bank operation; one operation is counted once per teacher */
+            bankOperationRef?: string;
+        };
         ReinviteStaffDto: {
             /** @description Corrects the address before the person has joined */
             email?: string;
@@ -8356,7 +8936,7 @@ export interface components {
              * @default CONTRACT
              * @enum {string}
              */
-            kind: "CONTRACT" | "CONSENT" | "EXECUTOR_STATUS";
+            kind: "CONTRACT" | "CONSENT" | "EXECUTOR_STATUS" | "RECEIPT";
             fileName: string;
             fileSizeBytes: number;
             /** @enum {string} */
@@ -8439,6 +9019,11 @@ export interface components {
              * @description Existing director admission applicable at actual start.
              */
             temporaryAccessPermissionId?: string;
+            /**
+             * @description Why the lesson was not held; required for a lesson bought from the teacher
+             * @enum {string}
+             */
+            cause?: "TEACHER_FAULT" | "OTHER";
         };
         ResolveManagerDisputeDto: {
             /** @enum {string} */
@@ -8468,6 +9053,14 @@ export interface components {
             reason?: string;
             overrideLateRule?: boolean;
             version: number;
+        };
+        ResolveQuestionDto: {
+            /**
+             * @description REJECTED: the receipt is not counted
+             * @enum {string}
+             */
+            result: "CLEARED" | "REJECTED";
+            note: string;
         };
         RetireSaleConditionDto: {
             basis: string;
@@ -11952,6 +12545,117 @@ export interface operations {
             };
         };
     };
+    getDirectorCommission: {
+        parameters: {
+            query: {
+                /** @description Leave out for the current month */
+                month?: string;
+                teacherId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionMonthDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    correctCommission: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectCommissionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionMonthDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     listConsentWithdrawals: {
         parameters: {
             query?: {
@@ -12646,6 +13350,76 @@ export interface operations {
             };
             /** @description ESCALATION_ALREADY_ACCEPTED, ESCALATION_CLOSED */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    revokeFamilyReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptReasonDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyReceiptDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13745,6 +14519,76 @@ export interface operations {
             };
             /** @description PERIOD_NOT_FOUND */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    approveHalfPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveHalfDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15240,6 +16084,76 @@ export interface operations {
             };
         };
     };
+    correctTeacherPoints: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectPointsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthPointsDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     decideRequisites: {
         parameters: {
             query?: never;
@@ -16014,6 +16928,366 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RepeatedMailDto"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listFamilyReceipts: {
+        parameters: {
+            query?: {
+                state?: "CHECKING" | "QUESTION" | "VERIFIED" | "REJECTED" | "REVOKED";
+                studentId?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyReceiptPageDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    allocateFamilyReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllocateReceiptDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyReceiptDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getFamilyReceiptDocumentUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractDocumentUrlDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    questionFamilyReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenQuestionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyReceiptDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    answerFamilyReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveQuestionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyReceiptDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    escalateFamilyReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyReceiptDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    verifyFamilyReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyReceiptDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             409: {
@@ -22993,6 +24267,309 @@ export interface operations {
             };
         };
     };
+    listPurchases: {
+        parameters: {
+            query?: {
+                studentId?: string;
+                /** @description OPEN: money is still expected */
+                scope?: "OPEN" | "ALL";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchasePageDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createPurchase: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePurchaseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getPurchase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    closePurchase: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    registerFamilyReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterReceiptDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyReceiptDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    moveRestDate: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveRestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getComponentStatus: {
         parameters: {
             query?: never;
@@ -27600,6 +29177,46 @@ export interface operations {
             };
             /** @description No draft, already published or other author */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getTeacherCommission: {
+        parameters: {
+            query?: {
+                /** @description Leave out for the current month */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionMonthDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, TEACHER_INACTIVE, TEACHER_PROFILE_NOT_FOUND or core security denial */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

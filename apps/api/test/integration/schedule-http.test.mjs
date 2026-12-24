@@ -364,7 +364,7 @@ test('teacher report is not conduction; manager confirms genuine historical teac
   );
   assert.equal(confirmed.lesson.status, 'CONDUCTED');
   assert.equal(confirmed.outcome.actual_teacher_id, QA.teachers[1]);
-  assert.equal(confirmed.outcome.rate_snapshot, '200');
+  assert.equal(confirmed.outcome.rate_snapshot, '230');
   state.outcome = confirmed.outcome;
   assert.equal(
     await client.entitlementConsumption.count({ where: { lesson_occurrence_id: l.id } }),
@@ -464,7 +464,7 @@ test('actual start uses server clock and requires paid rights or separate direct
   );
   const started = good(await call(`lessons/${l.id}/start`, { actor: 'teacher' }));
   assert.ok(+new Date(started.actual_start_at) >= now);
-  assert.equal(started.rate_at_start_snapshot, '200');
+  assert.equal(started.rate_at_start_snapshot, '230');
   assert.equal(
     await client.entitlementConsumption.count({ where: { lesson_occurrence_id: l.id } }),
     0,

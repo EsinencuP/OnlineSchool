@@ -10,6 +10,8 @@ import { ContractsModule } from './modules/contracts/contracts.module.js';
 import { AcademyModule } from './modules/academy/academy.module.js';
 import { MailModule } from './modules/mail/mail.module.js';
 import { OnboardingModule } from './modules/onboarding/onboarding.module.js';
+import { PurchasesModule } from './modules/purchases/purchases.module.js';
+import { CommissionModule } from './modules/finance/commission/commission.module.js';
 import { ScheduleModule } from './modules/schedule/schedule.module.js';
 import { EducationModule } from './modules/education/education.module.js';
 import { StorageModule } from './modules/storage/storage.module.js';
@@ -64,6 +66,8 @@ export class HealthController {
     ManagerModule,
     ContractsModule,
     OnboardingModule,
+    PurchasesModule,
+    CommissionModule,
     AcademyModule,
     MailModule,
     TeacherModule,

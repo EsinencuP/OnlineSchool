@@ -265,7 +265,15 @@ export class ManagerScheduleWorkflow {
         rights = { enrollmentId: enrollment.id, subscriptionId: null };
       } else
         rights = unwrap(
-          await this.rights.resolve(ctx, studentId, start, end, input.subscriptionId),
+          await this.rights.resolve(
+            ctx,
+            studentId,
+            start,
+            end,
+            input.subscriptionId,
+            undefined,
+            input.teacherId,
+          ),
         );
       const assignment = await this.assignment(
         ctx,
@@ -394,6 +402,7 @@ export class ManagerScheduleWorkflow {
                 end,
                 row.manager_subscription_id ?? undefined,
                 row.enrollment_id,
+                teacher,
               ),
             );
       const assignment = await this.assignment(ctx, row.enrollment_id, teacher, start, end);
@@ -503,6 +512,7 @@ export class ManagerScheduleWorkflow {
             row.scheduled_end_at,
             row.manager_subscription_id ?? undefined,
             row.enrollment_id,
+            row.scheduled_teacher_id,
           ),
         );
         await ctx.tx.lessonOccurrence.update({
