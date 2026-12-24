@@ -1,6 +1,6 @@
 import { SetMetadata } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsIn, IsOptional, Length, Matches, MaxLength } from 'class-validator';
+import { IsEmail, IsIn, IsOptional, IsUUID, Length, Matches, MaxLength } from 'class-validator';
 import { STRICT_INPUT_DTO } from '../../../openapi/dto-validation.pipe.js';
 import { STAFF_KINDS } from './director-staff.dto.js';
 import type { StaffKind } from './director-staff.dto.js';
@@ -22,6 +22,13 @@ export class InviteStaffDto {
   @IsOptional()
   @Matches(/^\+?[0-9 ()-]{5,40}$/)
   phone?: string;
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'TEACHER: the accepted application this account comes from',
+  })
+  @IsOptional()
+  @IsUUID()
+  candidateId?: string;
 }
 
 @SetMetadata(STRICT_INPUT_DTO, true)

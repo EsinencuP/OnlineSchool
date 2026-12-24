@@ -23,6 +23,12 @@ export interface AcceptInvitationDto {
   password: string;
 }
 
+export interface AcceptRulesDto {
+  /** The fingerprint of the text that was shown; required when the text has one */
+  textSha256?: string;
+  marks: string[];
+}
+
 export interface AccrualCreateRequest {
   outcomeId: string;
   /** @minLength 1 */
@@ -32,6 +38,14 @@ export interface AccrualCreateRequest {
      * @pattern ^(?:0|[1-9]\d{0,15})(?:\.\d{1,4})?$
      */
   exceptionAmount?: string;
+}
+
+export interface AdmitTeacherDto {
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  note?: string;
 }
 
 export interface AllocateManagerPaymentDto {
@@ -254,6 +268,61 @@ export interface CancelManagerLessonDto {
   chargeable: boolean;
   initiator?: CancelManagerLessonDtoInitiator;
   overrideLateRule?: boolean;
+}
+
+export type CandidateDtoStatus = typeof CandidateDtoStatus[keyof typeof CandidateDtoStatus];
+
+
+export const CandidateDtoStatus = {
+  OPEN: 'OPEN',
+  ACCEPTED: 'ACCEPTED',
+  REJECTED: 'REJECTED',
+} as const;
+
+export interface CandidateSubjectDto {
+  id: string;
+  name: string;
+}
+
+export type CandidateStepDtoStep = typeof CandidateStepDtoStep[keyof typeof CandidateStepDtoStep];
+
+
+export const CandidateStepDtoStep = {
+  DOCUMENTS: 'DOCUMENTS',
+  INTERVIEW: 'INTERVIEW',
+  DEMO_LESSON: 'DEMO_LESSON',
+} as const;
+
+export interface CandidateStepDto {
+  step: CandidateStepDtoStep;
+  passed: boolean;
+  note: string;
+  heldAt: string;
+}
+
+export interface CandidateDto {
+  id: string;
+  fullName: string;
+  email: string;
+  /** @nullable */
+  phone: string | null;
+  /** @nullable */
+  experience: string | null;
+  subjects: CandidateSubjectDto[];
+  status: CandidateDtoStatus;
+  /** @nullable */
+  decisionReason: string | null;
+  /** @nullable */
+  decidedAt: string | null;
+  /** @nullable */
+  teacherId: string | null;
+  responsibleName: string;
+  createdAt: string;
+  steps: CandidateStepDto[];
+}
+
+export interface CandidatesDto {
+  items: CandidateDto[];
 }
 
 export interface ChangeEmailConfirmDto {
@@ -578,6 +647,7 @@ export const ContractRevisionDtoKind = {
   TEACHER_FAMILY: 'TEACHER_FAMILY',
   PLATFORM_TERMS: 'PLATFORM_TERMS',
   DATA_CONSENT: 'DATA_CONSENT',
+  TEACHER_RULES: 'TEACHER_RULES',
 } as const;
 
 export type ContractRevisionDtoLocale = typeof ContractRevisionDtoLocale[keyof typeof ContractRevisionDtoLocale];
@@ -594,6 +664,10 @@ export interface ContractRevisionDto {
   revision: string;
   locale: ContractRevisionDtoLocale;
   publishedAt: string;
+  /** @nullable */
+  textSha256: string | null;
+  marks: string[];
+  requiredMarks: string[];
 }
 
 export interface ContractOperatorDto {
@@ -627,6 +701,10 @@ export interface ContractDto {
      * @nullable
      */
   endCheckedAt: string | null;
+  /** Marks accepted together with the text */
+  acceptedMarks: string[];
+  /** A newer text of this kind and language waits for acceptance */
+  outdated: boolean;
 }
 
 export interface ContractPageDto {
@@ -643,6 +721,7 @@ export const ContractRevisionViewDtoKind = {
   TEACHER_FAMILY: 'TEACHER_FAMILY',
   PLATFORM_TERMS: 'PLATFORM_TERMS',
   DATA_CONSENT: 'DATA_CONSENT',
+  TEACHER_RULES: 'TEACHER_RULES',
 } as const;
 
 export type ContractRevisionViewDtoLocale = typeof ContractRevisionViewDtoLocale[keyof typeof ContractRevisionViewDtoLocale];
@@ -659,12 +738,32 @@ export interface ContractRevisionViewDto {
   revision: string;
   locale: ContractRevisionViewDtoLocale;
   publishedAt: string;
+  /** @nullable */
+  textSha256: string | null;
+  marks: string[];
+  requiredMarks: string[];
   /** The latest text of this kind and language */
   current: boolean;
 }
 
 export interface ContractRevisionsDto {
   items: ContractRevisionViewDto[];
+}
+
+export interface CreateCandidateDto {
+  /**
+     * @minLength 2
+     * @maxLength 200
+     */
+  fullName: string;
+  email: string;
+  phone?: string;
+  /**
+     * @minLength 2
+     * @maxLength 2000
+     */
+  experience?: string;
+  subjectIds: string[];
 }
 
 export interface CreateGoalDto {
@@ -1173,6 +1272,62 @@ export interface DeadOutboxStatus {
   replayStatus: DeadOutboxStatusReplayStatus;
 }
 
+export type DecideCandidateDtoDecision = typeof DecideCandidateDtoDecision[keyof typeof DecideCandidateDtoDecision];
+
+
+export const DecideCandidateDtoDecision = {
+  ACCEPTED: 'ACCEPTED',
+  REJECTED: 'REJECTED',
+} as const;
+
+export interface DecideCandidateDto {
+  decision: DecideCandidateDtoDecision;
+  /**
+     * Required for a refusal
+     * @minLength 5
+     * @maxLength 500
+     */
+  reason?: string;
+}
+
+export type DecideExecutorStatusDtoDecision = typeof DecideExecutorStatusDtoDecision[keyof typeof DecideExecutorStatusDtoDecision];
+
+
+export const DecideExecutorStatusDtoDecision = {
+  VERIFIED: 'VERIFIED',
+  REJECTED: 'REJECTED',
+} as const;
+
+export interface DecideExecutorStatusDto {
+  decision: DecideExecutorStatusDtoDecision;
+  /**
+     * Required for a refusal
+     * @minLength 5
+     * @maxLength 500
+     */
+  reason?: string;
+  /** When the standing must be checked again; required when verified, up to a year */
+  checkDueOn?: string;
+}
+
+export type DecidePaperDtoDecision = typeof DecidePaperDtoDecision[keyof typeof DecidePaperDtoDecision];
+
+
+export const DecidePaperDtoDecision = {
+  VERIFIED: 'VERIFIED',
+  REJECTED: 'REJECTED',
+} as const;
+
+export interface DecidePaperDto {
+  decision: DecidePaperDtoDecision;
+  /**
+     * Required for a refusal
+     * @minLength 5
+     * @maxLength 500
+     */
+  reason?: string;
+}
+
 export type DecideRefundDtoDecision = typeof DecideRefundDtoDecision[keyof typeof DecideRefundDtoDecision];
 
 
@@ -1665,6 +1820,35 @@ export interface EscalationPageDto {
   nextCursor: string | null;
 }
 
+export type ExecutorStatusDtoState = typeof ExecutorStatusDtoState[keyof typeof ExecutorStatusDtoState];
+
+
+export const ExecutorStatusDtoState = {
+  PENDING: 'PENDING',
+  VERIFIED: 'VERIFIED',
+  REJECTED: 'REJECTED',
+  REPLACED: 'REPLACED',
+} as const;
+
+export interface ExecutorStatusDto {
+  id: string;
+  state: ExecutorStatusDtoState;
+  submittedAt: string;
+  /** @nullable */
+  decidedAt: string | null;
+  /** @nullable */
+  decisionReason: string | null;
+  legalForm: string;
+  activity: string;
+  /** @nullable */
+  registrationNumber: string | null;
+  hasDocument: boolean;
+  /** @nullable */
+  checkDueOn: string | null;
+  /** The check date has passed */
+  overdue: boolean;
+}
+
 export interface ExportPdfRequestDto {
   subjectId?: string;
   periodFrom?: string;
@@ -1952,6 +2136,8 @@ export interface InviteStaffDto {
   /** Used to sign in */
   email: string;
   phone?: string;
+  /** TEACHER: the accepted application this account comes from */
+  candidateId?: string;
 }
 
 export interface IssuedDeliveryDto {
@@ -4268,6 +4454,7 @@ export const PublishContractRevisionDtoKind = {
   TEACHER_FAMILY: 'TEACHER_FAMILY',
   PLATFORM_TERMS: 'PLATFORM_TERMS',
   DATA_CONSENT: 'DATA_CONSENT',
+  TEACHER_RULES: 'TEACHER_RULES',
 } as const;
 
 export type PublishContractRevisionDtoLocale = typeof PublishContractRevisionDtoLocale[keyof typeof PublishContractRevisionDtoLocale];
@@ -4284,6 +4471,14 @@ export interface PublishContractRevisionDto {
   locale: PublishContractRevisionDtoLocale;
   /** When the text was approved; not in the future */
   publishedAt: string;
+  /** SHA-256 of the approved text; accepted together with it */
+  textSha256?: string;
+  /** A confirmed CONTRACT file with the text; its fingerprint is used */
+  documentId?: string;
+  /** Marks a person may set under the text */
+  marks?: string[];
+  /** Marks without which it is not accepted */
+  requiredMarks?: string[];
 }
 
 export interface PublishOperatorVersionDto {
@@ -4423,6 +4618,27 @@ export interface ReconcileTeacherMeetDto {
   operationId: string;
   /** The recovered link of the unresolved create operation */
   meetingUri: string;
+}
+
+export type RecordCandidateStepDtoStep = typeof RecordCandidateStepDtoStep[keyof typeof RecordCandidateStepDtoStep];
+
+
+export const RecordCandidateStepDtoStep = {
+  DOCUMENTS: 'DOCUMENTS',
+  INTERVIEW: 'INTERVIEW',
+  DEMO_LESSON: 'DEMO_LESSON',
+} as const;
+
+export interface RecordCandidateStepDto {
+  step: RecordCandidateStepDtoStep;
+  passed: boolean;
+  /**
+     * No numbers of personal documents
+     * @minLength 5
+     * @maxLength 1000
+     */
+  note: string;
+  heldAt: string;
 }
 
 export type RecordContactDtoChannel = typeof RecordContactDtoChannel[keyof typeof RecordContactDtoChannel];
@@ -4791,6 +5007,8 @@ export interface RegisterContractDto {
   signedOn: string;
   /** Picks the operator version of that moment */
   validFrom: string;
+  /** Marks set in the signed file */
+  marks?: string[];
 }
 
 export interface ReinviteStaffDto {
@@ -4920,6 +5138,7 @@ export type RequestContractDocumentDtoKind = typeof RequestContractDocumentDtoKi
 export const RequestContractDocumentDtoKind = {
   CONTRACT: 'CONTRACT',
   CONSENT: 'CONSENT',
+  EXECUTOR_STATUS: 'EXECUTOR_STATUS',
 } as const;
 
 export type RequestContractDocumentDtoMimeType = typeof RequestContractDocumentDtoMimeType[keyof typeof RequestContractDocumentDtoMimeType];
@@ -4992,6 +5211,29 @@ export interface RequestUploadUrlDto {
      * @maximum 52428800
      */
   fileSizeBytes: number;
+}
+
+export type RequisitesDtoState = typeof RequisitesDtoState[keyof typeof RequisitesDtoState];
+
+
+export const RequisitesDtoState = {
+  PENDING: 'PENDING',
+  VERIFIED: 'VERIFIED',
+  REJECTED: 'REJECTED',
+  REPLACED: 'REPLACED',
+} as const;
+
+export interface RequisitesDto {
+  id: string;
+  state: RequisitesDtoState;
+  submittedAt: string;
+  /** @nullable */
+  decidedAt: string | null;
+  /** @nullable */
+  decisionReason: string | null;
+  beneficiaryName: string;
+  accountNumber: string;
+  bankName: string;
 }
 
 export type RescheduleManagerLessonDtoInitiator = typeof RescheduleManagerLessonDtoInitiator[keyof typeof RescheduleManagerLessonDtoInitiator];
@@ -6148,6 +6390,28 @@ export interface SubjectSkillMapDto {
   nextSnapshotIn: number | null;
 }
 
+export interface SubmitExecutorStatusDto {
+  /**
+     * How the teacher is registered
+     * @minLength 2
+     * @maxLength 100
+     */
+  legalForm: string;
+  /**
+     * The registered kind of activity
+     * @minLength 2
+     * @maxLength 200
+     */
+  activity: string;
+  /**
+     * @minLength 2
+     * @maxLength 40
+     */
+  registrationNumber?: string;
+  /** A checked EXECUTOR_STATUS file uploaded by the staff */
+  documentId?: string;
+}
+
 export interface SubmitHomeworkDto {
   /**
      * @minLength 1
@@ -6156,6 +6420,21 @@ export interface SubmitHomeworkDto {
   content: string;
   /** @maxItems 20 */
   fileIds?: string[];
+}
+
+export interface SubmitRequisitesDto {
+  /**
+     * @minLength 2
+     * @maxLength 200
+     */
+  beneficiaryName: string;
+  /** IBAN; spaces are ignored */
+  accountNumber: string;
+  /**
+     * @minLength 2
+     * @maxLength 200
+     */
+  bankName: string;
 }
 
 export type SubmitResponseDtoStatus = typeof SubmitResponseDtoStatus[keyof typeof SubmitResponseDtoStatus];
@@ -6293,6 +6572,12 @@ export interface TeacherAccrualResponse {
   ledgerEntryId: string | null;
   [key: string]: unknown;
  }
+
+export interface TeacherAdmissionDto {
+  id: string;
+  teacherId: string;
+  admittedAt: string;
+}
 
 export interface TeacherAssignmentDto {
   assignmentId: string;
@@ -6985,6 +7270,55 @@ export interface TeacherNotificationSummaryDto {
   latestAt: string | null;
 }
 
+export type TeacherOnboardingDtoMissingItem = typeof TeacherOnboardingDtoMissingItem[keyof typeof TeacherOnboardingDtoMissingItem];
+
+
+export const TeacherOnboardingDtoMissingItem = {
+  EXECUTOR_STATUS: 'EXECUTOR_STATUS',
+  REQUISITES: 'REQUISITES',
+  CONTRACT: 'CONTRACT',
+  RULES: 'RULES',
+  SECOND_FACTOR: 'SECOND_FACTOR',
+} as const;
+
+export type TeacherRulesDtoLocale = typeof TeacherRulesDtoLocale[keyof typeof TeacherRulesDtoLocale];
+
+
+export const TeacherRulesDtoLocale = {
+  ro: 'ro',
+  ru: 'ru',
+} as const;
+
+export interface TeacherRulesDto {
+  revisionId: string;
+  revision: string;
+  locale: TeacherRulesDtoLocale;
+  /** @nullable */
+  textSha256: string | null;
+  marks: string[];
+  requiredMarks: string[];
+  /** The text can be opened */
+  hasDocument: boolean;
+  /** @nullable */
+  acceptedAt: string | null;
+}
+
+export interface TeacherOnboardingDto {
+  id: string;
+  fullName: string;
+  /** May get pupils and lessons */
+  admitted: boolean;
+  /** @nullable */
+  admittedAt: string | null;
+  /** What is still missing */
+  missing: TeacherOnboardingDtoMissingItem[];
+  executorStatuses: ExecutorStatusDto[];
+  requisites: RequisitesDto[];
+  /** @nullable */
+  contractId: string | null;
+  rules: TeacherRulesDto[];
+}
+
 export interface TeacherPasskeyDto {
   id: string;
   createdAt: string;
@@ -7300,6 +7634,12 @@ export interface TemporaryAccessResponse {
   director_id: string;
   [key: string]: unknown;
  }
+
+export interface TermsAcceptanceDto {
+  id: string;
+  revisionId: string;
+  acceptedAt: string;
+}
 
 export type TransitionLeadDtoTo = typeof TransitionLeadDtoTo[keyof typeof TransitionLeadDtoTo];
 
@@ -8229,6 +8569,19 @@ page?: number;
  */
 pageSize?: number;
 };
+
+export type ListTeacherCandidatesParams = {
+status?: ListTeacherCandidatesStatus;
+};
+
+export type ListTeacherCandidatesStatus = typeof ListTeacherCandidatesStatus[keyof typeof ListTeacherCandidatesStatus];
+
+
+export const ListTeacherCandidatesStatus = {
+  OPEN: 'OPEN',
+  ACCEPTED: 'ACCEPTED',
+  REJECTED: 'REJECTED',
+} as const;
 
 export type GetTeacherAvailabilityParams = {
 /**
@@ -10935,6 +11288,166 @@ return schoolFetch<HandoverDto>(getReassignStudentManagerUrl(studentId),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(handoverCommandDto)
+  }
+);}
+
+
+
+export const getDecideTeacherCandidateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/director/teacher-candidates/${id}/decision`
+}
+
+/**
+ * @summary Accept or refuse a candidate
+ */
+export const decideTeacherCandidate = (id: string,
+    decideCandidateDto: DecideCandidateDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<CandidateDto>(getDecideTeacherCandidateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(decideCandidateDto)
+  }
+);}
+
+
+
+export const getAdmitTeacherUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/director/teachers/${id}/admission`
+}
+
+/**
+ * @summary Let a checked teacher get pupils and lessons
+ */
+export const admitTeacher = (id: string,
+    admitTeacherDto: AdmitTeacherDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<TeacherAdmissionDto>(getAdmitTeacherUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(admitTeacherDto)
+  }
+);}
+
+
+
+export const getDecideExecutorStatusUrl = (id: string,
+    statusId: string,) => {
+
+
+
+
+  return `/api/v1/director/teachers/${id}/executor-statuses/${statusId}/decision`
+}
+
+/**
+ * @summary Confirm or refuse the standing of a teacher; a confirmed one replaces the previous
+ */
+export const decideExecutorStatus = (id: string,
+    statusId: string,
+    decideExecutorStatusDto: DecideExecutorStatusDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<ExecutorStatusDto>(getDecideExecutorStatusUrl(id,statusId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(decideExecutorStatusDto)
+  }
+);}
+
+
+
+export const getDecideRequisitesUrl = (id: string,
+    requisitesId: string,) => {
+
+
+
+
+  return `/api/v1/director/teachers/${id}/requisites/${requisitesId}/decision`
+}
+
+/**
+ * @summary Confirm or refuse the bank account of a teacher
+ */
+export const decideRequisites = (id: string,
+    requisitesId: string,
+    decidePaperDto: DecidePaperDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<RequisitesDto>(getDecideRequisitesUrl(id,requisitesId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(decidePaperDto)
   }
 );}
 
@@ -16112,6 +16625,114 @@ return schoolFetch<TeacherAvailabilityResponse>(getManageTeacherAvailabilityUrl(
 
 
 
+export const getListTeacherCandidatesUrl = (params?: ListTeacherCandidatesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/teacher-candidates?${stringifiedParams}` : `/api/v1/teacher-candidates`
+}
+
+/**
+ * @summary Candidates: own ones for a manager, all for the director
+ */
+export const listTeacherCandidates = (params?: ListTeacherCandidatesParams, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<CandidatesDto>(getListTeacherCandidatesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getCreateTeacherCandidateUrl = () => {
+
+
+
+
+  return `/api/v1/teacher-candidates`
+}
+
+/**
+ * @summary Start checking a candidate
+ */
+export const createTeacherCandidate = (createCandidateDto: CreateCandidateDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<CandidateDto>(getCreateTeacherCandidateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(createCandidateDto)
+  }
+);}
+
+
+
+export const getRecordCandidateStepUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/teacher-candidates/${id}/steps`
+}
+
+/**
+ * @summary Record the check of papers, the interview or the demo lesson
+ */
+export const recordCandidateStep = (id: string,
+    recordCandidateStepDto: RecordCandidateStepDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<CandidateDto>(getRecordCandidateStepUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(recordCandidateStepDto)
+  }
+);}
+
+
+
 export const getGetTeacherPayrollUrl = (id: string,) => {
 
 
@@ -17353,6 +17974,169 @@ export const getTeacherNotificationSummary = ( options?: Parameters<typeof schoo
 
 
 
+export const getGetOwnOnboardingUrl = () => {
+
+
+
+
+  return `/api/v1/teacher/onboarding`
+}
+
+/**
+ * @summary The teacher's own standing, account, rules and admission
+ */
+export const getOwnOnboarding = ( options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<TeacherOnboardingDto>(getGetOwnOnboardingUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getSubmitOwnExecutorStatusUrl = () => {
+
+
+
+
+  return `/api/v1/teacher/onboarding/executor-status`
+}
+
+/**
+ * @summary Send the own standing
+ */
+export const submitOwnExecutorStatus = (submitExecutorStatusDto: SubmitExecutorStatusDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<ExecutorStatusDto>(getSubmitOwnExecutorStatusUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(submitExecutorStatusDto)
+  }
+);}
+
+
+
+export const getSubmitOwnRequisitesUrl = () => {
+
+
+
+
+  return `/api/v1/teacher/onboarding/requisites`
+}
+
+/**
+ * @summary Send the own bank account
+ */
+export const submitOwnRequisites = (submitRequisitesDto: SubmitRequisitesDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<RequisitesDto>(getSubmitOwnRequisitesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(submitRequisitesDto)
+  }
+);}
+
+
+
+export const getAcceptTeacherRulesUrl = (revisionId: string,) => {
+
+
+
+
+  return `/api/v1/teacher/onboarding/rules/${revisionId}/accept`
+}
+
+/**
+ * @summary Accept the current rules
+ */
+export const acceptTeacherRules = (revisionId: string,
+    acceptRulesDto: AcceptRulesDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<TermsAcceptanceDto>(getAcceptTeacherRulesUrl(revisionId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(acceptRulesDto)
+  }
+);}
+
+
+
+export const getGetTeacherRulesUrlUrl = (revisionId: string,) => {
+
+
+
+
+  return `/api/v1/teacher/onboarding/rules/${revisionId}/document`
+}
+
+/**
+ * @summary Short-lived address of the rules
+ */
+export const getTeacherRulesUrl = (revisionId: string, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<ContractDocumentUrlDto>(getGetTeacherRulesUrlUrl(revisionId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
 export const getGetTeacherPayrollStatementUrl = (params?: GetTeacherPayrollStatementParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -17503,6 +18287,134 @@ export const getTeacherToday = (params?: GetTeacherTodayParams, options?: Parame
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export const getSubmitExecutorStatusUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/teachers/${id}/executor-statuses`
+}
+
+/**
+ * @summary Prepare the standing for a check
+ */
+export const submitExecutorStatus = (id: string,
+    submitExecutorStatusDto: SubmitExecutorStatusDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<ExecutorStatusDto>(getSubmitExecutorStatusUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(submitExecutorStatusDto)
+  }
+);}
+
+
+
+export const getGetExecutorStatusDocumentUrlUrl = (id: string,
+    statusId: string,) => {
+
+
+
+
+  return `/api/v1/teachers/${id}/executor-statuses/${statusId}/document`
+}
+
+/**
+ * @summary Short-lived address of the paper about the standing; every issue is logged
+ */
+export const getExecutorStatusDocumentUrl = (id: string,
+    statusId: string, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<ContractDocumentUrlDto>(getGetExecutorStatusDocumentUrlUrl(id,statusId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getGetTeacherOnboardingUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/teachers/${id}/onboarding`
+}
+
+/**
+ * @summary Standing, account, contract, rules and what is missing for the admission
+ */
+export const getTeacherOnboarding = (id: string, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<TeacherOnboardingDto>(getGetTeacherOnboardingUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getSubmitRequisitesUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/teachers/${id}/requisites`
+}
+
+/**
+ * @summary Prepare a bank account for a check
+ */
+export const submitRequisites = (id: string,
+    submitRequisitesDto: SubmitRequisitesDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<RequisitesDto>(getSubmitRequisitesUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(submitRequisitesDto)
   }
 );}
 

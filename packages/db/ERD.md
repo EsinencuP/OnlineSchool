@@ -117,8 +117,13 @@ erDiagram
     String published_by_id
     String source_operation_id
     DateTime created_at
+    String text_sha256
+    String document_id
+    String_array marks
+    String_array required_marks
   }
   staff_accounts ||--o{ contract_revisions : "fk_contract_revision_publisher"
+  private_documents o|--o| contract_revisions : "fk_contract_revision_document"
   contracts {
     String id PK
     ContractKind kind
@@ -1643,6 +1648,7 @@ erDiagram
   staff_accounts o|--o{ task_escalations : "task_escalations_primary_manager_id_fkey"
   staff_accounts o|--o{ task_escalations : "task_escalations_accepted_by_id_fkey"
   teacher_accounts {
+    Boolean admission_required
     String id PK
     String account_id
     AccountKind account_kind
@@ -1677,6 +1683,23 @@ erDiagram
   teacher_accounts ||--o{ teacher_accruals : "fk_t03_teacher_accrual_teacher"
   staff_accounts ||--o{ teacher_accruals : "fk_t03_teacher_accrual_authorized_by"
   financial_periods ||--o{ teacher_accruals : "fk_t03_teacher_accrual_financial_period"
+  teacher_admissions {
+    String id PK
+    String teacher_id
+    String executor_status_id
+    String requisites_id
+    String contract_id
+    String note
+    String admitted_by_id
+    DateTime admitted_at
+    String source_operation_id
+    DateTime created_at
+  }
+  teacher_accounts ||--o| teacher_admissions : "fk_teacher_admission_teacher"
+  teacher_executor_statuses ||--o{ teacher_admissions : "fk_teacher_admission_status"
+  teacher_requisites ||--o{ teacher_admissions : "fk_teacher_admission_requisites"
+  contracts ||--o{ teacher_admissions : "fk_teacher_admission_contract"
+  staff_accounts ||--o{ teacher_admissions : "fk_teacher_admission_director"
   teacher_availabilities {
     String id PK
     String teacher_id
@@ -1689,6 +1712,43 @@ erDiagram
     DateTime updated_at
   }
   teacher_accounts ||--o{ teacher_availabilities : "fk_t03_teacher_availability_teacher"
+  teacher_candidate_steps {
+    String id PK
+    String candidate_id
+    String step
+    Boolean passed
+    String note
+    DateTime held_at
+    String recorded_by_id
+    String source_operation_id
+    DateTime created_at
+  }
+  teacher_candidates ||--o{ teacher_candidate_steps : "fk_candidate_step_candidate"
+  staff_accounts ||--o{ teacher_candidate_steps : "fk_candidate_step_author"
+  teacher_candidate_subjects {
+    String candidate_id
+    String subject_id
+  }
+  teacher_candidates ||--o{ teacher_candidate_subjects : "fk_candidate_subject_candidate"
+  subjects ||--o{ teacher_candidate_subjects : "fk_candidate_subject_subject"
+  teacher_candidates {
+    String id PK
+    String full_name
+    String email
+    String phone
+    String experience
+    String responsible_id
+    String decision
+    String decided_by_id
+    DateTime decided_at
+    String decision_reason
+    String teacher_id
+    String source_operation_id
+    DateTime created_at
+  }
+  staff_accounts ||--o{ teacher_candidates : "fk_teacher_candidate_responsible"
+  staff_accounts o|--o{ teacher_candidates : "fk_teacher_candidate_decider"
+  teacher_accounts o|--o| teacher_candidates : "fk_teacher_candidate_teacher"
   teacher_engagements {
     String id PK
     String teacher_id
@@ -1702,6 +1762,28 @@ erDiagram
   }
   teacher_accounts ||--o{ teacher_engagements : "fk_engagement_teacher"
   staff_accounts ||--o{ teacher_engagements : "fk_engagement_recorder"
+  teacher_executor_statuses {
+    String id PK
+    String teacher_id
+    String legal_form
+    String activity
+    String registration_number
+    String document_id
+    DateTime check_due_on
+    String submitted_by_id
+    String decision
+    String decided_by_id
+    DateTime decided_at
+    String decision_reason
+    DateTime valid_from
+    DateTime valid_to
+    String source_operation_id
+    DateTime created_at
+  }
+  private_documents o|--o| teacher_executor_statuses : "fk_executor_status_document"
+  teacher_accounts ||--o{ teacher_executor_statuses : "fk_executor_status_teacher"
+  auth_accounts ||--o{ teacher_executor_statuses : "fk_executor_status_author"
+  staff_accounts o|--o{ teacher_executor_statuses : "fk_executor_status_decider"
   teacher_meet_oauth_challenges {
     String teacher_id PK
     String session_id
@@ -1785,6 +1867,25 @@ erDiagram
   }
   teacher_accounts ||--o{ teacher_rate_promises : "fk_rate_promise_teacher"
   staff_accounts ||--o{ teacher_rate_promises : "fk_rate_promise_recorder"
+  teacher_requisites {
+    String id PK
+    String teacher_id
+    String beneficiary_name
+    String account_number
+    String bank_name
+    String submitted_by_id
+    String decision
+    String decided_by_id
+    DateTime decided_at
+    String decision_reason
+    DateTime valid_from
+    DateTime valid_to
+    String source_operation_id
+    DateTime created_at
+  }
+  teacher_accounts ||--o{ teacher_requisites : "fk_teacher_requisites_teacher"
+  auth_accounts ||--o{ teacher_requisites : "fk_teacher_requisites_author"
+  staff_accounts o|--o{ teacher_requisites : "fk_teacher_requisites_decider"
   teacher_tenure_credits {
     String id PK
     String engagement_id
@@ -1830,6 +1931,22 @@ erDiagram
   }
   subscriptions ||--o{ temporary_access_permissions : "fk_t03_temporary_access_permission_subscription"
   staff_accounts ||--o{ temporary_access_permissions : "fk_t03_temporary_access_permission_approved_by_director"
+  terms_acceptances {
+    String id PK
+    String revision_id
+    String text_sha256
+    String contract_id
+    String teacher_id
+    String_array marks
+    DateTime accepted_at
+    String recorded_by_id
+    String source_operation_id
+    DateTime created_at
+  }
+  contract_revisions ||--o{ terms_acceptances : "fk_terms_acceptance_revision"
+  contracts o|--o| terms_acceptances : "fk_terms_acceptance_contract"
+  teacher_accounts o|--o{ terms_acceptances : "fk_terms_acceptance_teacher"
+  auth_accounts ||--o{ terms_acceptances : "fk_terms_acceptance_recorder"
   webauthn_credentials {
     String id PK
     String account_id

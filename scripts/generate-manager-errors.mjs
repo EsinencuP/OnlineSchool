@@ -31,6 +31,7 @@ for (const area of [
   'modules/manager',
   'modules/contracts',
   'modules/crm',
+  'modules/onboarding',
   'modules/finance',
   'modules/schedule',
   'modules/identity',

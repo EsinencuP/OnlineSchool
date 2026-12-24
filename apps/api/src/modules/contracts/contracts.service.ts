@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import type { OperatorVersion, Prisma } from '@online-school/db';
+import type { ContractRevision, OperatorVersion, Prisma } from '@online-school/db';
 import { ok } from '@online-school/shared';
 import { domainError, fail, unwrap } from '../../core/errors/domain-error.js';
 import type { AccountContext, CriticalContext } from '../../core/http.js';
@@ -35,6 +35,7 @@ const include = {
   teacher_ref: { select: { id: true, full_name: true } },
   student_ref: { select: { id: true, full_name: true } },
   representative_ref: { select: { id: true, full_name: true } },
+  acceptance: { select: { marks: true } },
 } satisfies Prisma.ContractInclude;
 type Row = Prisma.ContractGetPayload<{ include: typeof include }>;
 const person = (row: { id: string; full_name: string } | null) =>
@@ -55,8 +56,13 @@ const revisionView = (row: Row['revision_ref']) => ({
   revision: row.revision,
   locale: row.locale,
   publishedAt: row.published_at.toISOString(),
+  textSha256: row.text_sha256,
+  marks: row.marks,
+  requiredMarks: row.required_marks,
 });
-const contractView = (row: Row, now: Date) => ({
+type Latest = ReadonlyMap<string, string>;
+const line = (row: { kind: string; locale: string }) => `${row.kind}:${row.locale}`;
+const contractView = (row: Row, now: Date, latest: Latest) => ({
   id: row.id,
   kind: row.kind,
   status: status(now, row.valid_from, row.ended_at),
@@ -74,6 +80,8 @@ const contractView = (row: Row, now: Date) => ({
   endedAt: row.ended_at?.toISOString() ?? null,
   endReason: row.end_reason,
   endCheckedAt: row.end_checked_at?.toISOString() ?? null,
+  acceptedMarks: row.acceptance?.marks ?? [],
+  outdated: !row.ended_at && latest.get(line(row.revision_ref)) !== row.revision_id,
 });
 
 @Injectable()
@@ -154,9 +162,8 @@ export class ContractsService {
       const seen = new Set<string>();
       return {
         items: rows.map((row) => {
-          const line = `${row.kind}:${row.locale}`;
-          const current = !seen.has(line);
-          seen.add(line);
+          const current = !seen.has(line(row));
+          seen.add(line(row));
           return { ...revisionView(row), current };
         }),
       };
@@ -171,6 +178,19 @@ export class ContractsService {
     const { kind, revision, locale } = dto;
     if (await ctx.tx.contractRevision.findFirst({ where: { kind, revision, locale } }))
       return fail(domainError('CONTRACT_REVISION_EXISTS', 409));
+    const marks = dto.marks ?? [];
+    const required = dto.requiredMarks ?? [];
+    if (!required.every((x) => marks.includes(x)))
+      return fail(domainError('CONTRACT_REVISION_MARKS_INVALID', 422));
+    const documentId = dto.documentId
+      ? await this.checkedFile(ctx, dto.documentId, 'CONTRACT')
+      : null;
+    const text = documentId
+      ? (await ctx.tx.s3Object.findUniqueOrThrow({ where: { id: documentId } })).sha256
+      : null;
+    // The declared fingerprint must be the one of the attached text.
+    if (dto.textSha256 && text && dto.textSha256 !== text)
+      return fail(domainError('TERMS_TEXT_CHANGED', 409));
     return revisionView(
       await ctx.tx.contractRevision.create({
         data: {
@@ -178,6 +198,10 @@ export class ContractsService {
           revision,
           locale,
           published_at: publishedAt,
+          text_sha256: text ?? dto.textSha256 ?? null,
+          document_id: documentId,
+          marks,
+          required_marks: required,
           published_by_id: staff,
           source_operation_id: ctx.operationId,
         },
@@ -239,7 +263,7 @@ export class ContractsService {
     const document = await ctx.tx.privateDocument.findFirst({
       where: {
         id,
-        kind: { in: ['CONTRACT', 'CONSENT'] },
+        kind: { in: ['CONTRACT', 'CONSENT', 'EXECUTOR_STATUS'] },
         file_ref: { uploaded_by: ctx.actor.accountId },
       },
       include: { file_ref: true },
@@ -306,7 +330,7 @@ export class ContractsService {
     )
       return fail(domainError('REPRESENTATIVE_NOT_VERIFIED', 422));
 
-    const documentId = await this.signedFile(
+    const documentId = await this.checkedFile(
       ctx,
       dto.documentId,
       dto.kind === 'DATA_CONSENT' ? 'CONSENT' : 'CONTRACT',
@@ -352,24 +376,75 @@ export class ContractsService {
         checked_by_id: staff,
         source_operation_id: ctx.operationId,
       },
-      include,
     });
-    return contractView(created, now);
+    await this.accept(ctx, revision, dto.marks ?? [], { contract_id: created.id });
+    return this.contractView(ctx, created.id, now);
+  }
+
+  /** What exactly was accepted: the text by its fingerprint, the marks, who and when. */
+  async accept(
+    ctx: CriticalContext,
+    revision: ContractRevision,
+    marks: string[],
+    side: { contract_id: string } | { teacher_id: string },
+  ) {
+    if (!marks.every((x) => revision.marks.includes(x)))
+      return fail(domainError('TERMS_MARKS_INVALID', 422));
+    if (!revision.required_marks.every((x) => marks.includes(x)))
+      return fail(domainError('TERMS_MARKS_REQUIRED', 422));
+    return ctx.tx.termsAcceptance.create({
+      data: {
+        revision_id: revision.id,
+        text_sha256: revision.text_sha256,
+        marks,
+        accepted_at: await at(ctx.tx),
+        recorded_by_id: ctx.actor.accountId,
+        source_operation_id: ctx.operationId,
+        ...side,
+      },
+    });
+  }
+
+  private async latest(tx: Prisma.TransactionClient): Promise<Latest> {
+    const rows = await tx.contractRevision.findMany({
+      orderBy: [{ published_at: 'asc' }, { created_at: 'asc' }],
+      select: { id: true, kind: true, locale: true },
+    });
+    return new Map(rows.map((row) => [line(row), row.id]));
+  }
+
+  private async contractView(ctx: CriticalContext, id: string, now: Date) {
+    const row = await ctx.tx.contract.findUniqueOrThrow({ where: { id }, include });
+    return contractView(row, now, await this.latest(ctx.tx));
   }
 
   /** A checked file that no contract uses yet. The director may take a file prepared by a manager. */
-  private async signedFile(ctx: CriticalContext, id: string, kind: 'CONTRACT' | 'CONSENT') {
+  async checkedFile(
+    ctx: CriticalContext,
+    id: string,
+    kind: 'CONTRACT' | 'CONSENT' | 'EXECUTOR_STATUS',
+  ) {
     const document = await ctx.tx.privateDocument.findFirst({
       where: {
         id,
         kind,
         ...(this.isDirector(ctx.actor) ? {} : { file_ref: { uploaded_by: ctx.actor.accountId } }),
       },
-      include: { contract: { select: { id: true } }, ended_contract: { select: { id: true } } },
+      include: {
+        contract: { select: { id: true } },
+        ended_contract: { select: { id: true } },
+        contract_revision: { select: { id: true } },
+        executor_status: { select: { id: true } },
+      },
     });
     if (!document) return fail(domainError('NOT_FOUND', 404));
     if (!document.confirmed_at) return fail(domainError('CONTRACT_DOCUMENT_NOT_VERIFIED', 409));
-    if (document.contract || document.ended_contract)
+    if (
+      document.contract ||
+      document.ended_contract ||
+      document.contract_revision ||
+      document.executor_status
+    )
       return fail(domainError('CONTRACT_DOCUMENT_USED', 409));
     return document.id;
   }
@@ -393,19 +468,18 @@ export class ContractsService {
     const received = dto.receivedAt ? new Date(dto.receivedAt) : now;
     if (dto.receivedAt && (received > now || received < row.valid_from))
       return fail(domainError('CONTRACT_DATES_INVALID', 422));
-    const updated = await ctx.tx.contract.update({
+    await ctx.tx.contract.update({
       where: { id },
       data: {
         ended_at: row.valid_from > received ? row.valid_from : received,
         end_reason: reason,
         ended_by_id: staff,
         ...(dto.documentId
-          ? { end_document_id: await this.signedFile(ctx, dto.documentId, 'CONSENT') }
+          ? { end_document_id: await this.checkedFile(ctx, dto.documentId, 'CONSENT') }
           : {}),
       },
-      include,
     });
-    return contractView(updated, now);
+    return this.contractView(ctx, id, now);
   }
 
   withdrawals(actor: AccountContext, after?: string) {
@@ -429,16 +503,15 @@ export class ContractsService {
     if (!row) return fail(domainError('NOT_FOUND', 404));
     if (row.end_checked_at) return fail(domainError('WITHDRAWAL_ALREADY_CHECKED', 409));
     const now = await at(ctx.tx);
-    const updated = await ctx.tx.contract.update({
+    await ctx.tx.contract.update({
       where: { id },
       data: {
         end_checked_by_id: staff,
         end_checked_at: now,
         end_check_note: string(dto.note, 5, 500),
       },
-      include,
     });
-    return contractView(updated, now);
+    return this.contractView(ctx, id, now);
   }
 
   private async visible(ctx: CriticalContext, id: string): Promise<Row> {
@@ -461,8 +534,9 @@ export class ContractsService {
       take: PAGE + 1,
       ...(after ? { cursor: { id: after }, skip: 1 } : {}),
     });
+    const latest = await this.latest(ctx.tx);
     return {
-      items: rows.slice(0, PAGE).map((row) => contractView(row, now)),
+      items: rows.slice(0, PAGE).map((row) => contractView(row, now, latest)),
       next: rows.length > PAGE ? rows[PAGE - 1]!.id : null,
     };
   }
@@ -508,34 +582,44 @@ export class ContractsService {
         const row = await tx.contract.findUniqueOrThrow({ where: { id } });
         const documentId = withdrawal ? row.end_document_id : row.document_id;
         if (!documentId) return fail(domainError('NOT_FOUND', 404));
-        const file = await tx.s3Object.findUniqueOrThrow({ where: { id: documentId } });
-        if (file.status !== 'VERIFIED') return fail(domainError('NOT_FOUND', 404));
-        const now = await at(tx);
-        const signingDate = new Date(Math.floor(+now / 1000) * 1000);
-        const url = await this.storage.signRead({
-          bucket: file.bucket,
-          key: file.key,
-          fileName: file.file_name ?? 'contract',
-          canDownload: true,
-          signingDate,
-          expiresIn: READ_TTL_SECONDS,
-        });
-        await tx.fileAuditLog.create({
-          data: {
-            s3_object_id: file.id,
-            action: 'DOWNLOAD',
-            actor_id: actor.accountId,
-            at: now,
-            result: 'SUCCESS',
-            request_id: requestId,
-            event_key: `contract:document-url:${randomUUID()}`,
-          },
-        });
-        return {
-          url,
-          expiresAt: new Date(+signingDate + READ_TTL_SECONDS * 1000).toISOString(),
-        };
+        return this.fileUrl(tx, actor, requestId, documentId);
       })
       .then(unwrap);
+  }
+
+  /** The caller has already checked that this person may open this file. */
+  async fileUrl(
+    tx: Prisma.TransactionClient,
+    actor: AccountContext,
+    requestId: string,
+    documentId: string,
+  ) {
+    const file = await tx.s3Object.findUniqueOrThrow({ where: { id: documentId } });
+    if (file.status !== 'VERIFIED') return fail(domainError('NOT_FOUND', 404));
+    const now = await at(tx);
+    const signingDate = new Date(Math.floor(+now / 1000) * 1000);
+    const url = await this.storage.signRead({
+      bucket: file.bucket,
+      key: file.key,
+      fileName: file.file_name ?? 'contract',
+      canDownload: true,
+      signingDate,
+      expiresIn: READ_TTL_SECONDS,
+    });
+    await tx.fileAuditLog.create({
+      data: {
+        s3_object_id: file.id,
+        action: 'DOWNLOAD',
+        actor_id: actor.accountId,
+        at: now,
+        result: 'SUCCESS',
+        request_id: requestId,
+        event_key: `contract:document-url:${randomUUID()}`,
+      },
+    });
+    return {
+      url,
+      expiresAt: new Date(+signingDate + READ_TTL_SECONDS * 1000).toISOString(),
+    };
   }
 }

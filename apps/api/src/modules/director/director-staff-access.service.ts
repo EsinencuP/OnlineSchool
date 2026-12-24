@@ -98,7 +98,8 @@ export class DirectorStaffAccessService {
     const profile =
       dto.kind === 'MANAGER'
         ? await tx.staffAccount.create({ data })
-        : await tx.teacherAccount.create({ data });
+        : await tx.teacherAccount.create({ data: { ...data, admission_required: true } });
+    if (dto.candidateId) await this.link(tx, dto, profile.id);
     await tx.roleAssignment.create({
       data: {
         account_id: account.id,
@@ -113,6 +114,15 @@ export class DirectorStaffAccessService {
       email: login,
       ...(await this.invitations.issue(tx, account.id, director)),
     };
+  }
+
+  private async link(tx: Tx, dto: InviteStaffDto, teacherId: string) {
+    const linked = await tx.teacherCandidate.updateMany({
+      where: { id: dto.candidateId!, decision: 'ACCEPTED', teacher_id: null },
+      data: { teacher_id: teacherId },
+    });
+    if (dto.kind !== 'TEACHER' || !linked.count)
+      return fail(domainError('CANDIDATE_NOT_ACCEPTED', 409));
   }
 
   /** The previous invitation stops working at once. */

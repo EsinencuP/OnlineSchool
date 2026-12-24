@@ -1181,6 +1181,47 @@
           "Timestamptz",
           "3"
         ]
+      },
+      {
+        "name": "text_sha256",
+        "column": "text_sha256",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Char",
+          "64"
+        ]
+      },
+      {
+        "name": "document_id",
+        "column": "document_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "marks",
+        "column": "marks",
+        "type": "String",
+        "list": true,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "required_marks",
+        "column": "required_marks",
+        "type": "String",
+        "list": true,
+        "nullable": false,
+        "primary": false,
+        "native": null
       }
     ],
     "relations": [
@@ -1194,6 +1235,17 @@
           "id"
         ],
         "constraint": "fk_contract_revision_publisher"
+      },
+      {
+        "field": "document_ref",
+        "type": "PrivateDocument",
+        "from": [
+          "document_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_revision_document"
       }
     ],
     "uniqueSets": [
@@ -1211,6 +1263,9 @@
       ],
       [
         "source_operation_id"
+      ],
+      [
+        "document_id"
       ]
     ]
   },
@@ -17318,6 +17373,15 @@
     "table": "teacher_accounts",
     "fields": [
       {
+        "name": "admission_required",
+        "column": "admission_required",
+        "type": "Boolean",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
         "name": "id",
         "column": "id",
         "type": "String",
@@ -17688,6 +17752,190 @@
     ]
   },
   {
+    "name": "TeacherAdmission",
+    "table": "teacher_admissions",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "executor_status_id",
+        "column": "executor_status_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "requisites_id",
+        "column": "requisites_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "contract_id",
+        "column": "contract_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "note",
+        "column": "note",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "admitted_by_id",
+        "column": "admitted_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "admitted_at",
+        "column": "admitted_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_admission_teacher"
+      },
+      {
+        "field": "executor_status",
+        "type": "TeacherExecutorStatus",
+        "from": [
+          "executor_status_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_admission_status"
+      },
+      {
+        "field": "requisites",
+        "type": "TeacherRequisites",
+        "from": [
+          "requisites_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_admission_requisites"
+      },
+      {
+        "field": "contract",
+        "type": "Contract",
+        "from": [
+          "contract_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_admission_contract"
+      },
+      {
+        "field": "admitted_by",
+        "type": "StaffAccount",
+        "from": [
+          "admitted_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_admission_director"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "teacher_id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
     "name": "TeacherAvailability",
     "table": "teacher_availabilities",
     "fields": [
@@ -17810,6 +18058,382 @@
     "uniqueSets": [
       [
         "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "TeacherCandidateStep",
+    "table": "teacher_candidate_steps",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "candidate_id",
+        "column": "candidate_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "step",
+        "column": "step",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "passed",
+        "column": "passed",
+        "type": "Boolean",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "note",
+        "column": "note",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "held_at",
+        "column": "held_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "recorded_by_id",
+        "column": "recorded_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "candidate",
+        "type": "TeacherCandidate",
+        "from": [
+          "candidate_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_candidate_step_candidate"
+      },
+      {
+        "field": "recorded_by",
+        "type": "StaffAccount",
+        "from": [
+          "recorded_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_candidate_step_author"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "TeacherCandidateSubject",
+    "table": "teacher_candidate_subjects",
+    "fields": [
+      {
+        "name": "candidate_id",
+        "column": "candidate_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "subject_id",
+        "column": "subject_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "candidate",
+        "type": "TeacherCandidate",
+        "from": [
+          "candidate_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_candidate_subject_candidate"
+      },
+      {
+        "field": "subject",
+        "type": "Subject",
+        "from": [
+          "subject_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_candidate_subject_subject"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "candidate_id",
+        "subject_id"
+      ]
+    ]
+  },
+  {
+    "name": "TeacherCandidate",
+    "table": "teacher_candidates",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "full_name",
+        "column": "full_name",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "email",
+        "column": "email",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "phone",
+        "column": "phone",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "experience",
+        "column": "experience",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "responsible_id",
+        "column": "responsible_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "decision",
+        "column": "decision",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "decided_by_id",
+        "column": "decided_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "decided_at",
+        "column": "decided_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "decision_reason",
+        "column": "decision_reason",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "responsible",
+        "type": "StaffAccount",
+        "from": [
+          "responsible_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_candidate_responsible"
+      },
+      {
+        "field": "decided_by",
+        "type": "StaffAccount",
+        "from": [
+          "decided_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_candidate_decider"
+      },
+      {
+        "field": "teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_candidate_teacher"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "teacher_id"
       ],
       [
         "source_operation_id"
@@ -17949,6 +18573,239 @@
     "uniqueSets": [
       [
         "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "TeacherExecutorStatus",
+    "table": "teacher_executor_statuses",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "legal_form",
+        "column": "legal_form",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "activity",
+        "column": "activity",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "registration_number",
+        "column": "registration_number",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "document_id",
+        "column": "document_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "check_due_on",
+        "column": "check_due_on",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Date"
+        ]
+      },
+      {
+        "name": "submitted_by_id",
+        "column": "submitted_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "decision",
+        "column": "decision",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "decided_by_id",
+        "column": "decided_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "decided_at",
+        "column": "decided_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "decision_reason",
+        "column": "decision_reason",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "valid_from",
+        "column": "valid_from",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "valid_to",
+        "column": "valid_to",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "document_ref",
+        "type": "PrivateDocument",
+        "from": [
+          "document_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_executor_status_document"
+      },
+      {
+        "field": "teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_executor_status_teacher"
+      },
+      {
+        "field": "submitted_by",
+        "type": "AuthAccount",
+        "from": [
+          "submitted_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_executor_status_author"
+      },
+      {
+        "field": "decided_by",
+        "type": "StaffAccount",
+        "from": [
+          "decided_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_executor_status_decider"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "document_id"
       ],
       [
         "source_operation_id"
@@ -18821,6 +19678,203 @@
     ]
   },
   {
+    "name": "TeacherRequisites",
+    "table": "teacher_requisites",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "beneficiary_name",
+        "column": "beneficiary_name",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "account_number",
+        "column": "account_number",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "bank_name",
+        "column": "bank_name",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "submitted_by_id",
+        "column": "submitted_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "decision",
+        "column": "decision",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "decided_by_id",
+        "column": "decided_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "decided_at",
+        "column": "decided_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "decision_reason",
+        "column": "decision_reason",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "valid_from",
+        "column": "valid_from",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "valid_to",
+        "column": "valid_to",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_requisites_teacher"
+      },
+      {
+        "field": "submitted_by",
+        "type": "AuthAccount",
+        "from": [
+          "submitted_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_requisites_author"
+      },
+      {
+        "field": "decided_by",
+        "type": "StaffAccount",
+        "from": [
+          "decided_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_requisites_decider"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
     "name": "TeacherTenureCredit",
     "table": "teacher_tenure_credits",
     "fields": [
@@ -19297,6 +20351,184 @@
     "uniqueSets": [
       [
         "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "TermsAcceptance",
+    "table": "terms_acceptances",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "revision_id",
+        "column": "revision_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "text_sha256",
+        "column": "text_sha256",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Char",
+          "64"
+        ]
+      },
+      {
+        "name": "contract_id",
+        "column": "contract_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "marks",
+        "column": "marks",
+        "type": "String",
+        "list": true,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "accepted_at",
+        "column": "accepted_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "recorded_by_id",
+        "column": "recorded_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "revision",
+        "type": "ContractRevision",
+        "from": [
+          "revision_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_terms_acceptance_revision"
+      },
+      {
+        "field": "contract",
+        "type": "Contract",
+        "from": [
+          "contract_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_terms_acceptance_contract"
+      },
+      {
+        "field": "teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_terms_acceptance_teacher"
+      },
+      {
+        "field": "recorded_by",
+        "type": "AuthAccount",
+        "from": [
+          "recorded_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_terms_acceptance_recorder"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "teacher_id",
+        "revision_id"
+      ],
+      [
+        "id"
+      ],
+      [
+        "contract_id"
       ],
       [
         "source_operation_id"

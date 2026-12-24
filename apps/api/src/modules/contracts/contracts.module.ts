@@ -14,6 +14,7 @@ import { ContractsService } from './contracts.service.js';
 @Module({
   imports: [CoreModule, FinanceInfrastructureModule, StorageModule],
   controllers: [ContractsController, DirectorContractsController, TeacherContractsController],
+  exports: [ContractsService],
   providers: [ContractsService, DirectorContextGuard, TeacherContextGuard],
 })
 export class ContractsModule {}

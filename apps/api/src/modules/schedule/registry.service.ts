@@ -53,8 +53,13 @@ export class ScheduleRegistry {
     const start = date(i.validFrom),
       end = i.validTo === undefined ? null : date(i.validTo);
     if (end && end <= start) return fail(domainError('INVALID_ASSIGNMENT_PERIOD', 422));
-    const teacher = await ctx.tx.teacherAccount.findUnique({ where: { id: uuid(i.teacherId) } });
+    const teacher = await ctx.tx.teacherAccount.findUnique({
+      where: { id: uuid(i.teacherId) },
+      include: { admission: { select: { id: true } } },
+    });
     if (!teacher || teacher.deactivated_at) return fail(domainError('TEACHER_INACTIVE', 422));
+    if (teacher.admission_required && !teacher.admission)
+      return fail(domainError('TEACHER_NOT_ADMITTED', 409));
     return ctx.tx.teachingAssignment.create({
       data: {
         enrollment_id: en.id,

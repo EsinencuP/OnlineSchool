@@ -94,7 +94,7 @@
 
 <!-- operations:start -->
 
-Всего операций: 282.
+Всего операций: 298.
 
 ### Вход, состояние и открытые операции: 25
 
@@ -126,7 +126,7 @@
 | `GET /api/v1/qa/queues` | руководитель, техоператор | Остаётся |
 | `GET /health` | без входа | Остаётся |
 
-### Кабинет руководителя: 52
+### Кабинет руководителя: 56
 
 | Операция | Кто | Новая модель |
 | --- | --- | --- |
@@ -182,6 +182,10 @@
 | `POST /api/v1/director/staff/{kind}/{id}/invitation` | руководитель | Остаётся |
 | `POST /api/v1/director/staff/{kind}/{id}/reactivate` | руководитель | Остаётся |
 | `POST /api/v1/director/students/{studentId}/manager` | руководитель | Остаётся |
+| `POST /api/v1/director/teacher-candidates/{id}/decision` | руководитель | Остаётся |
+| `POST /api/v1/director/teachers/{id}/admission` | руководитель | Остаётся |
+| `POST /api/v1/director/teachers/{id}/executor-statuses/{statusId}/decision` | руководитель | Остаётся |
+| `POST /api/v1/director/teachers/{id}/requisites/{requisitesId}/decision` | руководитель | Остаётся |
 
 ### Кабинет менеджера: 63
 
@@ -251,7 +255,7 @@
 | `GET /api/v1/manager/teachers/{teacherId}/availability` | менеджер | Остаётся |
 | `POST /api/v1/manager/teaching-assignments/{assignmentId}/revoke` | менеджер | Остаётся |
 
-### Кабинет преподавателя: 48
+### Кабинет преподавателя: 53
 
 | Операция | Кто | Новая модель |
 | --- | --- | --- |
@@ -297,6 +301,11 @@
 | `POST /api/v1/teacher/notifications/read` | преподаватель | Остаётся |
 | `POST /api/v1/teacher/notifications/read-all` | преподаватель | Остаётся |
 | `GET /api/v1/teacher/notifications/summary` | преподаватель | Остаётся |
+| `GET /api/v1/teacher/onboarding` | преподаватель | Остаётся |
+| `POST /api/v1/teacher/onboarding/executor-status` | преподаватель | Остаётся |
+| `POST /api/v1/teacher/onboarding/requisites` | преподаватель | Остаётся |
+| `POST /api/v1/teacher/onboarding/rules/{revisionId}/accept` | преподаватель | Остаётся |
+| `GET /api/v1/teacher/onboarding/rules/{revisionId}/document` | преподаватель | Остаётся |
 | `GET /api/v1/teacher/payroll` | преподаватель | Заменить ведомостью комиссии ([3.9](release/MASTER_DEVELOPMENT_PLAN.md#t3-9)) |
 | `GET /api/v1/teacher/profile` | преподаватель | Остаётся |
 | `PATCH /api/v1/teacher/profile` | преподаватель | Остаётся |
@@ -351,7 +360,7 @@
 | `GET /api/v1/student/subscription/ledger` | ученик | Остаётся |
 | `GET /api/v1/student/subscription/payments` | ученик | Остаётся |
 
-### Общие операции: 52
+### Общие операции: 59
 
 | Операция | Кто | Новая модель |
 | --- | --- | --- |
@@ -404,6 +413,13 @@
 | `POST /api/v1/students/{studentId}/representatives/{linkId}/revoke` | руководитель | Остаётся |
 | `POST /api/v1/subjects` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/subscriptions` | руководитель, менеджер | Общая операция: закрыть, когда кабинеты перейдут на операции ролей ([3.15](release/MASTER_DEVELOPMENT_PLAN.md#t3-15)) |
+| `GET /api/v1/teacher-candidates` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/teacher-candidates` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/teacher-candidates/{id}/steps` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/teachers/{id}/executor-statuses` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/teachers/{id}/executor-statuses/{statusId}/document` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/teachers/{id}/onboarding` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/teachers/{id}/requisites` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/teaching-assignments` | руководитель, менеджер | Остаётся |
 | `DELETE /api/v1/teaching-assignments/{id}` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/temporary-access` | руководитель | Общая операция: закрыть, когда кабинеты перейдут на операции ролей ([3.15](release/MASTER_DEVELOPMENT_PLAN.md#t3-15)) |

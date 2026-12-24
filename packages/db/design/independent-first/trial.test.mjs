@@ -197,11 +197,15 @@ async function teacher({ verified = true } = {}) {
   const requisites = await insert(db, 'teacher_requisites', {
     teacher_id: person.id,
     beneficiary_name: 'Synthetic',
-    account_number: 'TEST',
+    account_number: 'MD24AG000225100013104168',
     bank_name: 'Test bank',
-    valid_from: at,
-    ...(verified ? { verified_by_id: staff.id, verified_at: at } : {}),
+    submitted_by_id: account.id,
   });
+  if (verified)
+    await db.query(
+      "UPDATE teacher_requisites SET decision='VERIFIED', decided_by_id=$1, decided_at=$2, valid_from=$2 WHERE id=$3",
+      [staff.id, at, requisites.id],
+    );
   const terms = await contract('TEACHER_OPERATOR', {
     teacher_id: person.id,
     operator_version_id: (await operator()).id,

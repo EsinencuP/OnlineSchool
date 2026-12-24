@@ -30,6 +30,8 @@
 | | `ledger_documents` | Три новых источника: комиссия, исправление, поступление |
 | **Добавить** | `operator_versions`, `contract_revisions`, `contracts`, `private_documents` | Стороны, редакции и подписанные файлы |
 | | `teacher_executor_statuses`, `teacher_requisites` | Статус и реквизиты исполнителя с датами и проверкой |
+| | `terms_acceptances` | Какой текст принят: отпечаток, отметки, кто и когда |
+| | `teacher_candidates`, `teacher_candidate_steps`, `teacher_admissions` | Отбор и допуск преподавателя |
 | | `representative_actions` | [Действия взрослого](../platform-rules.md#действия-законного-представителя) |
 | | `courses`, `course_groups`, `group_memberships`, `group_sessions`, `group_reschedules`, `group_reschedule_answers` | Курс, набор, участники, занятия, согласия на перенос |
 | | `discount_approvals`, `half_payment_approvals`, `paid_rights` | Скидка, половина абонемента, номера прав |
@@ -41,7 +43,7 @@
 | Шаг | Файл | Задачи | Что мешает начать |
 |---|---|---|---|
 | 1 | `01_enum_values.sql` | [3.1](MASTER_DEVELOPMENT_PLAN.md#t3-1) | Отдельная миграция: PostgreSQL не даёт добавить и использовать значение в одной транзакции |
-| 2 | `02_parties_contracts.sql` | [2.11](MASTER_DEVELOPMENT_PLAN.md#t2-11), [2.6](MASTER_DEVELOPMENT_PLAN.md#t2-6); договоры и файлы уже в миграциях | — |
+| 2 | `02_parties_contracts.sql` | [8.7](MASTER_DEVELOPMENT_PLAN.md#t8-7); договоры, файлы, статус и реквизиты преподавателя уже в миграциях | — |
 | 3 | `03_catalog_groups.sql` | [4.3](MASTER_DEVELOPMENT_PLAN.md#t4-3); категории и группы уже в миграциях | Шаг 2 |
 | 4 | `04_payments_rights.sql` | [3.16](MASTER_DEVELOPMENT_PLAN.md#t3-16), [3.6](MASTER_DEVELOPMENT_PLAN.md#t3-6), [3.18](MASTER_DEVELOPMENT_PLAN.md#t3-18) | Шаг 2 |
 | 5 | `05_commission.sql` | [3.1](MASTER_DEVELOPMENT_PLAN.md#t3-1), [3.3](MASTER_DEVELOPMENT_PLAN.md#t3-3), [3.9](MASTER_DEVELOPMENT_PLAN.md#t3-9), [3.12](MASTER_DEVELOPMENT_PLAN.md#t3-12) | Шаги 1 и 4 |

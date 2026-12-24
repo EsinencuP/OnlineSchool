@@ -1,6 +1,9 @@
 import { SetMetadata } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
   IsIn,
   IsInt,
   IsISO8601,
@@ -19,12 +22,15 @@ export const CONTRACT_KINDS = [
   'PLATFORM_TERMS',
   'DATA_CONSENT',
 ] as const;
-export const DOCUMENT_KINDS = ['CONTRACT', 'CONSENT'] as const;
+/** TEACHER_RULES is accepted in the cabinet and never signed as a contract. */
+export const REVISION_KINDS = [...CONTRACT_KINDS, 'TEACHER_RULES'] as const;
+export const DOCUMENT_KINDS = ['CONTRACT', 'CONSENT', 'EXECUTOR_STATUS'] as const;
 export type ContractKindDto = (typeof CONTRACT_KINDS)[number];
 export const CONTRACT_LOCALES = ['ro', 'ru'] as const;
 export const DOCUMENT_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
 export const MAX_DOCUMENT_BYTES = 20971520;
 const instant = { strict: true, strictSeparator: true };
+const MARK = /^[a-z0-9_]{2,60}$/;
 const INSTANT = /(?:Z|[+-]\d{2}:\d{2})$/;
 
 @SetMetadata(STRICT_INPUT_DTO, true)
@@ -50,7 +56,9 @@ export class PublishOperatorVersionDto {
 
 @SetMetadata(STRICT_INPUT_DTO, true)
 export class PublishContractRevisionDto {
-  @ApiProperty({ enum: CONTRACT_KINDS }) @IsIn(CONTRACT_KINDS) kind!: ContractKindDto;
+  @ApiProperty({ enum: REVISION_KINDS })
+  @IsIn(REVISION_KINDS)
+  kind!: (typeof REVISION_KINDS)[number];
   @ApiProperty({ example: '1.0' }) @Matches(/^[0-9A-Za-z][0-9A-Za-z._-]{0,39}$/) revision!: string;
   @ApiProperty({ enum: CONTRACT_LOCALES }) @IsIn(CONTRACT_LOCALES) locale!: string;
   @ApiProperty({
@@ -60,6 +68,31 @@ export class PublishContractRevisionDto {
   @IsISO8601(instant)
   @Matches(INSTANT)
   publishedAt!: string;
+  @ApiPropertyOptional({ description: 'SHA-256 of the approved text; accepted together with it' })
+  @IsOptional()
+  @Matches(/^[0-9a-f]{64}$/)
+  textSha256?: string;
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'A confirmed CONTRACT file with the text; its fingerprint is used',
+  })
+  @IsOptional()
+  @IsUUID()
+  documentId?: string;
+  @ApiPropertyOptional({ type: [String], description: 'Marks a person may set under the text' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ArrayUnique()
+  @Matches(MARK, { each: true })
+  marks?: string[];
+  @ApiPropertyOptional({ type: [String], description: 'Marks without which it is not accepted' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ArrayUnique()
+  @Matches(MARK, { each: true })
+  requiredMarks?: string[];
 }
 
 @SetMetadata(STRICT_INPUT_DTO, true)
@@ -99,6 +132,13 @@ export class RegisterContractDto {
   @IsISO8601(instant)
   @Matches(INSTANT)
   validFrom!: string;
+  @ApiPropertyOptional({ type: [String], description: 'Marks set in the signed file' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ArrayUnique()
+  @Matches(MARK, { each: true })
+  marks?: string[];
 }
 
 @SetMetadata(STRICT_INPUT_DTO, true)
@@ -158,10 +198,13 @@ export class OperatorVersionsDto {
 
 export class ContractRevisionDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
-  @ApiProperty({ enum: CONTRACT_KINDS }) kind!: string;
+  @ApiProperty({ enum: REVISION_KINDS }) kind!: string;
   @ApiProperty() revision!: string;
   @ApiProperty({ enum: CONTRACT_LOCALES }) locale!: string;
   @ApiProperty({ format: 'date-time' }) publishedAt!: string;
+  @ApiProperty({ type: String, nullable: true }) textSha256!: string | null;
+  @ApiProperty({ type: [String] }) marks!: string[];
+  @ApiProperty({ type: [String] }) requiredMarks!: string[];
 }
 export class ContractRevisionViewDto extends ContractRevisionDto {
   @ApiProperty({ description: 'The latest text of this kind and language' }) current!: boolean;
@@ -214,6 +257,15 @@ export class ContractDto {
     description: 'When the director checked the withdrawal of a consent',
   })
   endCheckedAt!: string | null;
+  @ApiProperty({ type: [String], description: 'Marks accepted together with the text' })
+  acceptedMarks!: string[];
+  @ApiProperty({ description: 'A newer text of this kind and language waits for acceptance' })
+  outdated!: boolean;
+}
+export class TermsAcceptanceDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) revisionId!: string;
+  @ApiProperty({ format: 'date-time' }) acceptedAt!: string;
 }
 export class ContractPageDto {
   @ApiProperty({ type: [ContractDto] }) items!: ContractDto[];
