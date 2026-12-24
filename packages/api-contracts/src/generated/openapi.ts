@@ -81,6 +81,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set the first password by a one-time invitation; a passkey is registered next */
+        post: operations["acceptInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/recovery/complete": {
         parameters: {
             query?: never;
@@ -1075,7 +1092,8 @@ export interface paths {
         /** Managers and teachers with their load; deactivated people included on request */
         get: operations["listDirectorStaff"];
         put?: never;
-        post?: never;
+        /** Create a manager or a teacher and a one-time invitation for 72 hours */
+        post: operations["inviteDirectorStaff"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1091,6 +1109,23 @@ export interface paths {
         };
         /** One manager or teacher: load, status history and (managers) hand-overs */
         get: operations["getDirectorStaffCard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/director/staff/{kind}/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the person was invited, joined and has a second factor */
+        get: operations["getDirectorStaffAccess"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1116,6 +1151,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/director/staff/{kind}/{id}/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace the invitation of a person who has never registered a passkey */
+        post: operations["reinviteDirectorStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/director/staff/{kind}/{id}/reactivate": {
         parameters: {
             query?: never;
@@ -1127,6 +1179,23 @@ export interface paths {
         put?: never;
         /** Let a deactivated person work again */
         post: operations["reactivateDirectorStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/director/staff/TEACHER/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record the first working day of a teacher; it cannot be rewritten */
+        post: operations["startDirectorTeacher"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4642,6 +4711,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AcceptInvitationDto: {
+            token: string;
+            /** @description The address the director invited; the link does not contain it */
+            email: string;
+            password: string;
+        };
         AccrualCreateRequest: {
             /** Format: uuid */
             outcomeId: string;
@@ -5789,6 +5864,15 @@ export interface components {
             id: string;
             /** Format: uuid */
             householdId: string;
+        };
+        InviteStaffDto: {
+            /** @enum {string} */
+            kind: "MANAGER" | "TEACHER";
+            fullName: string;
+            /** @description Used to sign in */
+            email: string;
+            /** @example +37360000000 */
+            phone?: string;
         };
         IssuedDeliveryDto: {
             /** Format: uuid */
@@ -7589,6 +7673,10 @@ export interface components {
              */
             validFrom: string;
         };
+        ReinviteStaffDto: {
+            /** @description Corrects the address before the person has joined */
+            email?: string;
+        };
         RejectManagerPaymentDto: {
             reason: string;
         };
@@ -8078,6 +8166,31 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        StaffAccessDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "MANAGER" | "TEACHER";
+            email: string;
+            /** @enum {string} */
+            state: "INVITED" | "INVITATION_NEEDED" | "SECOND_FACTOR_NEEDED" | "READY" | "CLOSED";
+            /** @description A new invitation may be issued */
+            canInvite: boolean;
+            /** Format: date-time */
+            invitationExpiresAt: string | null;
+            /**
+             * Format: date-time
+             * @description When the invitation was used
+             */
+            joinedAt: string | null;
+            /** Format: date-time */
+            lastSeenAt: string | null;
+            /**
+             * @description TEACHER: first working day of the current period
+             * @example 2027-01-11
+             */
+            startsOn: string | null;
+        };
         StaffActionEligibilityDto: {
             /** @enum {string} */
             action: "lesson.start" | "payment.request-approval" | "payment.confirm";
@@ -8133,6 +8246,22 @@ export interface components {
             /** @description MANAGER: latest hand-overs to or from this manager */
             handovers: components["schemas"]["HandoverDto"][];
         };
+        StaffInvitationDto: {
+            /**
+             * Format: uuid
+             * @description The manager or teacher
+             */
+            id: string;
+            /** @enum {string} */
+            kind: "MANAGER" | "TEACHER";
+            email: string;
+            /** Format: uuid */
+            invitationId: string;
+            /** @description Shown once to be handed over personally; null when the command is repeated */
+            token: string | null;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         StaffItemDto: {
             /** @enum {string} */
             kind: "MANAGER" | "TEACHER";
@@ -8155,6 +8284,14 @@ export interface components {
             reason: string;
         };
         StartLessonRequest: Record<string, never>;
+        StartTeacherDto: {
+            /**
+             * @description First working day, counted as experience
+             * @example 2027-01-11
+             */
+            startsOn: string;
+            basis: string;
+        };
         StartTeacherMeetOAuthResponseDto: {
             /** Format: uri */
             authorizationUrl: string;
@@ -9164,6 +9301,14 @@ export interface components {
             subjectName: string;
             skills: components["schemas"]["TeacherSkillDto"][];
         };
+        TeacherStartDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            teacherId: string;
+            /** @example 2027-01-11 */
+            startsOn: string;
+        };
         TeacherStudentOverviewDto: {
             /** Format: uuid */
             enrollmentId: string;
@@ -9767,6 +9912,48 @@ export interface operations {
             };
             /** @description Unified domain/security error */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    acceptInvitation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInvitationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description INVITATION_INVALID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13366,6 +13553,59 @@ export interface operations {
             };
         };
     };
+    inviteDirectorStaff: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteStaffDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffInvitationDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description EMAIL_ALREADY_USED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getDirectorStaffCard: {
         parameters: {
             query?: never;
@@ -13384,6 +13624,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StaffCardDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description STAFF_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getDirectorStaffAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "MANAGER" | "TEACHER";
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAccessDto"];
                 };
             };
             /** @description UNAUTHENTICATED */
@@ -13480,6 +13769,71 @@ export interface operations {
             };
         };
     };
+    reinviteDirectorStaff: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                kind: "MANAGER" | "TEACHER";
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReinviteStaffDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffInvitationDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description STAFF_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description STAFF_ALREADY_JOINED, STAFF_ALREADY_INACTIVE, EMAIL_ALREADY_USED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     reactivateDirectorStaff: {
         parameters: {
             query?: never;
@@ -13536,6 +13890,79 @@ export interface operations {
             };
             /** @description STAFF_ALREADY_ACTIVE */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    startDirectorTeacher: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartTeacherDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherStartDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description STAFF_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description TEACHER_ALREADY_STARTED, STAFF_ALREADY_INACTIVE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description START_DATE_INVALID */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

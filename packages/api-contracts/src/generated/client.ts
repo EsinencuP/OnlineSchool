@@ -8,6 +8,21 @@
 import { schoolFetch } from '../transport.js';
 import { schoolEmptyFetch } from '../transport.js';
 import { schoolBlobFetch } from '../transport.js';
+export interface AcceptInvitationDto {
+  /**
+     * @minLength 43
+     * @maxLength 43
+     */
+  token: string;
+  /** The address the director invited; the link does not contain it */
+  email: string;
+  /**
+     * @minLength 12
+     * @maxLength 256
+     */
+  password: string;
+}
+
 export interface AccrualCreateRequest {
   outcomeId: string;
   /** @minLength 1 */
@@ -1917,6 +1932,26 @@ export type HouseholdMemberRequest = HouseholdMemberRequestAlternative1 | Househ
 export interface HouseholdMemberResponse {
   id: string;
   householdId: string;
+}
+
+export type InviteStaffDtoKind = typeof InviteStaffDtoKind[keyof typeof InviteStaffDtoKind];
+
+
+export const InviteStaffDtoKind = {
+  MANAGER: 'MANAGER',
+  TEACHER: 'TEACHER',
+} as const;
+
+export interface InviteStaffDto {
+  kind: InviteStaffDtoKind;
+  /**
+     * @minLength 2
+     * @maxLength 200
+     */
+  fullName: string;
+  /** Used to sign in */
+  email: string;
+  phone?: string;
 }
 
 export interface IssuedDeliveryDto {
@@ -4758,6 +4793,11 @@ export interface RegisterContractDto {
   validFrom: string;
 }
 
+export interface ReinviteStaffDto {
+  /** Corrects the address before the person has joined */
+  email?: string;
+}
+
 export interface RejectManagerPaymentDto {
   /**
      * @minLength 3
@@ -5571,6 +5611,48 @@ export interface SlotGenerationResponse {
   [key: string]: unknown;
  }
 
+export type StaffAccessDtoKind = typeof StaffAccessDtoKind[keyof typeof StaffAccessDtoKind];
+
+
+export const StaffAccessDtoKind = {
+  MANAGER: 'MANAGER',
+  TEACHER: 'TEACHER',
+} as const;
+
+export type StaffAccessDtoState = typeof StaffAccessDtoState[keyof typeof StaffAccessDtoState];
+
+
+export const StaffAccessDtoState = {
+  INVITED: 'INVITED',
+  INVITATION_NEEDED: 'INVITATION_NEEDED',
+  SECOND_FACTOR_NEEDED: 'SECOND_FACTOR_NEEDED',
+  READY: 'READY',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface StaffAccessDto {
+  id: string;
+  kind: StaffAccessDtoKind;
+  email: string;
+  state: StaffAccessDtoState;
+  /** A new invitation may be issued */
+  canInvite: boolean;
+  /** @nullable */
+  invitationExpiresAt: string | null;
+  /**
+     * When the invitation was used
+     * @nullable
+     */
+  joinedAt: string | null;
+  /** @nullable */
+  lastSeenAt: string | null;
+  /**
+     * TEACHER: first working day of the current period
+     * @nullable
+     */
+  startsOn: string | null;
+}
+
 export type StaffActionEligibilityDtoAction = typeof StaffActionEligibilityDtoAction[keyof typeof StaffActionEligibilityDtoAction];
 
 
@@ -5642,6 +5724,28 @@ export interface StaffCardDto {
   handovers: HandoverDto[];
 }
 
+export type StaffInvitationDtoKind = typeof StaffInvitationDtoKind[keyof typeof StaffInvitationDtoKind];
+
+
+export const StaffInvitationDtoKind = {
+  MANAGER: 'MANAGER',
+  TEACHER: 'TEACHER',
+} as const;
+
+export interface StaffInvitationDto {
+  /** The manager or teacher */
+  id: string;
+  kind: StaffInvitationDtoKind;
+  email: string;
+  invitationId: string;
+  /**
+     * Shown once to be handed over personally; null when the command is repeated
+     * @nullable
+     */
+  token: string | null;
+  expiresAt: string;
+}
+
 export type StaffItemDtoKind = typeof StaffItemDtoKind[keyof typeof StaffItemDtoKind];
 
 
@@ -5680,6 +5784,16 @@ export interface StaffStatusCommandDto {
 }
 
 export interface StartLessonRequest { [key: string]: unknown }
+
+export interface StartTeacherDto {
+  /** First working day, counted as experience */
+  startsOn: string;
+  /**
+     * @minLength 5
+     * @maxLength 300
+     */
+  basis: string;
+}
 
 export interface StartTeacherMeetOAuthResponseDto {
   authorizationUrl: string;
@@ -7040,6 +7154,12 @@ export interface TeacherSkillMapDto {
   skills: TeacherSkillDto[];
 }
 
+export interface TeacherStartDto {
+  id: string;
+  teacherId: string;
+  startsOn: string;
+}
+
 export interface TeacherStudentOverviewDto {
   enrollmentId: string;
   studentId: string;
@@ -8397,6 +8517,44 @@ export const getCsrfToken = ( options?: Parameters<typeof schoolFetch>[1]) => {
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export const getAcceptInvitationUrl = () => {
+
+
+
+
+  return `/api/v1/auth/invitations/accept`
+}
+
+/**
+ * @summary Set the first password by a one-time invitation; a passkey is registered next
+ */
+export const acceptInvitation = (acceptInvitationDto: AcceptInvitationDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<SessionResponse>(getAcceptInvitationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(acceptInvitationDto)
   }
 );}
 
@@ -10491,6 +10649,44 @@ export const listDirectorStaff = (params?: ListDirectorStaffParams, options?: Pa
 
 
 
+export const getInviteDirectorStaffUrl = () => {
+
+
+
+
+  return `/api/v1/director/staff`
+}
+
+/**
+ * @summary Create a manager or a teacher and a one-time invitation for 72 hours
+ */
+export const inviteDirectorStaff = (inviteStaffDto: InviteStaffDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<StaffInvitationDto>(getInviteDirectorStaffUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(inviteStaffDto)
+  }
+);}
+
+
+
 export const getGetDirectorStaffCardUrl = (kind: 'MANAGER' | 'TEACHER',
     id: string,) => {
 
@@ -10507,6 +10703,32 @@ export const getDirectorStaffCard = (kind: 'MANAGER' | 'TEACHER',
     id: string, options?: Parameters<typeof schoolFetch>[1]) => {
 
   return schoolFetch<StaffCardDto>(getGetDirectorStaffCardUrl(kind,id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getGetDirectorStaffAccessUrl = (kind: 'MANAGER' | 'TEACHER',
+    id: string,) => {
+
+
+
+
+  return `/api/v1/director/staff/${kind}/${id}/access`
+}
+
+/**
+ * @summary Whether the person was invited, joined and has a second factor
+ */
+export const getDirectorStaffAccess = (kind: 'MANAGER' | 'TEACHER',
+    id: string, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<StaffAccessDto>(getGetDirectorStaffAccessUrl(kind,id),
   {
     ...options,
     method: 'GET'
@@ -10558,6 +10780,47 @@ return schoolFetch<StaffItemDto>(getDeactivateDirectorStaffUrl(kind,id),
 
 
 
+export const getReinviteDirectorStaffUrl = (kind: 'MANAGER' | 'TEACHER',
+    id: string,) => {
+
+
+
+
+  return `/api/v1/director/staff/${kind}/${id}/invitation`
+}
+
+/**
+ * @summary Replace the invitation of a person who has never registered a passkey
+ */
+export const reinviteDirectorStaff = (kind: 'MANAGER' | 'TEACHER',
+    id: string,
+    reinviteStaffDto: ReinviteStaffDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<StaffInvitationDto>(getReinviteDirectorStaffUrl(kind,id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(reinviteStaffDto)
+  }
+);}
+
+
+
 export const getReactivateDirectorStaffUrl = (kind: 'MANAGER' | 'TEACHER',
     id: string,) => {
 
@@ -10594,6 +10857,45 @@ return schoolFetch<StaffItemDto>(getReactivateDirectorStaffUrl(kind,id),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(staffStatusCommandDto)
+  }
+);}
+
+
+
+export const getStartDirectorTeacherUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/director/staff/TEACHER/${id}/start`
+}
+
+/**
+ * @summary Record the first working day of a teacher; it cannot be rewritten
+ */
+export const startDirectorTeacher = (id: string,
+    startTeacherDto: StartTeacherDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<TeacherStartDto>(getStartDirectorTeacherUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(startTeacherDto)
   }
 );}
 

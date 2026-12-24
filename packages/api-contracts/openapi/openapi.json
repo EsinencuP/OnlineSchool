@@ -303,6 +303,67 @@
         ]
       }
     },
+    "/api/v1/auth/invitations/accept": {
+      "post": {
+        "operationId": "acceptInvitation",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVITATION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set the first password by a one-time invitation; a passkey is registered next",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
     "/api/v1/auth/recovery/complete": {
       "post": {
         "description": "Redeem a single-use proof for a registration-only session. Prior sessions remain revoked.",
@@ -5944,6 +6005,89 @@
         "tags": [
           "director"
         ]
+      },
+      "post": {
+        "operationId": "inviteDirectorStaff",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffInvitationDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EMAIL_ALREADY_USED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Create a manager or a teacher and a one-time invitation for 72 hours",
+        "tags": [
+          "director"
+        ]
       }
     },
     "/api/v1/director/staff/{kind}/{id}": {
@@ -6020,6 +6164,85 @@
           }
         ],
         "summary": "One manager or teacher: load, status history and (managers) hand-overs",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/staff/{kind}/{id}/access": {
+      "get": {
+        "operationId": "getDirectorStaffAccess",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "MANAGER",
+                "TEACHER"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffAccessDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "STAFF_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Whether the person was invited, joined and has a second factor",
         "tags": [
           "director"
         ]
@@ -6141,6 +6364,122 @@
         ]
       }
     },
+    "/api/v1/director/staff/{kind}/{id}/invitation": {
+      "post": {
+        "operationId": "reinviteDirectorStaff",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "MANAGER",
+                "TEACHER"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReinviteStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffInvitationDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "STAFF_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STAFF_ALREADY_JOINED, STAFF_ALREADY_INACTIVE, EMAIL_ALREADY_USED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Replace the invitation of a person who has never registered a passkey",
+        "tags": [
+          "director"
+        ]
+      }
+    },
     "/api/v1/director/staff/{kind}/{id}/reactivate": {
       "post": {
         "operationId": "reactivateDirectorStaff",
@@ -6252,6 +6591,120 @@
           }
         ],
         "summary": "Let a deactivated person work again",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/staff/TEACHER/{id}/start": {
+      "post": {
+        "operationId": "startDirectorTeacher",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartTeacherDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherStartDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "STAFF_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TEACHER_ALREADY_STARTED, STAFF_ALREADY_INACTIVE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "START_DATE_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Record the first working day of a teacher; it cannot be rewritten",
         "tags": [
           "director"
         ]
@@ -28296,6 +28749,30 @@
       }
     },
     "schemas": {
+      "AcceptInvitationDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 43
+          },
+          "email": {
+            "type": "string",
+            "description": "The address the director invited; the link does not contain it"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "token",
+          "email",
+          "password"
+        ]
+      },
       "AccrualCreateRequest": {
         "type": "object",
         "properties": {
@@ -32047,6 +32524,36 @@
           "householdId"
         ],
         "additionalProperties": false
+      },
+      "InviteStaffDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "MANAGER",
+              "TEACHER"
+            ]
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string",
+            "description": "Used to sign in"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+37360000000"
+          }
+        },
+        "required": [
+          "kind",
+          "fullName",
+          "email"
+        ]
       },
       "IssuedDeliveryDto": {
         "type": "object",
@@ -38345,6 +38852,15 @@
           "validFrom"
         ]
       },
+      "ReinviteStaffDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Corrects the address before the person has joined"
+          }
+        }
+      },
       "RejectManagerPaymentDto": {
         "type": "object",
         "properties": {
@@ -39968,6 +40484,80 @@
         ],
         "additionalProperties": true
       },
+      "StaffAccessDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "MANAGER",
+              "TEACHER"
+            ]
+          },
+          "email": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "INVITED",
+              "INVITATION_NEEDED",
+              "SECOND_FACTOR_NEEDED",
+              "READY",
+              "CLOSED"
+            ]
+          },
+          "canInvite": {
+            "type": "boolean",
+            "description": "A new invitation may be issued"
+          },
+          "invitationExpiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "joinedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the invitation was used"
+          },
+          "lastSeenAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "startsOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "2027-01-11",
+            "description": "TEACHER: first working day of the current period"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "email",
+          "state",
+          "canInvite",
+          "invitationExpiresAt",
+          "joinedAt",
+          "lastSeenAt",
+          "startsOn"
+        ]
+      },
       "StaffActionEligibilityDto": {
         "type": "object",
         "properties": {
@@ -40158,6 +40748,49 @@
           "handovers"
         ]
       },
+      "StaffInvitationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The manager or teacher"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "MANAGER",
+              "TEACHER"
+            ]
+          },
+          "email": {
+            "type": "string"
+          },
+          "invitationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Shown once to be handed over personally; null when the command is repeated"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "email",
+          "invitationId",
+          "token",
+          "expiresAt"
+        ]
+      },
       "StaffItemDto": {
         "type": "object",
         "properties": {
@@ -40232,6 +40865,25 @@
         "type": "object",
         "properties": {},
         "additionalProperties": false
+      },
+      "StartTeacherDto": {
+        "type": "object",
+        "properties": {
+          "startsOn": {
+            "type": "string",
+            "example": "2027-01-11",
+            "description": "First working day, counted as experience"
+          },
+          "basis": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "startsOn",
+          "basis"
+        ]
       },
       "StartTeacherMeetOAuthResponseDto": {
         "type": "object",
@@ -43765,6 +44417,28 @@
           "studentName",
           "subjectName",
           "skills"
+        ]
+      },
+      "TeacherStartDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teacherId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startsOn": {
+            "type": "string",
+            "example": "2027-01-11"
+          }
+        },
+        "required": [
+          "id",
+          "teacherId",
+          "startsOn"
         ]
       },
       "TeacherStudentOverviewDto": {

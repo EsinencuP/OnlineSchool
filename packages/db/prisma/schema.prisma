@@ -355,6 +355,7 @@ model RelationshipVerification {
 // Owner: Identity / Access. Shared technical principal avoids polymorphic auth FKs.
 // Profile kind is enforced by composite FKs and SQL CHECKs, not inferred from contacts.
 model AuthAccount {
+  staff_invitations StaffInvitation[]
   email_verified_at     DateTime?             @db.Timestamptz(3)
   student_email_changes StudentEmailChange[]
   report_reads          EducationReportRead[]
@@ -454,6 +455,7 @@ model StudentAccount {
 }
 
 model StaffAccount {
+  sent_invitations StaffInvitation[]
   published_operator_versions OperatorVersion[] @relation("OperatorVersionPublisher")
   published_contract_revisions ContractRevision[] @relation("ContractRevisionPublisher")
   checked_contracts Contract[] @relation("ContractChecker")
@@ -3146,6 +3148,24 @@ enum PrivateDocumentKind {
   REFUND_PROOF
 
   @@map("private_document_kind")
+}
+
+model StaffInvitation {
+  id            String       @id @default(uuid()) @db.Uuid
+  account_id    String       @db.Uuid
+  token_hash    String       @unique @db.Char(64) // AUTH_SECRET: SHA-256 of a one-time token
+  created_by_id String       @db.Uuid
+  created_at    DateTime     @default(now()) @db.Timestamptz(3)
+  expires_at    DateTime     @db.Timestamptz(3)
+  accepted_at   DateTime?    @db.Timestamptz(3)
+  revoked_at    DateTime?    @db.Timestamptz(3)
+  account       AuthAccount  @relation(fields: [account_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_staff_invitation_account")
+  created_by    StaffAccount @relation(fields: [created_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_staff_invitation_author")
+
+  @@unique([account_id], map: "uq_staff_invitation_open", where: raw("accepted_at IS NULL AND revoked_at IS NULL"))
+  @@index([account_id, created_at])
+  @@index([created_by_id])
+  @@map("staff_invitations")
 }
 
 model OperatorVersion {

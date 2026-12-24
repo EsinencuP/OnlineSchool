@@ -1432,6 +1432,18 @@ erDiagram
     DateTime updated_at
   }
   auth_accounts ||--o| staff_accounts : "fk_staff_account_auth"
+  staff_invitations {
+    String id PK
+    String account_id
+    String token_hash
+    String created_by_id
+    DateTime created_at
+    DateTime expires_at
+    DateTime accepted_at
+    DateTime revoked_at
+  }
+  auth_accounts ||--o{ staff_invitations : "fk_staff_invitation_account"
+  staff_accounts ||--o{ staff_invitations : "fk_staff_invitation_author"
   student_accounts {
     String activation_distribution_id
     DateTime temporary_password_issued_at

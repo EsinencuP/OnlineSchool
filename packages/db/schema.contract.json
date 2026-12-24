@@ -15110,6 +15110,137 @@
     ]
   },
   {
+    "name": "StaffInvitation",
+    "table": "staff_invitations",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "account_id",
+        "column": "account_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "token_hash",
+        "column": "token_hash",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Char",
+          "64"
+        ]
+      },
+      {
+        "name": "created_by_id",
+        "column": "created_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "expires_at",
+        "column": "expires_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "accepted_at",
+        "column": "accepted_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "revoked_at",
+        "column": "revoked_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "account",
+        "type": "AuthAccount",
+        "from": [
+          "account_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_staff_invitation_account"
+      },
+      {
+        "field": "created_by",
+        "type": "StaffAccount",
+        "from": [
+          "created_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_staff_invitation_author"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "token_hash"
+      ]
+    ]
+  },
+  {
     "name": "StudentAccount",
     "table": "student_accounts",
     "fields": [
