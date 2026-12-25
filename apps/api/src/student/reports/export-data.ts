@@ -16,6 +16,8 @@ export {
 export { exportSelection } from './reports.dto.js';
 export const PDF_EXPORT_JOB_TYPE = 'student.education-pdf.generate.v1';
 export interface EducationPdfData {
+  /** Absent in reports frozen before the Romanian version. */
+  locale?: 'ru' | 'ro';
   schemaVersion: 1;
   studentName: string;
   asOf: string;

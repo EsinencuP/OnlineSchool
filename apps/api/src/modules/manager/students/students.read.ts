@@ -98,13 +98,16 @@ export function studentCardSql(scope: Prisma.Sql, studentId: string, now: Date):
       'recentPayments',(SELECT coalesce(jsonb_agg(x.data ORDER BY x.at DESC,x.id DESC),'[]'::jsonb) FROM (
         SELECT d.id,d.created_at AS at,jsonb_build_object('id',d.id,'distributionId',d.id,'paymentId',p.id,'amount',d.amount::text,
           'currency',d.currency,'registeredAt',d.created_at,'confirmedAt',d.approved_at,
-          'status',CASE WHEN p.confirmed_by_director_at IS NULL OR d.approved_at IS NULL THEN 'AWAITING_APPROVAL'
+          'status',CASE WHEN p.executor_teacher_id IS NOT NULL THEN
+              CASE WHEN p.verified_at IS NULL OR d.approved_at IS NULL THEN 'PENDING' ELSE 'CONFIRMED' END
+            WHEN p.confirmed_by_director_at IS NULL OR d.approved_at IS NULL THEN 'AWAITING_APPROVAL'
             WHEN NOT EXISTS(SELECT 1 FROM ledger_documents pd JOIN ledger_entries pe ON pe.document_id=pd.id WHERE pd.payment_id=p.id AND pe.published_at<=${now})
               OR NOT EXISTS(SELECT 1 FROM ledger_documents dd JOIN ledger_entries de ON de.document_id=dd.id WHERE dd.distribution_id=d.id AND de.published_at<=${now})
               THEN 'PENDING' ELSE 'CONFIRMED' END) AS data
         FROM payment_distributions d JOIN payment_receipts p ON p.id=d.payment_id
         JOIN subscriptions s ON s.id=d.subscription_id JOIN student_subject_enrollments e ON e.id=s.enrollment_id
         WHERE e.student_id=f.id AND EXISTS(SELECT 1 FROM students st WHERE st.id=p.student_id AND ${scope})
+          AND NOT EXISTS(SELECT 1 FROM payment_revocations v WHERE v.receipt_id=p.id)
         ORDER BY d.created_at DESC,d.id DESC LIMIT 10) x),
       'learning',jsonb_build_object('skillsMastered',skills.mastered,'skillsTotal',skills.total,
         'homeworkSubmitted',hw.submitted,'homeworkPending',hw.pending,'homeworkOverdue',hw.overdue,

@@ -5,7 +5,8 @@ import { receiptStatusSql } from './receipt-read.spec.js';
 export function pendingReceiptTotalsSql(scope: Prisma.Sql, now: Date): Prisma.Sql {
   return Prisma.sql`WITH RECURSIVE portfolio AS (SELECT st.id FROM students st WHERE ${scope}), eligible AS (
  SELECT p.* FROM payment_receipts p JOIN portfolio contact ON contact.id=p.student_id
- WHERE p.rejected_at IS NULL AND p.created_at<=${now}
+ -- A checked receipt of a teacher waits for nothing, whatever happened to it later.
+ WHERE p.rejected_at IS NULL AND p.verified_at IS NULL AND p.created_at<=${now}
  AND NOT EXISTS(SELECT 1 FROM household_memberships own JOIN household_memberships child ON child.household_id=own.household_id
   WHERE own.student_id=p.student_id AND own.status='ACTIVE' AND own.valid_from<=${now} AND (own.valid_to IS NULL OR own.valid_to>${now})
    AND child.student_id IS NOT NULL AND child.status='ACTIVE' AND child.valid_from<=${now} AND (child.valid_to IS NULL OR child.valid_to>${now})

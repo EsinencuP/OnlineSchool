@@ -1,5 +1,5 @@
 import { SetMetadata } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiExtraModels, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsIn,
@@ -32,19 +32,33 @@ export class StaffQueryDto {
   search?: string;
 }
 
+export class ManagerLoadDto {
+  @ApiProperty({ type: 'integer', description: 'Pupils the manager is responsible for' })
+  students!: number;
+  @ApiProperty({ type: 'integer' }) leads!: number;
+  @ApiProperty({ type: 'integer' }) openTasks!: number;
+  @ApiProperty({ type: 'integer', description: 'Overdue tasks the director has not accepted yet' })
+  openEscalations!: number;
+  @ApiProperty({ enum: ['AVAILABLE', 'UNAVAILABLE', 'OFF_SHIFT'] })
+  availability!: 'AVAILABLE' | 'UNAVAILABLE' | 'OFF_SHIFT';
+}
+export class TeacherLoadDto {
+  @ApiProperty({ type: 'integer' }) activeStudents!: number;
+  @ApiProperty({ type: 'integer' }) lessonsNext7Days!: number;
+  @ApiProperty({ type: 'integer' }) futureLessons!: number;
+}
+
+@ApiExtraModels(ManagerLoadDto, TeacherLoadDto)
 export class StaffItemDto {
   @ApiProperty({ enum: STAFF_KINDS }) kind!: StaffKind;
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty() fullName!: string;
   @ApiProperty() active!: boolean;
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) deactivatedAt!: string | null;
-  @ApiProperty({
-    type: 'object',
-    additionalProperties: true,
-    description:
-      'MANAGER: students, leads, openTasks, openEscalations, availability. TEACHER: activeStudents, lessonsNext7Days, futureLessons',
-  })
-  metrics!: Record<string, number | string | null>;
+  @ApiProperty({ type: ManagerLoadDto, nullable: true, description: 'Filled for a manager' })
+  managerLoad!: ManagerLoadDto | null;
+  @ApiProperty({ type: TeacherLoadDto, nullable: true, description: 'Filled for a teacher' })
+  teacherLoad!: TeacherLoadDto | null;
 }
 
 export class StaffListDto {
@@ -72,7 +86,18 @@ export class HandoverDto {
   @ApiProperty({ format: 'date-time' }) handedOverAt!: string;
 }
 
+export class StaffClientDto {
+  @ApiProperty({ enum: ['STUDENT', 'LEAD'] }) kind!: 'STUDENT' | 'LEAD';
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() name!: string;
+}
+
 export class StaffCardDto extends StaffItemDto {
+  @ApiProperty({
+    type: [StaffClientDto],
+    description: 'MANAGER: every pupil and lead the manager is responsible for now',
+  })
+  clients!: StaffClientDto[];
   @ApiProperty({ type: [StatusChangeDto] }) statusHistory!: StatusChangeDto[];
   @ApiProperty({
     type: [HandoverDto],
@@ -92,6 +117,15 @@ export class HandoverCommandDto {
   @MinLength(3)
   @MaxLength(500)
   comment?: string;
+}
+
+export class PortfolioHandoverDto {
+  @ApiProperty({ format: 'uuid' }) fromManagerId!: string;
+  @ApiProperty({ format: 'uuid' }) toManagerId!: string;
+  @ApiProperty({ type: 'integer' }) students!: number;
+  @ApiProperty({ type: 'integer' }) leads!: number;
+  @ApiProperty({ type: 'integer', description: 'All open tasks, also those without a client' })
+  tasks!: number;
 }
 
 @SetMetadata(STRICT_INPUT_DTO, true)

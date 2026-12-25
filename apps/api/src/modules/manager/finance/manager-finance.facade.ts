@@ -209,7 +209,7 @@ export class ManagerFinanceFacade {
     ctx: ManagerContext,
     cmd: DeductLesson,
     command: CriticalContext,
-  ): Promise<Result<{ ledgerPublicationId: string }, DomainError>> {
+  ): Promise<Result<{ ledgerPublicationId: string | null }, DomainError>> {
     const allowed = await this.authorize(ctx, cmd.studentId, command);
     return allowed.ok ? this.lessonRights.deduct(command, cmd) : allowed;
   }

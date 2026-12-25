@@ -91,7 +91,7 @@ test('TASK-028 eligibility SQL binds enrollment, active assignment, freeze and u
     's.archived_at IS NULL',
     'sub.enrollment_id=e.id',
     'sub.frozen_until>',
-    '>=sub.full_price',
+    'rights_open(sub.id,?)',
     'entitlement_consumptions',
     'temporary_access_permissions',
     'p.revoked_at>',
@@ -117,7 +117,9 @@ test('booking and Meet apply the same subscription window and superseding alloca
       return statements.length === 1 ? [{ ok: false }] : [{ id: permission }];
     },
   };
-  await expect(admission(tx, enrollment, fixed, permission)).resolves.toEqual({
+  await expect(
+    admission(tx, { enrollmentId: enrollment, teacherId: randomUUID() }, fixed, permission),
+  ).resolves.toEqual({
     paid: false,
     permissionId: permission,
   });
@@ -126,11 +128,11 @@ test('booking and Meet apply the same subscription window and superseding alloca
   const [paidQuery, limitedQuery] = statements;
   expect(window).toContain('subscription_freeze_history');
   expect(directorDecision).toContain('d.approved_at>p.approved_at');
-  expect(directorDecision).toContain('r.confirmed_by_director_at<=');
+  expect(directorDecision).toContain('coalesce(r.confirmed_by_director_at,r.verified_at)<=');
   expect(paidQuery.sql).toContain(window);
   expect(limitedQuery.sql).toContain(window);
   expect(limitedQuery.sql).toContain(directorDecision);
-  expect(limitedQuery.sql).toContain('<sub.full_price');
+  expect(limitedQuery.sql).toContain('NOT rights_open(sub.id,');
   expect(limitedQuery.sql).toContain('<p.max_lessons');
   expect(limitedQuery.sql).toContain('t03_admission_slots_used(p.id,NULL,NULL)');
   expect(limitedQuery.values).toContain(enrollment);

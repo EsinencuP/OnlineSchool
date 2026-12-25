@@ -137,7 +137,7 @@ export class DashboardService {
         frozen_until: Date | null;
       }[]
     >`
-      SELECT CASE WHEN t03_paid_at(s.id,${time})>=s.full_price THEN b.remaining ELSE admission.remaining END::int AS remaining,
+      SELECT CASE WHEN rights_open(s.id,${time}) THEN b.remaining ELSE admission.remaining END::int AS remaining,
         s.valid_to,coalesce(s.frozen_from<=${time} AND s.frozen_until>${time},false) AS is_frozen,s.frozen_until
       FROM subscriptions s JOIN student_subject_enrollments e ON e.id=s.enrollment_id
       CROSS JOIN LATERAL (SELECT coalesce(sum(g.quantity
@@ -156,7 +156,7 @@ export class DashboardService {
       WHERE e.student_id=${studentId}::uuid AND e.status IN ('ACTIVE','PAUSED') AND e.valid_from<=${time}
         AND (e.valid_to IS NULL OR e.valid_to>${time}) AND s.valid_from<=${time} AND (s.valid_to IS NULL OR s.valid_to>${time})
         AND (e.status='ACTIVE' OR (s.frozen_from<=${time} AND s.frozen_until>${time}))
-        AND ((t03_paid_at(s.id,${time})>=s.full_price AND b.remaining>0) OR (t03_paid_at(s.id,${time})<s.full_price AND admission.remaining IS NOT NULL))
+        AND ((rights_open(s.id,${time}) AND b.remaining>0) OR (NOT rights_open(s.id,${time}) AND admission.remaining IS NOT NULL))
       ORDER BY s.valid_to ASC NULLS LAST,s.valid_from,s.id LIMIT 1`;
   }
 

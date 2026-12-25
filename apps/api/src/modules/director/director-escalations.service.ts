@@ -177,6 +177,53 @@ export class DirectorEscalationsService {
     }
   }
 
+  /**
+   * The director hands the task to the client's manager who is working now. The manager gets it already
+   * claimed, so an escalated task always has somebody who can finish it.
+   */
+  async handBack(ctx: CriticalContext, id: string): Promise<Result<EscalationDto, DomainError>> {
+    if (!UUID_RE.test(id)) return err(domainError('ESCALATION_NOT_FOUND', 404));
+    try {
+      if (!ctx.actor.roles.includes('DIRECTOR')) return err(domainError('FORBIDDEN_ROLE', 403));
+      const now = await at(ctx.tx);
+      const [director] = await ctx.tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM staff_accounts WHERE account_id=${ctx.actor.accountId}::uuid AND deactivated_at IS NULL`;
+      if (!director) return err(domainError('FORBIDDEN_ROLE', 403));
+      const [locked] = await ctx.tx.$queryRaw<
+        { task_id: string; accepted_at: Date | null; task_status: string }[]
+      >`SELECT e.task_id, e.accepted_at, t.status::text AS task_status FROM task_escalations e
+        JOIN crm_tasks t ON t.id=e.task_id WHERE e.id=${id}::uuid FOR UPDATE`;
+      if (!locked) return err(domainError('ESCALATION_NOT_FOUND', 404));
+      if (locked.task_status !== 'OPEN') return err(domainError('ESCALATION_CLOSED', 409));
+      const [manager] = await ctx.tx.$queryRaw<{ id: string; available: boolean }[]>`
+        SELECT am.manager_id AS id,
+          s.deactivated_at IS NULL AND COALESCE(a.status, 'AVAILABLE')='AVAILABLE' AS available
+        FROM crm_tasks t
+        JOIN assigned_managers am ON (am.student_id=t.student_id OR am.lead_id=t.lead_id)
+        JOIN staff_accounts s ON s.id=am.manager_id
+        LEFT JOIN manager_availability a ON a.manager_id=am.manager_id
+        WHERE t.id=${locked.task_id}::uuid AND am.assigned_at<=${now}
+          AND (am.ended_at IS NULL OR am.ended_at>${now})
+        ORDER BY am.assigned_at DESC LIMIT 1`;
+      if (!manager?.available) return err(domainError('MANAGER_NOT_AVAILABLE', 409));
+      if (!locked.accepted_at)
+        await ctx.tx.$executeRaw`UPDATE task_escalations SET accepted_by_id=${director.id}::uuid,
+          accepted_at=${now} WHERE id=${id}::uuid`;
+      await ctx.tx.crmTask.update({
+        where: { id: locked.task_id },
+        data: {
+          status: 'IN_PROGRESS',
+          assigned_manager_id: manager.id,
+          version: { increment: 1 },
+        },
+      });
+      const [row] = await ctx.tx.$queryRaw<Row[]>(Prisma.sql`${select} WHERE e.id = ${id}::uuid`);
+      return ok(view(row!));
+    } catch (error: unknown) {
+      return err(failure(error));
+    }
+  }
+
   /** Who can take an urgent task right now; a missing row means "never set", i.e. available. */
   async managers(): Promise<Result<ManagerAvailabilityListDto, DomainError>> {
     try {

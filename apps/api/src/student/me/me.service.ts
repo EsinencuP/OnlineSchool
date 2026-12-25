@@ -56,11 +56,11 @@ export class MeService {
             WHERE s.valid_from<=t.now AND (s.valid_to IS NULL OR s.valid_to>t.now)
               AND (e.status='ACTIVE' OR (s.frozen_from<=t.now AND s.frozen_until>t.now))
               AND (
-                (t03_paid_at(s.id,t.now)>=s.full_price AND EXISTS(
+                (rights_open(s.id,t.now) AND EXISTS(
                   SELECT 1 FROM entitlement_grants g WHERE g.subscription_id=s.id AND g.granted_at<=t.now
                   AND g.quantity+coalesce((SELECT sum(a.delta_quantity) FROM entitlement_adjustments a WHERE a.grant_id=g.id AND a.effective_at<=t.now),0)
                     -coalesce((SELECT sum(c.quantity) FROM entitlement_consumptions c WHERE c.grant_id=g.id AND c.consumed_at<=t.now AND (c.cancelled_at IS NULL OR c.cancelled_at>t.now)),0)>0
-                )) OR (t03_paid_at(s.id,t.now)<s.full_price AND EXISTS(
+                )) OR (NOT rights_open(s.id,t.now) AND EXISTS(
                   SELECT 1 FROM temporary_access_permissions p WHERE p.subscription_id=s.id
                     AND ${directorAdmissionWindowSql(Prisma.sql`t.now`)}
                     AND (t03_admission_slots_used(p.id,NULL,t.now)<p.max_lessons OR ${inProgressDirectorAdmissionSql(Prisma.sql`t.now`)})

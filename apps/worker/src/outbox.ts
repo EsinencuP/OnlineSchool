@@ -3,7 +3,8 @@ import type { JobRecord, OutboxEvent, PrismaClient } from '@online-school/db';
 import { MEET_OPERATION_TOPIC } from '@online-school/api/google-meet';
 import type { Handler, Tx, WorkerOptions } from './contracts.js';
 import { dbNow, retryDelay, rollback, safeCode, systemAudit, WorkerFailure } from './contracts.js';
-import { createHandlers } from './handlers.js';
+import { NotificationOutboxPublisher } from '@online-school/api/notifications';
+import { createHandlers, observed } from './handlers.js';
 import { UPLOAD_CLEANUP_TOPIC } from './expired-upload-cleanup.js';
 import {
   confirmMeetDispatch,
@@ -30,6 +31,32 @@ function supported(event: OutboxEvent) {
     !Array.isArray(p) &&
     p.schemaVersion === 1
   );
+}
+/** The journal keeps a command itself; its event asks the worker for nothing more. */
+const commandHandler = (event: OutboxEvent): Handler | undefined =>
+  event.event_key.startsWith('command:') ? observed : undefined;
+
+/** One letter a day to every director, the list is in the cabinet. */
+async function tellDirectors(tx: Tx, event: OutboxEvent, now: Date): Promise<void> {
+  const directors = await tx.staffAccount.findMany({
+    where: {
+      deactivated_at: null,
+      account: {
+        disabled_at: null,
+        role_assignments: { some: { role: { code: 'DIRECTOR' }, valid_to: null } },
+      },
+    },
+    select: { account_id: true },
+  });
+  const publisher = new NotificationOutboxPublisher();
+  for (const { account_id } of directors)
+    await publisher.enqueueAccount(tx, {
+      accountId: account_id,
+      templateCode: 'BACKGROUND_JOB_FAILED',
+      variables: { topic: event.topic },
+      dedupeKey: `job-failed:${account_id}:${now.toISOString().slice(0, 10)}`,
+      operationId: event.source_operation_id,
+    });
 }
 
 export class OutboxWorker {
@@ -68,7 +95,7 @@ export class OutboxWorker {
         ORDER BY next_attempt_at,id FOR UPDATE SKIP LOCKED LIMIT 1`;
       if (!rows.length) return null;
       const event = await tx.outboxEvent.findUniqueOrThrow({ where: { id: rows[0]!.id } });
-      const key = `outbox-delivery:${event.id}`;
+      const key = `outbox-delivery:${event.id}${event.repeats ? `:${event.repeats}` : ''}`;
       await tx.jobRecord.createMany({
         skipDuplicates: true,
         data: [
@@ -157,7 +184,7 @@ export class OutboxWorker {
         if (isMeet) {
           if (meet) await settleMeetOperation(tx, current, meet.ticket, now, meet.outcome);
         } else {
-          const handler = this.handlers.get(current.topic);
+          const handler = this.handlers.get(current.topic) ?? commandHandler(current);
           if (!handler) return rollback('OUTBOX_HANDLER_NOT_REGISTERED');
           const result = await handler(tx, current, now);
           if (!result.ok) return rollback(result.error.code);
@@ -265,13 +292,15 @@ export class OutboxWorker {
       },
     });
     await systemAudit(tx, {
-      key: `worker:dead:${event.id}`,
+      key: `worker:dead:${event.id}${event.repeats ? `:${event.repeats}` : ''}`,
       action: 'worker.outbox-dead',
       resourceType: 'OutboxEvent',
       resourceId: event.id,
       operationId: event.source_operation_id,
       error: true,
     });
+    // A letter about a letter that does not go out would only repeat the failure.
+    if (event.topic !== 'notification.deliver.v1') await tellDirectors(tx, event, now);
   }
 
   private async fail(claim: Claim, code: string, retryAfterMs?: number): Promise<void> {

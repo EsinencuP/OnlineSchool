@@ -58,7 +58,7 @@ export class EmailOtpMailer {
         body: JSON.stringify({
           from: config.from,
           to: [address],
-          subject: 'Подтвердите новый email Online Academy',
+          subject: 'Подтвердите новый адрес почты в 2K Academy',
           text: `Код подтверждения: ${code}\nКод действителен 10 минут. Если вы не меняли email, не сообщайте этот код никому.`,
         }),
         signal: AbortSignal.timeout(5000),

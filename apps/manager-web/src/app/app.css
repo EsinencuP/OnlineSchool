@@ -1,0 +1,205 @@
+/* Screens connected to the server. Tokens and base components live in styles.css. */
+.opening {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  color: var(--muted);
+}
+.auth {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  padding: 20px;
+}
+.auth-card {
+  align-self: center;
+  justify-self: center;
+  width: min(420px, 100%);
+  display: grid;
+  gap: 16px;
+}
+.auth-card h1 {
+  font-size: 34px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.auth-logo {
+  height: 48px;
+}
+.auth-side {
+  border-radius: var(--radius-lg);
+  display: grid;
+  place-items: center;
+}
+.auth-side img {
+  width: min(46%, 320px);
+}
+@media (max-width: 960px) {
+  .auth {
+    grid-template-columns: 1fr;
+  }
+  .auth-side {
+    display: none;
+  }
+}
+.form {
+  display: grid;
+  gap: 14px;
+}
+.form .link,
+.record > .link,
+.record > .btn {
+  justify-self: start;
+}
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.notice {
+  align-items: center;
+}
+.notice .btn {
+  margin-left: auto;
+}
+.skeleton {
+  display: grid;
+  gap: 10px;
+}
+.skeleton i {
+  height: 56px;
+  border-radius: var(--radius);
+  background: var(--surface-3);
+  animation: skeleton 1.2s ease-in-out infinite alternate;
+}
+@keyframes skeleton {
+  to {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton i {
+    animation: none;
+  }
+}
+.section {
+  display: grid;
+  gap: 12px;
+}
+.section > .btn,
+.stack > .btn,
+.paper > .btn,
+.paper > .link {
+  justify-self: start;
+  align-self: start;
+}
+.segmented {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.line > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.paper {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.names {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.act {
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  text-align: left;
+}
+.checks {
+  display: grid;
+  gap: 8px;
+}
+.secret {
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--surface-3);
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.row-link {
+  cursor: pointer;
+}
+.row-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.form .form-row {
+  align-items: start;
+}
+.more {
+  justify-self: center;
+}
+.record {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+}
+.record + .record {
+  border-top: 1px solid var(--line);
+}
+.record.old {
+  opacity: 0.55;
+}
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+.steps > .act,
+.steps > .notice {
+  flex: 1 1 100%;
+}
+.stack > .kanban {
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .stack > .kanban {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr;
+  }
+  .stack > .kanban .kcol {
+    min-height: 0;
+  }
+}
+.clients > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.clients > li > .btn,
+.clients > li > .link {
+  margin-left: auto;
+}
+.clients > li > .act {
+  flex: 1 1 100%;
+}

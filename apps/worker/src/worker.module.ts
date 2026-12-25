@@ -3,6 +3,7 @@ import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ok, SERVICE_NAMES } from '@online-school/shared';
 import { ScheduleDeadlineModule, ScheduleDeadlines } from '@online-school/api/schedule-deadlines';
 import { FinanceExpiryModule, TemporaryAccessExpiry } from '@online-school/api/finance-expiry';
+import { FinanceCalendarModule, FinanceCalendar } from '@online-school/api/finance-calendar';
 import { HomeworkDraftExpiryModule, HomeworkDraftExpiry } from '@online-school/api/homework-drafts';
 import {
   ManagerSubscriptionLifecycleModule,
@@ -18,6 +19,7 @@ import { readOptions, rollback } from './contracts.js';
 import { OutboxWorker } from './outbox.js';
 import { ExpiredUploadCleanup, expiredUploadHandler } from './expired-upload-cleanup.js';
 import { createHandlers } from './handlers.js';
+import { issuedDocumentHandler } from './issued-documents.js';
 import { RecoveryWorker } from './recovery.js';
 import type { RecoveryProvider } from './recovery.js';
 import { WorkerHeartbeat } from './heartbeat.js';
@@ -57,6 +59,7 @@ export class WorkerLifecycle implements OnModuleInit, OnModuleDestroy {
     @Inject(RECOVERY_PROVIDERS) private readonly providers: ReadonlyMap<string, RecoveryProvider>,
     private readonly subscriptions: ManagerSubscriptionExpiry,
     private readonly escalation: ManagerTaskEscalation,
+    private readonly calendar: FinanceCalendar,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -72,7 +75,11 @@ export class WorkerLifecycle implements OnModuleInit, OnModuleDestroy {
       const cleanupHandler = cleanupEnabled ? expiredUploadHandler(this.pdfStorage) : undefined;
       if (cleanupEnabled)
         this.uploadCleanup = new ExpiredUploadCleanup(this.client, this.pdfStorage);
-      this.outbox = new OutboxWorker(this.client, options.value, createHandlers(cleanupHandler));
+      this.outbox = new OutboxWorker(
+        this.client,
+        options.value,
+        createHandlers(cleanupHandler, issuedDocumentHandler(this.pdfStorage)),
+      );
       this.recovery = new RecoveryWorker(this.client, options.value, this.providers);
       this.pdf = new PdfExportWorker(this.client, this.me, this.pdfStorage);
       this.notifications = new StudentNotificationProjector(this.client, new NotificationService());
@@ -100,6 +107,7 @@ export class WorkerLifecycle implements OnModuleInit, OnModuleDestroy {
   private async process(): Promise<void> {
     const stages = [
       ['ACCESS_EXPIRY_POLL_FAILED', () => this.expiry.enabled()],
+      ['FINANCE_CALENDAR_POLL_FAILED', () => this.calendar.enabled()],
       ['SCHEDULE_DEADLINE_POLL_FAILED', () => this.schedule.enabled()],
       ['HOMEWORK_DRAFT_EXPIRY_POLL_FAILED', () => this.drafts.enabled()],
       ['SUBSCRIPTION_EXPIRY_POLL_FAILED', () => this.subscriptions.enabled()],
@@ -180,6 +188,7 @@ export class WorkerLifecycle implements OnModuleInit, OnModuleDestroy {
 @Module({
   imports: [
     FinanceExpiryModule,
+    FinanceCalendarModule,
     ManagerSubscriptionLifecycleModule,
     ManagerTaskEscalationModule,
     ScheduleDeadlineModule,

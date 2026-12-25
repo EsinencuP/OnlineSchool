@@ -91,6 +91,41 @@ export class DirectorEscalationsController {
     return unwrap(await this.escalations.accept(ctx, id));
   }
 
+  @Post('escalations/:id/hand-back')
+  @Header('Cache-Control', 'private, no-store')
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    schema: { type: 'string', format: 'uuid' },
+  })
+  @ApiHeader({ name: 'X-CSRF-Token', required: true, schema: { type: 'string' } })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @CriticalCommand({
+    type: 'director.escalation.hand-back',
+    resourceType: 'TaskEscalation',
+    topic: 'director.escalation.handed-back.v1',
+  })
+  @ApiBody({ type: DirectorEmptyCommandDto, required: false })
+  @ApiOperation({
+    operationId: 'handBackDirectorEscalation',
+    summary:
+      'Give an escalated task to the working manager of the client; it arrives already claimed',
+  })
+  @ApiOkResponse({ type: EscalationDto })
+  @ApiNotFoundResponse({ type: ApiError, description: 'ESCALATION_NOT_FOUND' })
+  @ApiConflictResponse({
+    type: ApiError,
+    description: 'ESCALATION_CLOSED, MANAGER_NOT_AVAILABLE',
+  })
+  async handBack(
+    @CurrentTransaction() ctx: CriticalContext,
+    @Param('id') id: string,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    @Body() _body: DirectorEmptyCommandDto,
+  ): Promise<EscalationDto> {
+    return unwrap(await this.escalations.handBack(ctx, id));
+  }
+
   @Get('managers/availability')
   @Header('Cache-Control', 'private, no-store')
   @ApiOperation({

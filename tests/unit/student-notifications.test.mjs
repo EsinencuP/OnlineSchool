@@ -363,6 +363,7 @@ test('notification backlog does not block finance or PDF polling; shutdown drain
     new Map(),
     subscriptions,
     escalation,
+    { enabled: async () => ({ ok: true, value: 0 }) },
   );
   let finish;
   const pending = new Promise((resolve) => {

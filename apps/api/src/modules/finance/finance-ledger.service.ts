@@ -5,6 +5,7 @@ import { domainError, fail } from '../../core/errors/domain-error.js';
 import type { CriticalContext } from '../../core/http.js';
 import { object, string, uuid } from '../identity/input.js';
 import { at, currency, Decimal, money } from './finance-common.js';
+import { openSchoolMonth, schoolMonth } from './school-month.js';
 import { FinanceAccess } from './finance-access.service.js';
 import { FinanceEvents } from './finance-events.service.js';
 import { LedgerPublicationService } from './ledger-publication.service.js';
@@ -24,6 +25,8 @@ const accounts = [
   'TEACHER_PAYABLE',
   'REFUND_PAYABLE',
   'CORRECTION',
+  'COMMISSION_RECEIVABLE',
+  'COMMISSION_REVENUE',
 ];
 export const pair = (
   amount: Prisma.Decimal,
@@ -52,7 +55,15 @@ export class FinanceLedger {
     return rows[0] ?? null;
   }
   async period(tx: Prisma.TransactionClient, time: Date, id?: string, lock = true) {
-    const period = await this.periodState(tx, time, lock);
+    let period = await this.periodState(tx, time, lock);
+    if (!period && lock) {
+      // Lessons of the previous month are confirmed in the first days of the next one.
+      const now = await at(tx);
+      if (time >= schoolMonth(now, -1).from && time < schoolMonth(now, 1).to) {
+        await openSchoolMonth(tx, time);
+        period = await this.periodState(tx, time, lock);
+      }
+    }
     if (!period || period.closed_at || (id && id !== period.id))
       return fail(domainError('CLOSED_PERIOD', 422));
     return period.id;
@@ -118,6 +129,21 @@ export class FinanceLedger {
         'CUSTOMER_ADVANCE',
         'LESSON_REVENUE',
       );
+    }
+    if (doc.commission_charge_id) {
+      const r = await tx.commissionCharge.findUniqueOrThrow({
+        where: { id: doc.commission_charge_id },
+      });
+      return pair(r.amount, r.currency, 'COMMISSION_RECEIVABLE', 'COMMISSION_REVENUE');
+    }
+    if (doc.commission_adjustment_id) {
+      const r = await tx.commissionAdjustment.findUniqueOrThrow({
+        where: { id: doc.commission_adjustment_id },
+        include: { charge: { select: { currency: true } } },
+      });
+      return r.delta.gt(0)
+        ? pair(r.delta, r.charge.currency, 'COMMISSION_RECEIVABLE', 'COMMISSION_REVENUE')
+        : pair(r.delta.abs(), r.charge.currency, 'COMMISSION_REVENUE', 'COMMISSION_RECEIVABLE');
     }
     if (doc.accrual_id) {
       const r = await tx.teacherAccrual.findUniqueOrThrow({ where: { id: doc.accrual_id } });

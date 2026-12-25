@@ -32,10 +32,9 @@ Status: design only, nothing implemented. Each stage starts after the owner's se
 | Plans/targets | Bullet charts "fact vs plan" | targets model |
 | Typed `StaffItemDto.metrics` in OpenAPI | Remove casts in `director/logic.ts` | oneOf Manager/Teacher metrics DTO |
 | Education passport read model, incl. goal achievement date | Student "Какой путь я уже прошёл?" (stage 1) | `GET /student/passport` (proposal) |
-| Enrollment pause/end commands | Past subjects; status fields exist, no command sets them | manager enrollment commands |
 | Manager-facing lead daily series | Avoid client-side aggregation | `ManagerDashboardDto.leads.daily` |
 
 ## Frontend backlog
-- Wire stores to HTTP (`/api/v1/*`) and add loading/error/stale states (A18).
+- Wire the remaining demo screens to HTTP (`/api/v1/*`): manager schedule and groups, director finance, teacher and student cabinets (A18).
 - Route-level code splitting (A19). Dark theme (A17). Fix `Today.tsx` local weekday (A21).
 - Student cabinet visual pass (not in scope of this increment).

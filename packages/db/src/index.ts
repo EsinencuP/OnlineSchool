@@ -12,12 +12,24 @@ export * from './generated/prisma/enums.js';
 export type DatabaseEnvironment = Readonly<{
   DATABASE_URL?: string;
   DIRECT_URL?: string;
+  APP_ENV?: string;
 }>;
 
 export type DatabaseClientError = {
-  code: 'DATABASE_URL_MISSING' | 'DATABASE_URL_INVALID' | 'DATABASE_CLIENT_INIT_FAILED';
+  code:
+    | 'DATABASE_URL_MISSING'
+    | 'DATABASE_URL_INVALID'
+    | 'DATABASE_ENVIRONMENT_MISMATCH'
+    | 'DATABASE_CLIENT_INIT_FAILED';
   variable: 'DATABASE_URL' | 'DIRECT_URL';
 };
+
+/** A test environment never opens the working database, and the working one never opens a test base. */
+function wrongEnvironment(name: string | undefined, database: string): boolean {
+  const testBase = /_(qa|test)(_|$)/.test(database);
+  if (name === 'qa' || name === 'test') return !testBase;
+  return name === 'production' && testBase;
+}
 
 function createClient(
   environment: DatabaseEnvironment,
@@ -31,6 +43,8 @@ function createClient(
     if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.hostname) {
       return err({ code: 'DATABASE_URL_INVALID', variable });
     }
+    if (wrongEnvironment(environment.APP_ENV, decodeURIComponent(url.pathname.slice(1))))
+      return err({ code: 'DATABASE_ENVIRONMENT_MISMATCH', variable });
   } catch {
     return err({ code: 'DATABASE_URL_INVALID', variable });
   }

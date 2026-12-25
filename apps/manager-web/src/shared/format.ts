@@ -19,6 +19,13 @@ export const hourOf = (iso: string) => {
   return get('hour') + get('minute') / 60;
 };
 export const fmtDay = (iso: string) => dayFmt.format(new Date(iso)).replace('.', '');
+/** A day with its year when that is not the current one: terms often end next year. */
+export const fmtDate = (iso: string) => {
+  const year = dayKey(iso).slice(0, 4);
+  return year === dayKey(new Date().toISOString()).slice(0, 4)
+    ? fmtDay(iso)
+    : `${fmtDay(iso)} ${year}`;
+};
 export const fmtDayLong = (iso: string) => dayLongFmt.format(new Date(iso));
 export const fmtWeekday = (iso: string) => weekdayFmt.format(new Date(iso));
 export const fmtDateTime = (iso: string) => `${fmtDay(iso)}, ${fmtTime(iso)}`;

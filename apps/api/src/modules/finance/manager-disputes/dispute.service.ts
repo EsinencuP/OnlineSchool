@@ -40,7 +40,7 @@ export type DisputeResolution = {
   taskId: string;
   version: number;
   status: 'RESOLVED';
-  ledgerPublicationId: string;
+  ledgerPublicationId: string | null;
   refundAmount: string;
   refundLessons: number;
   currency: string;
@@ -74,28 +74,47 @@ export class DisputeFinanceService {
         },
         include: {
           subscription_ref: true,
+          paid_right: { select: { paid_price: true } },
           ledger_document: { include: { t03_ledgerentry_document_id: true } },
+          commission_charge_consumption: {
+            include: {
+              ledger_document_commission_charge: { include: { t03_ledgerentry_document_id: true } },
+            },
+          },
         },
         take: 2,
       });
       if (rows.length !== 1) return err(domainError('DISPUTE_SOURCE_UNAVAILABLE', 409));
       const row = rows[0]!,
-        entry = row.ledger_document?.t03_ledgerentry_document_id;
-      if (!entry?.published_at || entry.published_at > createdAt || entry.reverses_entry_id)
+        teacherSale = !!row.paid_right_id,
+        entry = teacherSale
+          ? row.commission_charge_consumption[0]?.ledger_document_commission_charge
+              ?.t03_ledgerentry_document_id
+          : row.ledger_document?.t03_ledgerentry_document_id;
+      // A right the teacher had already owed for is used without a second commission.
+      if (
+        (!entry && !teacherSale) ||
+        (entry &&
+          (!entry.published_at || entry.published_at > createdAt || entry.reverses_entry_id))
+      )
         return err(domainError('DISPUTE_SOURCE_UNAVAILABLE', 409));
-      const reversal = await tx.ledgerEntry.findFirst({
-        where: { reverses_entry_id: entry.id, published_at: { not: null } },
-        select: { id: true },
-      });
+      const reversal = entry
+        ? await tx.ledgerEntry.findFirst({
+            where: { reverses_entry_id: entry.id, published_at: { not: null } },
+            select: { id: true },
+          })
+        : null;
       const changed = await tx.entitlementAdjustment.findFirst({
         where: { original_consumption_id: row.id },
         select: { id: true },
       });
       return ok({
         consumptionId: row.id,
-        entryId: entry.id,
+        entryId: entry?.id ?? row.id,
         grantId: row.grant_id,
-        amount: row.subscription_ref.original_paid_unit_price.mul(row.quantity).toFixed(4),
+        amount: (row.paid_right?.paid_price ?? row.subscription_ref.original_paid_unit_price)
+          .mul(row.quantity)
+          .toFixed(4),
         quantity: row.quantity,
         currency: row.subscription_ref.currency,
         cancelled: row.cancelled_at !== null,

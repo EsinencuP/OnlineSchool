@@ -52,12 +52,12 @@ export function studentMeetLinkSql(time: Date): Prisma.Sql {
     AND (a.valid_to IS NULL OR a.valid_to>${time}) AND EXISTS(
       SELECT 1 FROM subscriptions sub WHERE sub.enrollment_id=e.id
         AND ${lessonSubscriptionWindowSql(time)}
-        AND ((t03_paid_at(sub.id,${time})>=sub.full_price AND EXISTS(
+        AND ((rights_open(sub.id,${time}) AND EXISTS(
           SELECT 1 FROM entitlement_grants g WHERE g.subscription_id=sub.id AND g.granted_at<=${time}
             AND g.quantity+coalesce((SELECT sum(adj.delta_quantity) FROM entitlement_adjustments adj WHERE adj.grant_id=g.id AND adj.effective_at<=${time}),0)
               -coalesce((SELECT sum(c.quantity) FROM entitlement_consumptions c WHERE c.grant_id=g.id AND c.consumed_at<=${time}
                 AND (c.cancelled_at IS NULL OR c.cancelled_at>${time})),0)>0))
-          OR (t03_paid_at(sub.id,${time})<sub.full_price AND EXISTS(
+          OR (NOT rights_open(sub.id,${time}) AND EXISTS(
             SELECT 1 FROM temporary_access_permissions p WHERE p.subscription_id=sub.id
               AND ${directorAdmissionWindowSql(time)}
               AND t03_admission_slots_used(p.id,l.id,${time})<p.max_lessons))))

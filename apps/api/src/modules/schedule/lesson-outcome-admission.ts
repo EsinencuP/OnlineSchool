@@ -5,7 +5,7 @@ import { admission } from './booking.service.js';
 
 export async function lessonOutcomeAdmission(
   tx: Prisma.TransactionClient,
-  lesson: Pick<LessonOccurrence, 'id' | 'enrollment_id'>,
+  lesson: Pick<LessonOccurrence, 'id' | 'enrollment_id' | 'scheduled_teacher_id'>,
   start: Date,
   requested: unknown,
 ) {
@@ -21,7 +21,12 @@ export async function lessonOutcomeAdmission(
   }
   if (permissionId)
     await tx.$queryRaw`SELECT id FROM temporary_access_permissions WHERE id=${permissionId}::uuid FOR UPDATE`;
-  const allowed = await admission(tx, lesson.enrollment_id, start, permissionId);
+  const allowed = await admission(
+    tx,
+    { enrollmentId: lesson.enrollment_id, teacherId: lesson.scheduled_teacher_id },
+    start,
+    permissionId,
+  );
   if (permissionId && allowed.permissionId !== permissionId)
     return fail(domainError('DIRECTOR_PERMISSION_NOT_APPLICABLE', 422));
   // Legacy outcomes can record an unpaid fact without assigning an unused decision retroactively.

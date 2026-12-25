@@ -1,5 +1,110 @@
 [
   {
+    "name": "AcademyHours",
+    "table": "academy_hours",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "valid_from",
+        "column": "valid_from",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "week",
+        "column": "week",
+        "type": "Json",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "basis",
+        "column": "basis",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "published_by_id",
+        "column": "published_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "published_by",
+        "type": "StaffAccount",
+        "from": [
+          "published_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_academy_hours_publisher"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "valid_from"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
     "name": "AccessRevocation",
     "table": "access_revocations",
     "fields": [
@@ -672,6 +777,987 @@
     ]
   },
   {
+    "name": "CommissionAdjustment",
+    "table": "commission_adjustments",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "charge_id",
+        "column": "charge_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "delta",
+        "column": "delta",
+        "type": "Decimal",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Decimal",
+          "20, 4"
+        ]
+      },
+      {
+        "name": "reason",
+        "column": "reason",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "financial_period_id",
+        "column": "financial_period_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "author_id",
+        "column": "author_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "effective_at",
+        "column": "effective_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "author",
+        "type": "StaffAccount",
+        "from": [
+          "author_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "charge",
+        "type": "CommissionCharge",
+        "from": [
+          "charge_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "financial_period",
+        "type": "FinancialPeriod",
+        "from": [
+          "financial_period_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "CommissionCharge",
+    "table": "commission_charges",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "paid_right_id",
+        "column": "paid_right_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "lesson_occurrence_id",
+        "column": "lesson_occurrence_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "consumption_id",
+        "column": "consumption_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "reason",
+        "column": "reason",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "price",
+        "column": "price",
+        "type": "Decimal",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Decimal",
+          "20, 4"
+        ]
+      },
+      {
+        "name": "points",
+        "column": "points",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "share_basis",
+        "column": "share_basis",
+        "type": "AccrualRateBasis",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "share",
+        "column": "share",
+        "type": "Decimal",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Decimal",
+          "20, 4"
+        ]
+      },
+      {
+        "name": "amount",
+        "column": "amount",
+        "type": "Decimal",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Decimal",
+          "20, 4"
+        ]
+      },
+      {
+        "name": "currency",
+        "column": "currency",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "VarChar",
+          "3"
+        ]
+      },
+      {
+        "name": "terms_contract_id",
+        "column": "terms_contract_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "financial_period_id",
+        "column": "financial_period_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "charged_at",
+        "column": "charged_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "reversed_by_id",
+        "column": "reversed_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "consumption",
+        "type": "EntitlementConsumption",
+        "from": [
+          "consumption_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "financial_period",
+        "type": "FinancialPeriod",
+        "from": [
+          "financial_period_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "lesson_occurrence",
+        "type": "LessonOccurrence",
+        "from": [
+          "lesson_occurrence_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "paid_right",
+        "type": "PaidRight",
+        "from": [
+          "paid_right_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "reversed_by",
+        "type": "CommissionAdjustment",
+        "from": [
+          "reversed_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "terms_contract",
+        "type": "Contract",
+        "from": [
+          "terms_contract_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "reversed_by_id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "CommissionDispute",
+    "table": "commission_disputes",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "charge_id",
+        "column": "charge_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "reason",
+        "column": "reason",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "opened_at",
+        "column": "opened_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "resolved_at",
+        "column": "resolved_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "resolved_by_id",
+        "column": "resolved_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "resolution",
+        "column": "resolution",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "adjustment_id",
+        "column": "adjustment_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "adjustment",
+        "type": "CommissionAdjustment",
+        "from": [
+          "adjustment_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "charge",
+        "type": "CommissionCharge",
+        "from": [
+          "charge_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "resolved_by",
+        "type": "StaffAccount",
+        "from": [
+          "resolved_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "CommissionPaymentAllocation",
+    "table": "commission_payment_allocations",
+    "fields": [
+      {
+        "name": "payment_id",
+        "column": "payment_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "statement_id",
+        "column": "statement_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "amount",
+        "column": "amount",
+        "type": "Decimal",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Decimal",
+          "20, 4"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "payment",
+        "type": "CommissionPayment",
+        "from": [
+          "payment_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "statement",
+        "type": "CommissionStatement",
+        "from": [
+          "statement_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "payment_id",
+        "statement_id"
+      ]
+    ]
+  },
+  {
+    "name": "CommissionPayment",
+    "table": "commission_payments",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "amount",
+        "column": "amount",
+        "type": "Decimal",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Decimal",
+          "20, 4"
+        ]
+      },
+      {
+        "name": "currency",
+        "column": "currency",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "VarChar",
+          "3"
+        ]
+      },
+      {
+        "name": "received_at",
+        "column": "received_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "bank_operation_ref",
+        "column": "bank_operation_ref",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "registered_by_id",
+        "column": "registered_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "confirmed_by_id",
+        "column": "confirmed_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "confirmed_at",
+        "column": "confirmed_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "confirmed_by",
+        "type": "StaffAccount",
+        "from": [
+          "confirmed_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "registered_by",
+        "type": "StaffAccount",
+        "from": [
+          "registered_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "bank_operation_ref"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "CommissionStatement",
+    "table": "commission_statements",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "financial_period_id",
+        "column": "financial_period_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "charged",
+        "column": "charged",
+        "type": "Decimal",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Decimal",
+          "20, 4"
+        ]
+      },
+      {
+        "name": "adjusted",
+        "column": "adjusted",
+        "type": "Decimal",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Decimal",
+          "20, 4"
+        ]
+      },
+      {
+        "name": "disputed",
+        "column": "disputed",
+        "type": "Decimal",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Decimal",
+          "20, 4"
+        ]
+      },
+      {
+        "name": "published_at",
+        "column": "published_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "answered_at",
+        "column": "answered_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "financial_period",
+        "type": "FinancialPeriod",
+        "from": [
+          "financial_period_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "teacher_id",
+        "financial_period_id"
+      ],
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
     "name": "ConfirmedPayout",
     "table": "confirmed_payouts",
     "fields": [
@@ -1092,6 +2178,801 @@
     ]
   },
   {
+    "name": "ContractRevision",
+    "table": "contract_revisions",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "kind",
+        "column": "kind",
+        "type": "ContractKind",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "revision",
+        "column": "revision",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "locale",
+        "column": "locale",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "VarChar",
+          "2"
+        ]
+      },
+      {
+        "name": "published_at",
+        "column": "published_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "published_by_id",
+        "column": "published_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "text_sha256",
+        "column": "text_sha256",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Char",
+          "64"
+        ]
+      },
+      {
+        "name": "document_id",
+        "column": "document_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "marks",
+        "column": "marks",
+        "type": "String",
+        "list": true,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "required_marks",
+        "column": "required_marks",
+        "type": "String",
+        "list": true,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      }
+    ],
+    "relations": [
+      {
+        "field": "published_by_ref",
+        "type": "StaffAccount",
+        "from": [
+          "published_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_revision_publisher"
+      },
+      {
+        "field": "document_ref",
+        "type": "PrivateDocument",
+        "from": [
+          "document_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_revision_document"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "kind",
+        "revision",
+        "locale"
+      ],
+      [
+        "id",
+        "kind"
+      ],
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ],
+      [
+        "document_id"
+      ]
+    ]
+  },
+  {
+    "name": "Contract",
+    "table": "contracts",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "kind",
+        "column": "kind",
+        "type": "ContractKind",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "revision_id",
+        "column": "revision_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "operator_version_id",
+        "column": "operator_version_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "representative_id",
+        "column": "representative_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "student_id",
+        "column": "student_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "document_id",
+        "column": "document_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "signed_on",
+        "column": "signed_on",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Date"
+        ]
+      },
+      {
+        "name": "valid_from",
+        "column": "valid_from",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "checked_by_id",
+        "column": "checked_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "ended_at",
+        "column": "ended_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "end_reason",
+        "column": "end_reason",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "ended_by_id",
+        "column": "ended_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "end_document_id",
+        "column": "end_document_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "end_checked_by_id",
+        "column": "end_checked_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "end_checked_at",
+        "column": "end_checked_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "end_check_note",
+        "column": "end_check_note",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "revision_ref",
+        "type": "ContractRevision",
+        "from": [
+          "revision_id",
+          "kind"
+        ],
+        "to": [
+          "id",
+          "kind"
+        ],
+        "constraint": "fk_contract_revision"
+      },
+      {
+        "field": "operator_version_ref",
+        "type": "OperatorVersion",
+        "from": [
+          "operator_version_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_operator"
+      },
+      {
+        "field": "teacher_ref",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_teacher"
+      },
+      {
+        "field": "representative_ref",
+        "type": "Representative",
+        "from": [
+          "representative_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_representative"
+      },
+      {
+        "field": "student_ref",
+        "type": "Student",
+        "from": [
+          "student_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_student"
+      },
+      {
+        "field": "end_document_ref",
+        "type": "PrivateDocument",
+        "from": [
+          "end_document_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_end_document"
+      },
+      {
+        "field": "end_checked_by_ref",
+        "type": "StaffAccount",
+        "from": [
+          "end_checked_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_end_checker"
+      },
+      {
+        "field": "document_ref",
+        "type": "PrivateDocument",
+        "from": [
+          "document_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_document"
+      },
+      {
+        "field": "checked_by_ref",
+        "type": "StaffAccount",
+        "from": [
+          "checked_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_checker"
+      },
+      {
+        "field": "ended_by_ref",
+        "type": "StaffAccount",
+        "from": [
+          "ended_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_contract_ender"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "document_id"
+      ],
+      [
+        "end_document_id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "CourseGroup",
+    "table": "course_groups",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "course_id",
+        "column": "course_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "status",
+        "column": "status",
+        "type": "CourseGroupStatus",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "started_at",
+        "column": "started_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "finished_at",
+        "column": "finished_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "course_ref",
+        "type": "Course",
+        "from": [
+          "course_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_course_group_course"
+      },
+      {
+        "field": "teacher_ref",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_course_group_teacher"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "Course",
+    "table": "courses",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "subject_id",
+        "column": "subject_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "lesson_count",
+        "column": "lesson_count",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "lessons_per_month",
+        "column": "lessons_per_month",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "lesson_duration_min",
+        "column": "lesson_duration_min",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "min_start_size",
+        "column": "min_start_size",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "max_size",
+        "column": "max_size",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "join_days",
+        "column": "join_days",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "archived_at",
+        "column": "archived_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "subject_ref",
+        "type": "Subject",
+        "from": [
+          "subject_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_course_subject"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
     "name": "CrmTask",
     "table": "crm_tasks",
     "fields": [
@@ -1438,6 +3319,395 @@
       ],
       [
         "idempotency_key"
+      ]
+    ]
+  },
+  {
+    "name": "DiscountApproval",
+    "table": "discount_approvals",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "student_id",
+        "column": "student_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "percent_bps",
+        "column": "percent_bps",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "basis",
+        "column": "basis",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "note",
+        "column": "note",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "status",
+        "column": "status",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "sale_condition_id",
+        "column": "sale_condition_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "max_lessons",
+        "column": "max_lessons",
+        "type": "Int",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "rules_version",
+        "column": "rules_version",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "requested_by_id",
+        "column": "requested_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "decided_by_id",
+        "column": "decided_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "decided_at",
+        "column": "decided_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "decision_reason",
+        "column": "decision_reason",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "expires_at",
+        "column": "expires_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "consumed_at",
+        "column": "consumed_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "decided_by",
+        "type": "StaffAccount",
+        "from": [
+          "decided_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "requested_by",
+        "type": "StaffAccount",
+        "from": [
+          "requested_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "sale_condition",
+        "type": "SaleCondition",
+        "from": [
+          "sale_condition_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "student",
+        "type": "Student",
+        "from": [
+          "student_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "DocumentCounter",
+    "table": "document_counters",
+    "fields": [
+      {
+        "name": "series",
+        "column": "series",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "year",
+        "column": "year",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "last_number",
+        "column": "last_number",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      }
+    ],
+    "relations": [],
+    "uniqueSets": [
+      [
+        "series",
+        "year"
+      ]
+    ]
+  },
+  {
+    "name": "DocumentTemplate",
+    "table": "document_templates",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "kind",
+        "column": "kind",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "version",
+        "column": "version",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "content",
+        "column": "content",
+        "type": "Json",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "retention_years",
+        "column": "retention_years",
+        "type": "Int",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "published_by_id",
+        "column": "published_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "published_at",
+        "column": "published_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "published_by",
+        "type": "StaffAccount",
+        "from": [
+          "published_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "kind",
+        "version"
+      ],
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
       ]
     ]
   },
@@ -1793,6 +4063,17 @@
     "table": "entitlement_adjustments",
     "fields": [
       {
+        "name": "revocation_id",
+        "column": "revocation_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
         "name": "refund_id",
         "column": "refund_id",
         "type": "String",
@@ -1935,6 +4216,17 @@
     ],
     "relations": [
       {
+        "field": "revocation",
+        "type": "PaymentRevocation",
+        "from": [
+          "revocation_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
         "field": "refund",
         "type": "RefundRecord",
         "from": [
@@ -2007,6 +4299,17 @@
     "name": "EntitlementConsumption",
     "table": "entitlement_consumptions",
     "fields": [
+      {
+        "name": "paid_right_id",
+        "column": "paid_right_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
       {
         "name": "id",
         "column": "id",
@@ -2161,6 +4464,17 @@
       }
     ],
     "relations": [
+      {
+        "field": "paid_right",
+        "type": "PaidRight",
+        "from": [
+          "paid_right_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
       {
         "field": "grant_ref",
         "type": "EntitlementGrant",
@@ -3139,6 +5453,375 @@
       ],
       [
         "closure_operation_id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "GroupMembership",
+    "table": "group_memberships",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "group_id",
+        "column": "group_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "enrollment_id",
+        "column": "enrollment_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "joined_at",
+        "column": "joined_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "left_at",
+        "column": "left_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "leave_reason",
+        "column": "leave_reason",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "group_ref",
+        "type": "CourseGroup",
+        "from": [
+          "group_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_group_membership_group"
+      },
+      {
+        "field": "enrollment_ref",
+        "type": "StudentSubjectEnrollment",
+        "from": [
+          "enrollment_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_group_membership_enrollment"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "GroupSession",
+    "table": "group_sessions",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "group_id",
+        "column": "group_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "number",
+        "column": "number",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "scheduled_at",
+        "column": "scheduled_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "scheduled_end_at",
+        "column": "scheduled_end_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "cancelled_at",
+        "column": "cancelled_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "group_ref",
+        "type": "CourseGroup",
+        "from": [
+          "group_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_group_session_group"
+      },
+      {
+        "field": "teacher_ref",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_group_session_teacher"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "HalfPaymentApproval",
+    "table": "half_payment_approvals",
+    "fields": [
+      {
+        "name": "subscription_id",
+        "column": "subscription_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "rest_due_on",
+        "column": "rest_due_on",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Date"
+        ]
+      },
+      {
+        "name": "reason",
+        "column": "reason",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "approved_by_id",
+        "column": "approved_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "approved_at",
+        "column": "approved_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "approved_by",
+        "type": "StaffAccount",
+        "from": [
+          "approved_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "subscription",
+        "type": "Subscription",
+        "from": [
+          "subscription_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "subscription_id"
       ],
       [
         "source_operation_id"
@@ -4343,6 +7026,385 @@
     ]
   },
   {
+    "name": "IssuedDocumentFile",
+    "table": "issued_document_files",
+    "fields": [
+      {
+        "name": "document_id",
+        "column": "document_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "locale",
+        "column": "locale",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "VarChar",
+          "2"
+        ]
+      },
+      {
+        "name": "bucket",
+        "column": "bucket",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "object_key",
+        "column": "object_key",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "size_bytes",
+        "column": "size_bytes",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "sha256",
+        "column": "sha256",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Char",
+          "64"
+        ]
+      },
+      {
+        "name": "stored_at",
+        "column": "stored_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "document",
+        "type": "IssuedDocument",
+        "from": [
+          "document_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "document_id",
+        "locale"
+      ],
+      [
+        "object_key"
+      ]
+    ]
+  },
+  {
+    "name": "IssuedDocument",
+    "table": "issued_documents",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "kind",
+        "column": "kind",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "series",
+        "column": "series",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "year",
+        "column": "year",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "number",
+        "column": "number",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "template_id",
+        "column": "template_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "contract_id",
+        "column": "contract_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "subscription_id",
+        "column": "subscription_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "payment_id",
+        "column": "payment_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "student_id",
+        "column": "student_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "data",
+        "column": "data",
+        "type": "Json",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "data_sha256",
+        "column": "data_sha256",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Char",
+          "64"
+        ]
+      },
+      {
+        "name": "retain_until",
+        "column": "retain_until",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Date"
+        ]
+      },
+      {
+        "name": "issued_by_id",
+        "column": "issued_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "issued_at",
+        "column": "issued_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "contract",
+        "type": "Contract",
+        "from": [
+          "contract_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "issued_by",
+        "type": "StaffAccount",
+        "from": [
+          "issued_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "payment",
+        "type": "PaymentReceipt",
+        "from": [
+          "payment_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "student",
+        "type": "Student",
+        "from": [
+          "student_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "subscription",
+        "type": "Subscription",
+        "from": [
+          "subscription_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "template",
+        "type": "DocumentTemplate",
+        "from": [
+          "template_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "series",
+        "year",
+        "number"
+      ],
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
     "name": "JobAttempt",
     "table": "job_attempts",
     "fields": [
@@ -5489,6 +8551,39 @@
     "table": "ledger_documents",
     "fields": [
       {
+        "name": "commission_charge_id",
+        "column": "commission_charge_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "commission_adjustment_id",
+        "column": "commission_adjustment_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "commission_payment_id",
+        "column": "commission_payment_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
         "name": "refund_approval_id",
         "column": "refund_approval_id",
         "type": "String",
@@ -5645,6 +8740,39 @@
     ],
     "relations": [
       {
+        "field": "commission_adjustment",
+        "type": "CommissionAdjustment",
+        "from": [
+          "commission_adjustment_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "commission_charge",
+        "type": "CommissionCharge",
+        "from": [
+          "commission_charge_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "commission_payment",
+        "type": "CommissionPayment",
+        "from": [
+          "commission_payment_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
         "field": "refund_approval",
         "type": "RefundRecord",
         "from": [
@@ -5745,6 +8873,15 @@
       }
     ],
     "uniqueSets": [
+      [
+        "commission_charge_id"
+      ],
+      [
+        "commission_adjustment_id"
+      ],
+      [
+        "commission_payment_id"
+      ],
       [
         "refund_approval_id"
       ],
@@ -6657,6 +9794,17 @@
     "table": "lesson_occurrences",
     "fields": [
       {
+        "name": "group_session_id",
+        "column": "group_session_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
         "name": "trial_lead_id",
         "column": "trial_lead_id",
         "type": "String",
@@ -6978,6 +10126,17 @@
     ],
     "relations": [
       {
+        "field": "group_session",
+        "type": "GroupSession",
+        "from": [
+          "group_session_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_lesson_group_session"
+      },
+      {
         "field": "trial_source_lead",
         "type": "Lead",
         "from": [
@@ -7067,6 +10226,10 @@
       }
     ],
     "uniqueSets": [
+      [
+        "group_session_id",
+        "enrollment_id"
+      ],
       [
         "recurring_slot_id",
         "occurrence_date"
@@ -8469,6 +11632,28 @@
         "nullable": true,
         "primary": false,
         "native": null
+      },
+      {
+        "name": "account_id",
+        "column": "account_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "retry_of_id",
+        "column": "retry_of_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
       }
     ],
     "relations": [
@@ -8482,6 +11667,28 @@
           "id"
         ],
         "constraint": null
+      },
+      {
+        "field": "account",
+        "type": "AuthAccount",
+        "from": [
+          "account_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_dispatch_account"
+      },
+      {
+        "field": "retry_of",
+        "type": "NotificationDispatch",
+        "from": [
+          "retry_of_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_dispatch_retry_of"
       },
       {
         "field": "student",
@@ -8526,6 +11733,132 @@
       ],
       [
         "source_id"
+      ],
+      [
+        "retry_of_id"
+      ]
+    ]
+  },
+  {
+    "name": "OperatorVersion",
+    "table": "operator_versions",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "legal_name",
+        "column": "legal_name",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "legal_form",
+        "column": "legal_form",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "registration_number",
+        "column": "registration_number",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "valid_from",
+        "column": "valid_from",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "valid_to",
+        "column": "valid_to",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "published_by_id",
+        "column": "published_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "published_by_ref",
+        "type": "StaffAccount",
+        "from": [
+          "published_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_operator_version_publisher"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
       ]
     ]
   },
@@ -8716,6 +12049,15 @@
         "native": null
       },
       {
+        "name": "repeats",
+        "column": "repeats",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
         "name": "created_at",
         "column": "created_at",
         "type": "DateTime",
@@ -8759,6 +12101,157 @@
       ],
       [
         "event_key"
+      ]
+    ]
+  },
+  {
+    "name": "PaidRight",
+    "table": "paid_rights",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "grant_id",
+        "column": "grant_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "subscription_id",
+        "column": "subscription_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "number",
+        "column": "number",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "list_price",
+        "column": "list_price",
+        "type": "Decimal",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Decimal",
+          "20, 4"
+        ]
+      },
+      {
+        "name": "paid_price",
+        "column": "paid_price",
+        "type": "Decimal",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Decimal",
+          "20, 4"
+        ]
+      },
+      {
+        "name": "expires_at",
+        "column": "expires_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "retired_by_adjustment_id",
+        "column": "retired_by_adjustment_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "grant",
+        "type": "EntitlementGrant",
+        "from": [
+          "grant_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "retired_by_adjustment",
+        "type": "EntitlementAdjustment",
+        "from": [
+          "retired_by_adjustment_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "subscription",
+        "type": "Subscription",
+        "from": [
+          "subscription_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "subscription_id",
+        "number"
+      ],
+      [
+        "id"
       ]
     ]
   },
@@ -8970,6 +12463,17 @@
     "table": "payment_distributions",
     "fields": [
       {
+        "name": "approved_by_staff_id",
+        "column": "approved_by_staff_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
         "name": "manager_prepared",
         "column": "manager_prepared",
         "type": "Boolean",
@@ -9107,6 +12611,17 @@
     ],
     "relations": [
       {
+        "field": "approved_by_staff",
+        "type": "StaffAccount",
+        "from": [
+          "approved_by_staff_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
         "field": "payment_ref",
         "type": "PaymentReceipt",
         "from": [
@@ -9160,6 +12675,93 @@
     "name": "PaymentReceipt",
     "table": "payment_receipts",
     "fields": [
+      {
+        "name": "executor_teacher_id",
+        "column": "executor_teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "requisites_id",
+        "column": "requisites_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "payer_id",
+        "column": "payer_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "receipt_document_id",
+        "column": "receipt_document_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "bank_operation_ref",
+        "column": "bank_operation_ref",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "verified_by_id",
+        "column": "verified_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "verified_at",
+        "column": "verified_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "verification_operation_id",
+        "column": "verification_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
       {
         "name": "method",
         "column": "method",
@@ -9402,6 +13004,61 @@
     ],
     "relations": [
       {
+        "field": "executor_teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "executor_teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "payer",
+        "type": "Representative",
+        "from": [
+          "payer_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "receipt_document",
+        "type": "PrivateDocument",
+        "from": [
+          "receipt_document_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "requisites",
+        "type": "TeacherRequisites",
+        "from": [
+          "requisites_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "verified_by",
+        "type": "StaffAccount",
+        "from": [
+          "verified_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
         "field": "rejected_by_staff",
         "type": "StaffAccount",
         "from": [
@@ -9456,10 +13113,137 @@
         "external_reference"
       ],
       [
+        "verification_operation_id"
+      ],
+      [
         "id"
       ],
       [
         "confirmation_operation_id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "PaymentRevocation",
+    "table": "payment_revocations",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "receipt_id",
+        "column": "receipt_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "reason",
+        "column": "reason",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "retired_rights",
+        "column": "retired_rights",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "used_rights",
+        "column": "used_rights",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "decided_by_id",
+        "column": "decided_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "revoked_at",
+        "column": "revoked_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "decided_by",
+        "type": "StaffAccount",
+        "from": [
+          "decided_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "receipt",
+        "type": "PaymentReceipt",
+        "from": [
+          "receipt_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "receipt_id"
       ],
       [
         "source_operation_id"
@@ -9984,6 +13768,98 @@
     ]
   },
   {
+    "name": "PrivateDocument",
+    "table": "private_documents",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "kind",
+        "column": "kind",
+        "type": "PrivateDocumentKind",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "staging_key",
+        "column": "staging_key",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "expires_at",
+        "column": "expires_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "confirmed_at",
+        "column": "confirmed_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "file_ref",
+        "type": "S3Object",
+        "from": [
+          "id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_private_document_file"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "staging_key"
+      ]
+    ]
+  },
+  {
     "name": "ProgressCheckpoint",
     "table": "progress_checkpoints",
     "fields": [
@@ -10159,6 +14035,282 @@
         "type",
         "confirmed_lesson_count"
       ],
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "PupilArchiveEvent",
+    "table": "pupil_archive_events",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "student_id",
+        "column": "student_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "kind",
+        "column": "kind",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "reason",
+        "column": "reason",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "author_id",
+        "column": "author_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "effective_at",
+        "column": "effective_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "author",
+        "type": "StaffAccount",
+        "from": [
+          "author_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "student",
+        "type": "Student",
+        "from": [
+          "student_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "ReceiptCase",
+    "table": "receipt_cases",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "receipt_id",
+        "column": "receipt_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "kind",
+        "column": "kind",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "note",
+        "column": "note",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "opened_by_id",
+        "column": "opened_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "opened_at",
+        "column": "opened_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "director_required",
+        "column": "director_required",
+        "type": "Boolean",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "resolved_by_id",
+        "column": "resolved_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "resolved_at",
+        "column": "resolved_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "resolution",
+        "column": "resolution",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "opened_by",
+        "type": "StaffAccount",
+        "from": [
+          "opened_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "receipt",
+        "type": "PaymentReceipt",
+        "from": [
+          "receipt_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "resolved_by",
+        "type": "StaffAccount",
+        "from": [
+          "resolved_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
       [
         "id"
       ],
@@ -12093,6 +16245,24 @@
     "table": "sale_conditions",
     "fields": [
       {
+        "name": "category",
+        "column": "category",
+        "type": "SubjectCategory",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "lesson_duration_min",
+        "column": "lesson_duration_min",
+        "type": "Int",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
         "name": "published_by_id",
         "column": "published_by_id",
         "type": "String",
@@ -13845,6 +18015,137 @@
     ]
   },
   {
+    "name": "StaffInvitation",
+    "table": "staff_invitations",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "account_id",
+        "column": "account_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "token_hash",
+        "column": "token_hash",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Char",
+          "64"
+        ]
+      },
+      {
+        "name": "created_by_id",
+        "column": "created_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "expires_at",
+        "column": "expires_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "accepted_at",
+        "column": "accepted_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "revoked_at",
+        "column": "revoked_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "account",
+        "type": "AuthAccount",
+        "from": [
+          "account_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_staff_invitation_account"
+      },
+      {
+        "field": "created_by",
+        "type": "StaffAccount",
+        "from": [
+          "created_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_staff_invitation_author"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "token_hash"
+      ]
+    ]
+  },
+  {
     "name": "StudentAccount",
     "table": "student_accounts",
     "fields": [
@@ -15062,9 +19363,168 @@
     ]
   },
   {
+    "name": "SubjectEvent",
+    "table": "subject_events",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "enrollment_id",
+        "column": "enrollment_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "kind",
+        "column": "kind",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "reason",
+        "column": "reason",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "return_on",
+        "column": "return_on",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Date"
+        ]
+      },
+      {
+        "name": "remaining_lessons",
+        "column": "remaining_lessons",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "remainder",
+        "column": "remainder",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "cancelled_lessons",
+        "column": "cancelled_lessons",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "author_id",
+        "column": "author_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "effective_at",
+        "column": "effective_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "author",
+        "type": "StaffAccount",
+        "from": [
+          "author_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "enrollment",
+        "type": "StudentSubjectEnrollment",
+        "from": [
+          "enrollment_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
     "name": "Subject",
     "table": "subjects",
     "fields": [
+      {
+        "name": "category",
+        "column": "category",
+        "type": "SubjectCategory",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
       {
         "name": "id",
         "column": "id",
@@ -15555,6 +20015,51 @@
     "table": "subscriptions",
     "fields": [
       {
+        "name": "executor_teacher_id",
+        "column": "executor_teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "contract_id",
+        "column": "contract_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "list_unit_price",
+        "column": "list_unit_price",
+        "type": "Decimal",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Decimal",
+          "20, 4"
+        ]
+      },
+      {
+        "name": "discount_approval_id",
+        "column": "discount_approval_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
         "name": "id",
         "column": "id",
         "type": "String",
@@ -15730,6 +20235,39 @@
     ],
     "relations": [
       {
+        "field": "contract",
+        "type": "Contract",
+        "from": [
+          "contract_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "discount_approval",
+        "type": "DiscountApproval",
+        "from": [
+          "discount_approval_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "executor_teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "executor_teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
         "field": "enrollment_ref",
         "type": "StudentSubjectEnrollment",
         "from": [
@@ -15753,6 +20291,9 @@
       }
     ],
     "uniqueSets": [
+      [
+        "discount_approval_id"
+      ],
       [
         "id"
       ],
@@ -15912,6 +20453,15 @@
     "name": "TeacherAccount",
     "table": "teacher_accounts",
     "fields": [
+      {
+        "name": "admission_required",
+        "column": "admission_required",
+        "type": "Boolean",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
       {
         "name": "id",
         "column": "id",
@@ -16283,6 +20833,190 @@
     ]
   },
   {
+    "name": "TeacherAdmission",
+    "table": "teacher_admissions",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "executor_status_id",
+        "column": "executor_status_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "requisites_id",
+        "column": "requisites_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "contract_id",
+        "column": "contract_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "note",
+        "column": "note",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "admitted_by_id",
+        "column": "admitted_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "admitted_at",
+        "column": "admitted_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_admission_teacher"
+      },
+      {
+        "field": "executor_status",
+        "type": "TeacherExecutorStatus",
+        "from": [
+          "executor_status_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_admission_status"
+      },
+      {
+        "field": "requisites",
+        "type": "TeacherRequisites",
+        "from": [
+          "requisites_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_admission_requisites"
+      },
+      {
+        "field": "contract",
+        "type": "Contract",
+        "from": [
+          "contract_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_admission_contract"
+      },
+      {
+        "field": "admitted_by",
+        "type": "StaffAccount",
+        "from": [
+          "admitted_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_admission_director"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "teacher_id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
     "name": "TeacherAvailability",
     "table": "teacher_availabilities",
     "fields": [
@@ -16405,6 +21139,382 @@
     "uniqueSets": [
       [
         "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "TeacherCandidateStep",
+    "table": "teacher_candidate_steps",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "candidate_id",
+        "column": "candidate_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "step",
+        "column": "step",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "passed",
+        "column": "passed",
+        "type": "Boolean",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "note",
+        "column": "note",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "held_at",
+        "column": "held_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "recorded_by_id",
+        "column": "recorded_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "candidate",
+        "type": "TeacherCandidate",
+        "from": [
+          "candidate_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_candidate_step_candidate"
+      },
+      {
+        "field": "recorded_by",
+        "type": "StaffAccount",
+        "from": [
+          "recorded_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_candidate_step_author"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "TeacherCandidateSubject",
+    "table": "teacher_candidate_subjects",
+    "fields": [
+      {
+        "name": "candidate_id",
+        "column": "candidate_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "subject_id",
+        "column": "subject_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "candidate",
+        "type": "TeacherCandidate",
+        "from": [
+          "candidate_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_candidate_subject_candidate"
+      },
+      {
+        "field": "subject",
+        "type": "Subject",
+        "from": [
+          "subject_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_candidate_subject_subject"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "candidate_id",
+        "subject_id"
+      ]
+    ]
+  },
+  {
+    "name": "TeacherCandidate",
+    "table": "teacher_candidates",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "full_name",
+        "column": "full_name",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "email",
+        "column": "email",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "phone",
+        "column": "phone",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "experience",
+        "column": "experience",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "responsible_id",
+        "column": "responsible_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "decision",
+        "column": "decision",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "decided_by_id",
+        "column": "decided_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "decided_at",
+        "column": "decided_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "decision_reason",
+        "column": "decision_reason",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "responsible",
+        "type": "StaffAccount",
+        "from": [
+          "responsible_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_candidate_responsible"
+      },
+      {
+        "field": "decided_by",
+        "type": "StaffAccount",
+        "from": [
+          "decided_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_candidate_decider"
+      },
+      {
+        "field": "teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_candidate_teacher"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "teacher_id"
       ],
       [
         "source_operation_id"
@@ -16544,6 +21654,239 @@
     "uniqueSets": [
       [
         "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "TeacherExecutorStatus",
+    "table": "teacher_executor_statuses",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "legal_form",
+        "column": "legal_form",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "activity",
+        "column": "activity",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "registration_number",
+        "column": "registration_number",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "document_id",
+        "column": "document_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "check_due_on",
+        "column": "check_due_on",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Date"
+        ]
+      },
+      {
+        "name": "submitted_by_id",
+        "column": "submitted_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "decision",
+        "column": "decision",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "decided_by_id",
+        "column": "decided_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "decided_at",
+        "column": "decided_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "decision_reason",
+        "column": "decision_reason",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "valid_from",
+        "column": "valid_from",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "valid_to",
+        "column": "valid_to",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "document_ref",
+        "type": "PrivateDocument",
+        "from": [
+          "document_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_executor_status_document"
+      },
+      {
+        "field": "teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_executor_status_teacher"
+      },
+      {
+        "field": "submitted_by",
+        "type": "AuthAccount",
+        "from": [
+          "submitted_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_executor_status_author"
+      },
+      {
+        "field": "decided_by",
+        "type": "StaffAccount",
+        "from": [
+          "decided_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_executor_status_decider"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "document_id"
       ],
       [
         "source_operation_id"
@@ -17241,6 +22584,170 @@
     ]
   },
   {
+    "name": "TeacherMonthPoints",
+    "table": "teacher_month_points",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "month",
+        "column": "month",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Date"
+        ]
+      },
+      {
+        "name": "version",
+        "column": "version",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "eligible_months",
+        "column": "eligible_months",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "active_students",
+        "column": "active_students",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "tenure_points",
+        "column": "tenure_points",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "student_points",
+        "column": "student_points",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "reason",
+        "column": "reason",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "author_id",
+        "column": "author_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "calculated_at",
+        "column": "calculated_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "author",
+        "type": "StaffAccount",
+        "from": [
+          "author_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "teacher_id",
+        "month",
+        "version"
+      ],
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
     "name": "TeacherRatePromise",
     "table": "teacher_rate_promises",
     "fields": [
@@ -17404,6 +22911,215 @@
           "id"
         ],
         "constraint": "fk_rate_promise_recorder"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "TeacherRequisites",
+    "table": "teacher_requisites",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "beneficiary_name",
+        "column": "beneficiary_name",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "account_number",
+        "column": "account_number",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "bank_name",
+        "column": "bank_name",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "teacher_confirmed_at",
+        "column": "teacher_confirmed_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "submitted_by_id",
+        "column": "submitted_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "decision",
+        "column": "decision",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "decided_by_id",
+        "column": "decided_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "decided_at",
+        "column": "decided_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "decision_reason",
+        "column": "decision_reason",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "valid_from",
+        "column": "valid_from",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "valid_to",
+        "column": "valid_to",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_requisites_teacher"
+      },
+      {
+        "field": "submitted_by",
+        "type": "AuthAccount",
+        "from": [
+          "submitted_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_requisites_author"
+      },
+      {
+        "field": "decided_by",
+        "type": "StaffAccount",
+        "from": [
+          "decided_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_teacher_requisites_decider"
       }
     ],
     "uniqueSets": [
@@ -17892,6 +23608,184 @@
     "uniqueSets": [
       [
         "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
+    "name": "TermsAcceptance",
+    "table": "terms_acceptances",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "revision_id",
+        "column": "revision_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "text_sha256",
+        "column": "text_sha256",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Char",
+          "64"
+        ]
+      },
+      {
+        "name": "contract_id",
+        "column": "contract_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "marks",
+        "column": "marks",
+        "type": "String",
+        "list": true,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "accepted_at",
+        "column": "accepted_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "recorded_by_id",
+        "column": "recorded_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "created_at",
+        "column": "created_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "revision",
+        "type": "ContractRevision",
+        "from": [
+          "revision_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_terms_acceptance_revision"
+      },
+      {
+        "field": "contract",
+        "type": "Contract",
+        "from": [
+          "contract_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_terms_acceptance_contract"
+      },
+      {
+        "field": "teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_terms_acceptance_teacher"
+      },
+      {
+        "field": "recorded_by",
+        "type": "AuthAccount",
+        "from": [
+          "recorded_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": "fk_terms_acceptance_recorder"
+      }
+    ],
+    "uniqueSets": [
+      [
+        "teacher_id",
+        "revision_id"
+      ],
+      [
+        "id"
+      ],
+      [
+        "contract_id"
       ],
       [
         "source_operation_id"

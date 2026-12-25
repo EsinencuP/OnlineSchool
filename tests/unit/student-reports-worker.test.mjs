@@ -70,6 +70,7 @@ beforeEach(() => {
         return copy(state.job);
       }),
     },
+    student: { findUniqueOrThrow: jest.fn(async () => ({ notification_locale: 'ro' })) },
     pdfExportJob: {
       findUnique: jest.fn(async () => copy(state.pdf)),
       findUniqueOrThrow: jest.fn(async () => copy(state.pdf)),
@@ -352,6 +353,7 @@ test('a failing poll stage leaves subsequent queue and document processors runna
     new Map(),
     expiry,
     expiry,
+    expiry,
   );
   lifecycle.logger.error = jest.fn();
   lifecycle.outbox = {
@@ -365,7 +367,7 @@ test('a failing poll stage leaves subsequent queue and document processors runna
 
   await lifecycle.process();
 
-  expect(expiry.enabled).toHaveBeenCalledTimes(4);
+  expect(expiry.enabled).toHaveBeenCalledTimes(5);
   expect(lifecycle.recovery.processDue).toHaveBeenCalledTimes(1);
   expect(lifecycle.notifications.processDue).toHaveBeenCalledTimes(1);
   expect(lifecycle.pdf.processDue).toHaveBeenCalledTimes(1);

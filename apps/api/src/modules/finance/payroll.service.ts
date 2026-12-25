@@ -47,7 +47,7 @@ export class PayrollService {
     const period = await this.ledger.period(ctx.tx, now);
     const paid = await ctx.tx.$queryRaw<
       { ok: boolean }[]
-    >`SELECT EXISTS(SELECT 1 FROM subscriptions s JOIN entitlement_grants g ON g.subscription_id=s.id WHERE s.enrollment_id=${enrollment.id}::uuid AND g.granted_at<=${outcome.actual_started_at} AND t03_paid_at(s.id,${outcome.actual_started_at})>=s.full_price) AS ok`;
+    >`SELECT EXISTS(SELECT 1 FROM subscriptions s JOIN entitlement_grants g ON g.subscription_id=s.id WHERE s.enrollment_id=${enrollment.id}::uuid AND g.granted_at<=${outcome.actual_started_at} AND rights_open(s.id,${outcome.actual_started_at})) AS ok`;
     if (!paid[0]!.ok && !exception)
       return fail(domainError('UNPAID_LESSON_REQUIRES_DIRECTOR_DECISION', 422));
     if (exception && !dispute) await this.access.staff(ctx, true);

@@ -35,7 +35,7 @@ export function historyRecords(
   return Prisma.sql`
     SELECT l.id,l.scheduled_at,coalesce(o.duration_min,round(extract(epoch FROM(l.scheduled_end_at-l.scheduled_at))/60)::int) AS duration_minutes,
       t.full_name AS teacher_name,s.name AS subject_name,
-      CASE WHEN l.status='CONDUCTED' THEN 'COMPLETED' WHEN charge.basis='APPROVED_CANCELLATION' THEN 'CANCELLED' ELSE 'NO_SHOW' END AS attendance_status,
+      CASE WHEN l.status='CONDUCTED' THEN 'COMPLETED' WHEN charge.basis IN ('APPROVED_CANCELLATION','LATE_CANCELLATION') THEN 'CANCELLED' ELSE 'NO_SHOW' END AS attendance_status,
       charge.id AS consumption_id,charge.entitlement_balance_before::text AS balance_before,charge.entitlement_balance_after::text AS balance_after,
       EXISTS(SELECT 1 FROM crm_tasks task WHERE task.lesson_id=l.id AND task.student_id=e.student_id AND task.type='ATTENDANCE_DISPUTE'
         AND task.status IN ('OPEN','IN_PROGRESS')) AS has_open_dispute,
@@ -49,17 +49,17 @@ export function historyRecords(
       JOIN subjects s ON s.id=e.subject_id
       LEFT JOIN LATERAL(SELECT c.id,c.basis,le.entitlement_balance_before,le.entitlement_balance_after
         FROM entitlement_consumptions c JOIN subscriptions sub ON sub.id=c.subscription_id AND sub.enrollment_id=e.id
-          JOIN ledger_documents d ON d.consumption_id=c.id JOIN ledger_entries le ON le.document_id=d.id
-        WHERE c.lesson_occurrence_id=l.id AND c.consumed_at<=${time} AND (c.cancelled_at IS NULL OR c.cancelled_at>${time}) AND le.published_at<=${time}
+          LEFT JOIN ledger_documents d ON d.consumption_id=c.id LEFT JOIN ledger_entries le ON le.document_id=d.id
+        WHERE c.lesson_occurrence_id=l.id AND c.consumed_at<=${time} AND (c.cancelled_at IS NULL OR c.cancelled_at>${time}) AND (le.published_at<=${time} OR sub.executor_teacher_id IS NOT NULL)
           AND NOT EXISTS(
-            SELECT 1 FROM ledger_entries reversal JOIN crm_tasks resolved ON resolved.ledger_publication_id=reversal.id
-            WHERE reversal.reverses_entry_id=le.id AND reversal.published_at<=${time}
+            SELECT 1 FROM crm_tasks resolved LEFT JOIN ledger_entries reversal ON reversal.id=resolved.ledger_publication_id
+            WHERE ((reversal.reverses_entry_id=le.id AND reversal.published_at<=${time}) OR (le.id IS NULL AND resolved.resolved_at<=${time}))
               AND resolved.type='ATTENDANCE_DISPUTE' AND resolved.status='RESOLVED' AND resolved.original_consumption_id=c.id
           )
         ORDER BY c.consumed_at DESC,c.id DESC LIMIT 1) charge ON true
     WHERE e.student_id=${studentId}::uuid AND l.scheduled_at<=${time} ${lesson} ${subject}
       AND ((l.status='CONDUCTED' AND o.id IS NOT NULL) OR
-        (l.status='CANCELLED' AND ((r.result='NOT_CONDUCTED' AND r.student_no_show AND r.reported_at<=${time}) OR charge.basis='APPROVED_CANCELLATION')))`;
+        (l.status='CANCELLED' AND ((r.result='NOT_CONDUCTED' AND r.student_no_show AND r.reported_at<=${time}) OR charge.basis IN ('APPROVED_CANCELLATION','LATE_CANCELLATION'))))`;
 }
 @Injectable()
 export class StudentHistoryService {

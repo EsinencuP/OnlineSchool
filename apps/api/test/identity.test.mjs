@@ -25,6 +25,14 @@ test('WebAuthn config pins one exact HTTPS QA hostname, including a permanent Ve
       false,
     );
   assert.equal(webAuthnSettings({}).ok, false);
+  // The local stand only: never with a production server and never for another plain address.
+  const local = { WEBAUTHN_RP_ID: 'localhost', WEBAUTHN_ALLOWED_ORIGIN: 'http://localhost:5174' };
+  assert.equal(webAuthnSettings(local).ok, true);
+  assert.equal(webAuthnSettings({ ...local, NODE_ENV: 'production' }).ok, false);
+  assert.equal(
+    webAuthnSettings({ ...local, WEBAUTHN_ALLOWED_ORIGIN: 'http://127.0.0.1:5174' }).ok,
+    false,
+  );
   assert.equal(
     webAuthnSettings({
       WEBAUTHN_RP_ID: 'school-qa.vercel.app',
