@@ -3560,6 +3560,158 @@
     ]
   },
   {
+    "name": "DocumentCounter",
+    "table": "document_counters",
+    "fields": [
+      {
+        "name": "series",
+        "column": "series",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "year",
+        "column": "year",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "last_number",
+        "column": "last_number",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      }
+    ],
+    "relations": [],
+    "uniqueSets": [
+      [
+        "series",
+        "year"
+      ]
+    ]
+  },
+  {
+    "name": "DocumentTemplate",
+    "table": "document_templates",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "kind",
+        "column": "kind",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "version",
+        "column": "version",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "content",
+        "column": "content",
+        "type": "Json",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "retention_years",
+        "column": "retention_years",
+        "type": "Int",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "published_by_id",
+        "column": "published_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "published_at",
+        "column": "published_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "published_by",
+        "type": "StaffAccount",
+        "from": [
+          "published_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "kind",
+        "version"
+      ],
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
+      ]
+    ]
+  },
+  {
     "name": "EducationReportRead",
     "table": "education_report_reads",
     "fields": [
@@ -6870,6 +7022,385 @@
       ],
       [
         "id"
+      ]
+    ]
+  },
+  {
+    "name": "IssuedDocumentFile",
+    "table": "issued_document_files",
+    "fields": [
+      {
+        "name": "document_id",
+        "column": "document_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "locale",
+        "column": "locale",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "VarChar",
+          "2"
+        ]
+      },
+      {
+        "name": "bucket",
+        "column": "bucket",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "object_key",
+        "column": "object_key",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "size_bytes",
+        "column": "size_bytes",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "sha256",
+        "column": "sha256",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Char",
+          "64"
+        ]
+      },
+      {
+        "name": "stored_at",
+        "column": "stored_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "document",
+        "type": "IssuedDocument",
+        "from": [
+          "document_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "document_id",
+        "locale"
+      ],
+      [
+        "object_key"
+      ]
+    ]
+  },
+  {
+    "name": "IssuedDocument",
+    "table": "issued_documents",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": true,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "kind",
+        "column": "kind",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "series",
+        "column": "series",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "year",
+        "column": "year",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "number",
+        "column": "number",
+        "type": "Int",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "template_id",
+        "column": "template_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "contract_id",
+        "column": "contract_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "subscription_id",
+        "column": "subscription_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "payment_id",
+        "column": "payment_id",
+        "type": "String",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "student_id",
+        "column": "student_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "teacher_id",
+        "column": "teacher_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "data",
+        "column": "data",
+        "type": "Json",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": null
+      },
+      {
+        "name": "data_sha256",
+        "column": "data_sha256",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Char",
+          "64"
+        ]
+      },
+      {
+        "name": "retain_until",
+        "column": "retain_until",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Date"
+        ]
+      },
+      {
+        "name": "issued_by_id",
+        "column": "issued_by_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      },
+      {
+        "name": "issued_at",
+        "column": "issued_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
+        "name": "source_operation_id",
+        "column": "source_operation_id",
+        "type": "String",
+        "list": false,
+        "nullable": false,
+        "primary": false,
+        "native": [
+          "Uuid"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "field": "contract",
+        "type": "Contract",
+        "from": [
+          "contract_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "issued_by",
+        "type": "StaffAccount",
+        "from": [
+          "issued_by_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "payment",
+        "type": "PaymentReceipt",
+        "from": [
+          "payment_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "student",
+        "type": "Student",
+        "from": [
+          "student_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "subscription",
+        "type": "Subscription",
+        "from": [
+          "subscription_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "teacher",
+        "type": "TeacherAccount",
+        "from": [
+          "teacher_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      },
+      {
+        "field": "template",
+        "type": "DocumentTemplate",
+        "from": [
+          "template_id"
+        ],
+        "to": [
+          "id"
+        ],
+        "constraint": null
+      }
+    ],
+    "uniqueSets": [
+      [
+        "series",
+        "year",
+        "number"
+      ],
+      [
+        "id"
+      ],
+      [
+        "source_operation_id"
       ]
     ]
   },

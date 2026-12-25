@@ -241,7 +241,11 @@ export class PrivateUploads implements OnModuleDestroy {
     sha256: string,
     signal?: AbortSignal,
   ): Promise<void> {
-    if (!/^student-exports\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.pdf$/.test(key))
+    if (
+      !/^(?:student-exports\/[a-f0-9-]{36}\/[a-f0-9-]{36}|issued-documents\/[a-f0-9-]{36}\/(?:ro|ru))\.pdf$/.test(
+        key,
+      )
+    )
       return fail(domainError('PDF_OBJECT_INVALID', 422));
     const client = this.client();
     try {

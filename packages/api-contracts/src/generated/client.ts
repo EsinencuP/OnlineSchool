@@ -1790,6 +1790,50 @@ export interface DisputeResponseDto {
   status: DisputeResponseDtoStatus;
 }
 
+export type DocumentTemplateDtoKind = typeof DocumentTemplateDtoKind[keyof typeof DocumentTemplateDtoKind];
+
+
+export const DocumentTemplateDtoKind = {
+  PAYMENT_DETAILS: 'PAYMENT_DETAILS',
+  PAYMENT_CONFIRMATION: 'PAYMENT_CONFIRMATION',
+  LESSON_SUMMARY: 'LESSON_SUMMARY',
+} as const;
+
+export interface TemplateTextDto {
+  /**
+     * Under the title
+     * @minLength 5
+     * @maxLength 1500
+     */
+  intro: string;
+  /**
+     * After the facts
+     * @minLength 5
+     * @maxLength 3000
+     */
+  note: string;
+}
+
+export interface DocumentTemplateDto {
+  kind: DocumentTemplateDtoKind;
+  /** 0: nothing is published, the texts are a suggestion */
+  version: number;
+  ro: TemplateTextDto;
+  ru: TemplateTextDto;
+  /** @nullable */
+  validDays: number | null;
+  /** @nullable */
+  retentionYears: number | null;
+  /** @nullable */
+  publishedAt: string | null;
+  /** @nullable */
+  publishedBy: string | null;
+}
+
+export interface DocumentTemplateListDto {
+  items: DocumentTemplateDto[];
+}
+
 export interface EducationalReportContentDto {
   achievements: string;
   growthAreas: string;
@@ -2519,6 +2563,72 @@ export interface IssuedDeliveryDto {
   deliveryId: string;
   enrollmentId: string;
   studentId: string;
+}
+
+export type IssuedDocumentDtoKind = typeof IssuedDocumentDtoKind[keyof typeof IssuedDocumentDtoKind];
+
+
+export const IssuedDocumentDtoKind = {
+  PAYMENT_DETAILS: 'PAYMENT_DETAILS',
+  PAYMENT_CONFIRMATION: 'PAYMENT_CONFIRMATION',
+  LESSON_SUMMARY: 'LESSON_SUMMARY',
+} as const;
+
+export type IssuedDocumentDtoFilesItem = typeof IssuedDocumentDtoFilesItem[keyof typeof IssuedDocumentDtoFilesItem];
+
+
+export const IssuedDocumentDtoFilesItem = {
+  ro: 'ro',
+  ru: 'ru',
+} as const;
+
+export interface IssuedDocumentDto {
+  id: string;
+  kind: IssuedDocumentDtoKind;
+  number: string;
+  issuedAt: string;
+  issuedBy: string;
+  purchaseId: string;
+  /** @nullable */
+  receiptId: string | null;
+  studentId: string;
+  student: string;
+  /** The teacher from the contract: the party that is paid */
+  executor: string;
+  subject: string;
+  price: string;
+  paid: string;
+  currency: string;
+  /** @nullable */
+  validUntil: string | null;
+  /** @nullable */
+  retainUntil: string | null;
+  templateVersion: number;
+  /** Files that can be opened now */
+  files: IssuedDocumentDtoFilesItem[];
+}
+
+export interface IssuedDocumentPageDto {
+  items: IssuedDocumentDto[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type IssueDocumentDtoKind = typeof IssueDocumentDtoKind[keyof typeof IssueDocumentDtoKind];
+
+
+export const IssueDocumentDtoKind = {
+  PAYMENT_DETAILS: 'PAYMENT_DETAILS',
+  PAYMENT_CONFIRMATION: 'PAYMENT_CONFIRMATION',
+  LESSON_SUMMARY: 'LESSON_SUMMARY',
+} as const;
+
+export interface IssueDocumentDto {
+  kind: IssueDocumentDtoKind;
+  purchaseId: string;
+  /** Checked receipt, for PAYMENT_CONFIRMATION */
+  receiptId?: string;
 }
 
 export interface IssueHomeworkDto {
@@ -5012,6 +5122,38 @@ export interface PublishSaleConditionDto {
      * @maxLength 500
      */
   basis: string;
+}
+
+export type PublishTemplateDtoKind = typeof PublishTemplateDtoKind[keyof typeof PublishTemplateDtoKind];
+
+
+export const PublishTemplateDtoKind = {
+  PAYMENT_DETAILS: 'PAYMENT_DETAILS',
+  PAYMENT_CONFIRMATION: 'PAYMENT_CONFIRMATION',
+  LESSON_SUMMARY: 'LESSON_SUMMARY',
+} as const;
+
+export interface PublishTemplateDto {
+  kind: PublishTemplateDtoKind;
+  /**
+     * 0 for the first text
+     * @minimum 0
+     */
+  expectedVersion: number;
+  ro: TemplateTextDto;
+  ru: TemplateTextDto;
+  /**
+     * Working days the payment details stay valid, for PAYMENT_DETAILS
+     * @minimum 1
+     * @maximum 30
+     */
+  validDays?: number;
+  /**
+     * How long papers with this text are kept. Without it the term is not decided yet
+     * @minimum 1
+     * @maximum 75
+     */
+  retentionYears?: number;
 }
 
 export type PupilSubjectDtoState = typeof PupilSubjectDtoState[keyof typeof PupilSubjectDtoState];
@@ -8775,6 +8917,25 @@ export const ListDirectorStaffKind = {
   TEACHER: 'TEACHER',
 } as const;
 
+export type ListDocumentsParams = {
+studentId?: string;
+purchaseId?: string;
+kind?: ListDocumentsKind;
+/**
+ * @minimum 1
+ */
+page?: number;
+};
+
+export type ListDocumentsKind = typeof ListDocumentsKind[keyof typeof ListDocumentsKind];
+
+
+export const ListDocumentsKind = {
+  PAYMENT_DETAILS: 'PAYMENT_DETAILS',
+  PAYMENT_CONFIRMATION: 'PAYMENT_CONFIRMATION',
+  LESSON_SUMMARY: 'LESSON_SUMMARY',
+} as const;
+
 export type ListFamilyReceiptsParams = {
 state?: ListFamilyReceiptsState;
 studentId?: string;
@@ -10791,6 +10952,68 @@ return schoolFetch<DecisionResultDto>(getDirectorApproveDistributionUrl(id),
 
 
 
+export const getListDocumentTemplatesUrl = () => {
+
+
+
+
+  return `/api/v1/director/document-templates`
+}
+
+/**
+ * @summary Texts around the facts
+ */
+export const listDocumentTemplates = ( options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<DocumentTemplateListDto>(getListDocumentTemplatesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getPublishDocumentTemplateUrl = () => {
+
+
+
+
+  return `/api/v1/director/document-templates`
+}
+
+/**
+ * @summary New version of a text; issued papers do not change
+ */
+export const publishDocumentTemplate = (publishTemplateDto: PublishTemplateDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<DocumentTemplateDto>(getPublishDocumentTemplateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(publishTemplateDto)
+  }
+);}
+
+
+
 export const getListDirectorEscalationsUrl = (params?: ListDirectorEscalationsParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -12733,6 +12956,125 @@ return schoolFetch<AllocationCorrectionDto>(getProposeAllocationCorrectionUrl(id
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(proposeAllocationCorrectionDto)
+  }
+);}
+
+
+
+export const getListDocumentsUrl = (params?: ListDocumentsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/documents?${stringifiedParams}` : `/api/v1/documents`
+}
+
+/**
+ * @summary Papers issued to families
+ */
+export const listDocuments = (params?: ListDocumentsParams, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<IssuedDocumentPageDto>(getListDocumentsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getIssueDocumentUrl = () => {
+
+
+
+
+  return `/api/v1/documents`
+}
+
+/**
+ * @summary Give the next number to a paper for the family; the same facts give the same paper
+ */
+export const issueDocument = (issueDocumentDto: IssueDocumentDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<IssuedDocumentDto>(getIssueDocumentUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(issueDocumentDto)
+  }
+);}
+
+
+
+export const getGetDocumentUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/documents/${id}`
+}
+
+/**
+ * @summary One issued paper
+ */
+export const getDocument = (id: string, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<IssuedDocumentDto>(getGetDocumentUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getGetDocumentFileUrlUrl = (id: string,
+    locale: 'ro' | 'ru',) => {
+
+
+
+
+  return `/api/v1/documents/${id}/files/${locale}`
+}
+
+/**
+ * @summary Short-lived address of the PDF; every issue is logged
+ */
+export const getDocumentFileUrl = (id: string,
+    locale: 'ro' | 'ru', options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<ContractDocumentUrlDto>(getGetDocumentFileUrlUrl(id,locale),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

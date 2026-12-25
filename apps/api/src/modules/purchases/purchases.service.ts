@@ -66,7 +66,7 @@ export class PurchasesService {
       .then(unwrap);
   }
   /** A manager sees the pupils entrusted to them, the director sees everybody. */
-  private async portfolio(ctx: CriticalContext): Promise<Prisma.StudentWhereInput> {
+  async portfolio(ctx: CriticalContext): Promise<Prisma.StudentWhereInput> {
     const staff = await this.access.staff(ctx);
     return ctx.actor.roles.includes('DIRECTOR')
       ? {}
@@ -132,6 +132,10 @@ export class PurchasesService {
       await this.purchase(ctx, id);
       return this.one(ctx.tx, id);
     });
+  }
+  /** The same picture inside a command of another module; the caller has checked the access. */
+  async view(ctx: CriticalContext, id: string): Promise<PurchaseDto> {
+    return this.one(ctx.tx, (await this.purchase(ctx, id)).id);
   }
   private async one(tx: Tx, id: string): Promise<PurchaseDto> {
     const row = await tx.subscription.findUniqueOrThrow({

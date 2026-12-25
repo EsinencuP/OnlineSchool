@@ -98,6 +98,7 @@ enum CrmTaskStatus {
 
 // Owner: Student registry / Relations. Contacts never identify/deduplicate a person.
 model Student {
+  issued_document_student IssuedDocument[] @relation("IssuedDocument_student_id")
   discount_approval_student DiscountApproval[] @relation("DiscountApproval_student_id")
   contracts Contract[]
   meet_spaces TeacherMeetSpace[]
@@ -469,6 +470,8 @@ model StudentAccount {
 }
 
 model StaffAccount {
+  document_template_published_by DocumentTemplate[] @relation("DocumentTemplate_published_by_id")
+  issued_document_issued_by IssuedDocument[] @relation("IssuedDocument_issued_by_id")
   subject_event_author SubjectEvent[] @relation("SubjectEvent_author_id")
   discount_approval_decided_by DiscountApproval[] @relation("DiscountApproval_decided_by_id")
   discount_approval_requested_by DiscountApproval[] @relation("DiscountApproval_requested_by_id")
@@ -568,6 +571,7 @@ model StaffAccount {
 }
 
 model TeacherAccount {
+  issued_document_teacher IssuedDocument[] @relation("IssuedDocument_teacher_id")
   teacher_month_points_teacher TeacherMonthPoints[] @relation("TeacherMonthPoints_teacher_id")
   commission_charge_teacher CommissionCharge[] @relation("CommissionCharge_teacher_id")
   commission_statement_teacher CommissionStatement[] @relation("CommissionStatement_teacher_id")
@@ -1560,6 +1564,7 @@ model SaleCondition {
 }
 
 model Subscription {
+  issued_document_subscription IssuedDocument[] @relation("IssuedDocument_subscription_id")
   executor_teacher_id String? @db.Uuid
   contract_id String? @db.Uuid
   list_unit_price Decimal? @db.Decimal(20, 4)
@@ -1750,6 +1755,7 @@ enum ManagerPaymentPurpose {
 }
 
 model PaymentReceipt {
+  issued_document_payment IssuedDocument[] @relation("IssuedDocument_payment_id")
   executor_teacher_id String? @db.Uuid
   requisites_id String? @db.Uuid
   payer_id String? @db.Uuid
@@ -3340,6 +3346,7 @@ model PrivateDocument {
 }
 
 model Contract {
+  issued_document_contract IssuedDocument[] @relation("IssuedDocument_contract_id")
   commission_charge_terms_contract CommissionCharge[] @relation("CommissionCharge_terms_contract_id")
   subscription_contract Subscription[] @relation("Subscription_contract_id")
   acceptance TermsAcceptance?
@@ -3848,4 +3855,82 @@ model SubjectEvent {
   @@index([author_id])
   @@index([enrollment_id, effective_at])
   @@map("subject_events")
+}
+
+model DocumentTemplate {
+  issued_document_template IssuedDocument[] @relation("IssuedDocument_template_id")
+  id String @id @default(uuid()) @db.Uuid
+  kind String
+  version Int
+  content Json
+  retention_years Int?
+  published_by_id String @db.Uuid
+  published_at DateTime @db.Timestamptz(3)
+  source_operation_id String @unique @db.Uuid
+  published_by StaffAccount @relation("DocumentTemplate_published_by_id", fields: [published_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([kind, version])
+  @@index([published_by_id])
+  @@map("document_templates")
+}
+
+model DocumentCounter {
+  series String
+  year Int
+  last_number Int
+
+  @@id([series, year])
+  @@map("document_counters")
+}
+
+model IssuedDocument {
+  issued_document_file_document IssuedDocumentFile[] @relation("IssuedDocumentFile_document_id")
+  id String @id @default(uuid()) @db.Uuid
+  kind String
+  series String
+  year Int
+  number Int
+  template_id String @db.Uuid
+  contract_id String @db.Uuid
+  subscription_id String @db.Uuid
+  payment_id String? @db.Uuid
+  student_id String @db.Uuid
+  teacher_id String @db.Uuid
+  data Json
+  data_sha256 String @db.Char(64)
+  retain_until DateTime? @db.Date
+  issued_by_id String @db.Uuid
+  issued_at DateTime @db.Timestamptz(3)
+  source_operation_id String @unique @db.Uuid
+  contract Contract @relation("IssuedDocument_contract_id", fields: [contract_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  issued_by StaffAccount @relation("IssuedDocument_issued_by_id", fields: [issued_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  payment PaymentReceipt? @relation("IssuedDocument_payment_id", fields: [payment_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student Student @relation("IssuedDocument_student_id", fields: [student_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  subscription Subscription @relation("IssuedDocument_subscription_id", fields: [subscription_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  teacher TeacherAccount @relation("IssuedDocument_teacher_id", fields: [teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  template DocumentTemplate @relation("IssuedDocument_template_id", fields: [template_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([contract_id])
+  @@index([issued_by_id])
+  @@index([payment_id])
+  @@unique([series, year, number])
+  @@index([student_id, issued_at])
+  @@index([subscription_id, kind])
+  @@index([teacher_id])
+  @@index([template_id])
+  @@map("issued_documents")
+}
+
+model IssuedDocumentFile {
+  document_id String @db.Uuid
+  locale String @db.VarChar(2)
+  bucket String
+  object_key String @unique
+  size_bytes Int
+  sha256 String @db.Char(64)
+  stored_at DateTime @db.Timestamptz(3)
+  document IssuedDocument @relation("IssuedDocumentFile_document_id", fields: [document_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([document_id, locale])
+  @@map("issued_document_files")
 }

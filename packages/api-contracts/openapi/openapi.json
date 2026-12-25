@@ -3391,6 +3391,164 @@
         ]
       }
     },
+    "/api/v1/director/document-templates": {
+      "get": {
+        "operationId": "listDocumentTemplates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTemplateListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Texts around the facts",
+        "tags": [
+          "Director documents",
+          "director"
+        ]
+      },
+      "post": {
+        "operationId": "publishDocumentTemplate",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTemplateDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "New version of a text; issued papers do not change",
+        "tags": [
+          "Director documents",
+          "director"
+        ]
+      }
+    },
     "/api/v1/director/escalations": {
       "get": {
         "operationId": "listDirectorEscalations",
@@ -8728,6 +8886,314 @@
         "summary": "Record an erroneous allocation and its proposed correction",
         "tags": [
           "Finance"
+        ]
+      }
+    },
+    "/api/v1/documents": {
+      "get": {
+        "operationId": "listDocuments",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "purchaseId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PAYMENT_DETAILS",
+                "PAYMENT_CONFIRMATION",
+                "LESSON_SUMMARY"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedDocumentPageDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Papers issued to families",
+        "tags": [
+          "Documents"
+        ]
+      },
+      "post": {
+        "operationId": "issueDocument",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedDocumentDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Give the next number to a paper for the family; the same facts give the same paper",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/api/v1/documents/{id}": {
+      "get": {
+        "operationId": "getDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedDocumentDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "One issued paper",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/api/v1/documents/{id}/files/{locale}": {
+      "get": {
+        "operationId": "getDocumentFileUrl",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "ro",
+                "ru"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDocumentUrlDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The file is still being prepared",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Short-lived address of the PDF; every issue is logged",
+        "tags": [
+          "Documents"
         ]
       }
     },
@@ -36296,6 +36762,78 @@
           "status"
         ]
       },
+      "DocumentTemplateDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PAYMENT_DETAILS",
+              "PAYMENT_CONFIRMATION",
+              "LESSON_SUMMARY"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "0: nothing is published, the texts are a suggestion"
+          },
+          "ro": {
+            "$ref": "#/components/schemas/TemplateTextDto"
+          },
+          "ru": {
+            "$ref": "#/components/schemas/TemplateTextDto"
+          },
+          "validDays": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "retentionYears": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "publishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "publishedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "version",
+          "ro",
+          "ru",
+          "validDays",
+          "retentionYears",
+          "publishedAt",
+          "publishedBy"
+        ]
+      },
+      "DocumentTemplateListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentTemplateDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "EducationalReportContentDto": {
         "type": "object",
         "properties": {
@@ -37904,6 +38442,168 @@
           "deliveryId",
           "enrollmentId",
           "studentId"
+        ]
+      },
+      "IssuedDocumentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PAYMENT_DETAILS",
+              "PAYMENT_CONFIRMATION",
+              "LESSON_SUMMARY"
+            ]
+          },
+          "number": {
+            "type": "string",
+            "example": "DP-2026-00001"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "issuedBy": {
+            "type": "string"
+          },
+          "purchaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receiptId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student": {
+            "type": "string"
+          },
+          "executor": {
+            "type": "string",
+            "description": "The teacher from the contract: the party that is paid"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "price": {
+            "type": "string"
+          },
+          "paid": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "retainUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "templateVersion": {
+            "type": "integer"
+          },
+          "files": {
+            "type": "array",
+            "description": "Files that can be opened now",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ro",
+                "ru"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "number",
+          "issuedAt",
+          "issuedBy",
+          "purchaseId",
+          "receiptId",
+          "studentId",
+          "student",
+          "executor",
+          "subject",
+          "price",
+          "paid",
+          "currency",
+          "validUntil",
+          "retainUntil",
+          "templateVersion",
+          "files"
+        ]
+      },
+      "IssuedDocumentPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssuedDocumentDto"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "IssueDocumentDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PAYMENT_DETAILS",
+              "PAYMENT_CONFIRMATION",
+              "LESSON_SUMMARY"
+            ]
+          },
+          "purchaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receiptId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Checked receipt, for PAYMENT_CONFIRMATION"
+          }
+        },
+        "required": [
+          "kind",
+          "purchaseId"
         ]
       },
       "IssueHomeworkDto": {
@@ -43394,6 +44094,48 @@
           "priceBeforeDiscount",
           "discount",
           "basis"
+        ]
+      },
+      "PublishTemplateDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PAYMENT_DETAILS",
+              "PAYMENT_CONFIRMATION",
+              "LESSON_SUMMARY"
+            ]
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "0 for the first text"
+          },
+          "ro": {
+            "$ref": "#/components/schemas/TemplateTextDto"
+          },
+          "ru": {
+            "$ref": "#/components/schemas/TemplateTextDto"
+          },
+          "validDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "description": "Working days the payment details stay valid, for PAYMENT_DETAILS"
+          },
+          "retentionYears": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 75,
+            "description": "How long papers with this text are kept. Without it the term is not decided yet"
+          }
+        },
+        "required": [
+          "kind",
+          "expectedVersion",
+          "ro",
+          "ru"
         ]
       },
       "PupilSubjectDto": {
@@ -51414,6 +52156,27 @@
           "basis"
         ],
         "additionalProperties": true
+      },
+      "TemplateTextDto": {
+        "type": "object",
+        "properties": {
+          "intro": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1500,
+            "description": "Under the title"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 3000,
+            "description": "After the facts"
+          }
+        },
+        "required": [
+          "intro",
+          "note"
+        ]
       },
       "TemporaryAccessRequest": {
         "type": "object",

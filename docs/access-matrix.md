@@ -94,7 +94,7 @@
 
 <!-- operations:start -->
 
-Всего операций: 331.
+Всего операций: 337.
 
 ### Вход, состояние и открытые операции: 26
 
@@ -127,7 +127,7 @@
 | `GET /api/v1/qa/queues` | руководитель, техоператор | Остаётся |
 | `GET /health` | без входа | Остаётся |
 
-### Кабинет руководителя: 65
+### Кабинет руководителя: 67
 
 | Операция | Кто | Новая модель |
 | --- | --- | --- |
@@ -145,6 +145,8 @@
 | `GET /api/v1/director/distribution-corrections` | руководитель | Остаётся |
 | `POST /api/v1/director/distribution-corrections/{id}/review` | руководитель | Остаётся |
 | `POST /api/v1/director/distributions/{id}/approve` | руководитель | Оставить только спорные случаи ([3.16](release/MASTER_DEVELOPMENT_PLAN.md#t3-16)) |
+| `GET /api/v1/director/document-templates` | руководитель | Остаётся |
+| `POST /api/v1/director/document-templates` | руководитель | Остаётся |
 | `GET /api/v1/director/escalations` | руководитель | Остаётся |
 | `GET /api/v1/director/escalations/{id}` | руководитель | Остаётся |
 | `POST /api/v1/director/escalations/{id}/accept` | руководитель | Остаётся |
@@ -372,7 +374,7 @@
 | `GET /api/v1/student/subscription/ledger` | ученик | Остаётся |
 | `GET /api/v1/student/subscription/payments` | ученик | Остаётся |
 
-### Общие операции: 80
+### Общие операции: 84
 
 | Операция | Кто | Новая модель |
 | --- | --- | --- |
@@ -391,6 +393,10 @@
 | `GET /api/v1/distribution-corrections/{id}` | руководитель, менеджер | Общая операция: закрыть, когда кабинеты перейдут на операции ролей ([3.15](release/MASTER_DEVELOPMENT_PLAN.md#t3-15)) |
 | `POST /api/v1/distributions/{id}/approve` | руководитель | Общая операция: закрыть, когда кабинеты перейдут на операции ролей ([3.15](release/MASTER_DEVELOPMENT_PLAN.md#t3-15)) |
 | `POST /api/v1/distributions/{id}/correction-proposals` | менеджер | Общая операция: закрыть, когда кабинеты перейдут на операции ролей ([3.15](release/MASTER_DEVELOPMENT_PLAN.md#t3-15)) |
+| `GET /api/v1/documents` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/documents` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/documents/{id}` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/documents/{id}/files/{locale}` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/enrollments` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/entitlements/adjust` | руководитель | Общая операция: закрыть, когда кабинеты перейдут на операции ролей ([3.15](release/MASTER_DEVELOPMENT_PLAN.md#t3-15)) |
 | `POST /api/v1/entitlements/consume` | руководитель, менеджер | Общая операция: закрыть, когда кабинеты перейдут на операции ролей ([3.15](release/MASTER_DEVELOPMENT_PLAN.md#t3-15)) |

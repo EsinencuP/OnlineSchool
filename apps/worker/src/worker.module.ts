@@ -19,6 +19,7 @@ import { readOptions, rollback } from './contracts.js';
 import { OutboxWorker } from './outbox.js';
 import { ExpiredUploadCleanup, expiredUploadHandler } from './expired-upload-cleanup.js';
 import { createHandlers } from './handlers.js';
+import { issuedDocumentHandler } from './issued-documents.js';
 import { RecoveryWorker } from './recovery.js';
 import type { RecoveryProvider } from './recovery.js';
 import { WorkerHeartbeat } from './heartbeat.js';
@@ -74,7 +75,11 @@ export class WorkerLifecycle implements OnModuleInit, OnModuleDestroy {
       const cleanupHandler = cleanupEnabled ? expiredUploadHandler(this.pdfStorage) : undefined;
       if (cleanupEnabled)
         this.uploadCleanup = new ExpiredUploadCleanup(this.client, this.pdfStorage);
-      this.outbox = new OutboxWorker(this.client, options.value, createHandlers(cleanupHandler));
+      this.outbox = new OutboxWorker(
+        this.client,
+        options.value,
+        createHandlers(cleanupHandler, issuedDocumentHandler(this.pdfStorage)),
+      );
       this.recovery = new RecoveryWorker(this.client, options.value, this.providers);
       this.pdf = new PdfExportWorker(this.client, this.me, this.pdfStorage);
       this.notifications = new StudentNotificationProjector(this.client, new NotificationService());

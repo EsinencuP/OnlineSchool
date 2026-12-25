@@ -622,6 +622,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/director/document-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Texts around the facts */
+        get: operations["listDocumentTemplates"];
+        put?: never;
+        /** New version of a text; issued papers do not change */
+        post: operations["publishDocumentTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/director/escalations": {
         parameters: {
             query?: never;
@@ -1523,6 +1541,58 @@ export interface paths {
         put?: never;
         /** Record an erroneous allocation and its proposed correction */
         post: operations["proposeAllocationCorrection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Papers issued to families */
+        get: operations["listDocuments"];
+        put?: never;
+        /** Give the next number to a paper for the family; the same facts give the same paper */
+        post: operations["issueDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One issued paper */
+        get: operations["getDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{id}/files/{locale}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Short-lived address of the PDF; every issue is logged */
+        get: operations["getDocumentFileUrl"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6460,6 +6530,22 @@ export interface components {
             /** @enum {string} */
             status: "CREATED";
         };
+        DocumentTemplateDto: {
+            /** @enum {string} */
+            kind: "PAYMENT_DETAILS" | "PAYMENT_CONFIRMATION" | "LESSON_SUMMARY";
+            /** @description 0: nothing is published, the texts are a suggestion */
+            version: number;
+            ro: components["schemas"]["TemplateTextDto"];
+            ru: components["schemas"]["TemplateTextDto"];
+            validDays: number | null;
+            retentionYears: number | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            publishedBy: string | null;
+        };
+        DocumentTemplateListDto: {
+            items: components["schemas"]["DocumentTemplateDto"][];
+        };
         EducationalReportContentDto: {
             achievements: string;
             growthAreas: string;
@@ -6951,6 +7037,54 @@ export interface components {
             enrollmentId: string;
             /** Format: uuid */
             studentId: string;
+        };
+        IssuedDocumentDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "PAYMENT_DETAILS" | "PAYMENT_CONFIRMATION" | "LESSON_SUMMARY";
+            /** @example DP-2026-00001 */
+            number: string;
+            /** Format: date-time */
+            issuedAt: string;
+            issuedBy: string;
+            /** Format: uuid */
+            purchaseId: string;
+            /** Format: uuid */
+            receiptId: string | null;
+            /** Format: uuid */
+            studentId: string;
+            student: string;
+            /** @description The teacher from the contract: the party that is paid */
+            executor: string;
+            subject: string;
+            price: string;
+            paid: string;
+            currency: string;
+            /** Format: date */
+            validUntil: string | null;
+            /** Format: date */
+            retainUntil: string | null;
+            templateVersion: number;
+            /** @description Files that can be opened now */
+            files: ("ro" | "ru")[];
+        };
+        IssuedDocumentPageDto: {
+            items: components["schemas"]["IssuedDocumentDto"][];
+            total: number;
+            page: number;
+            pageSize: number;
+        };
+        IssueDocumentDto: {
+            /** @enum {string} */
+            kind: "PAYMENT_DETAILS" | "PAYMENT_CONFIRMATION" | "LESSON_SUMMARY";
+            /** Format: uuid */
+            purchaseId: string;
+            /**
+             * Format: uuid
+             * @description Checked receipt, for PAYMENT_CONFIRMATION
+             */
+            receiptId?: string;
         };
         IssueHomeworkDto: {
             title: string;
@@ -8521,6 +8655,18 @@ export interface components {
              */
             validFrom?: string;
             basis: string;
+        };
+        PublishTemplateDto: {
+            /** @enum {string} */
+            kind: "PAYMENT_DETAILS" | "PAYMENT_CONFIRMATION" | "LESSON_SUMMARY";
+            /** @description 0 for the first text */
+            expectedVersion: number;
+            ro: components["schemas"]["TemplateTextDto"];
+            ru: components["schemas"]["TemplateTextDto"];
+            /** @description Working days the payment details stay valid, for PAYMENT_DETAILS */
+            validDays?: number;
+            /** @description How long papers with this text are kept. Without it the term is not decided yet */
+            retentionYears?: number;
         };
         PupilSubjectDto: {
             /** Format: uuid */
@@ -10872,6 +11018,12 @@ export interface components {
             basis: string;
         } & {
             [key: string]: unknown;
+        };
+        TemplateTextDto: {
+            /** @description Under the title */
+            intro: string;
+            /** @description After the facts */
+            note: string;
         };
         TemporaryAccessRequest: {
             /** Format: uuid */
@@ -13329,6 +13481,111 @@ export interface operations {
             };
             /** @description Already decided, stale or not ready */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listDocumentTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentTemplateListDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    publishDocumentTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishTemplateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentTemplateDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16687,6 +16944,180 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listDocuments: {
+        parameters: {
+            query?: {
+                studentId?: string;
+                purchaseId?: string;
+                kind?: "PAYMENT_DETAILS" | "PAYMENT_CONFIRMATION" | "LESSON_SUMMARY";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedDocumentPageDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    issueDocument: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueDocumentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedDocumentDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedDocumentDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getDocumentFileUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                locale: "ro" | "ru";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractDocumentUrlDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The file is still being prepared */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

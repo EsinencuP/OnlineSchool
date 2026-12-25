@@ -10,6 +10,7 @@ import { ContractsModule } from './modules/contracts/contracts.module.js';
 import { AcademyModule } from './modules/academy/academy.module.js';
 import { MailModule } from './modules/mail/mail.module.js';
 import { OnboardingModule } from './modules/onboarding/onboarding.module.js';
+import { DocumentsModule } from './modules/documents/documents.module.js';
 import { SubjectsModule } from './modules/subjects/subjects.module.js';
 import { PurchasesModule } from './modules/purchases/purchases.module.js';
 import { CommissionModule } from './modules/finance/commission/commission.module.js';
@@ -69,6 +70,7 @@ export class HealthController {
     OnboardingModule,
     PurchasesModule,
     SubjectsModule,
+    DocumentsModule,
     CommissionModule,
     AcademyModule,
     MailModule,

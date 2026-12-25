@@ -662,6 +662,23 @@ test('a finished subject says what happens to paid lessons and returns with its 
     'manager',
     ...subjectAct(home, 'finish', { reason }),
   );
+  // The same address in capitals must not slip past the question about the paid lessons.
+  await refused(
+    409,
+    'SUBJECT_HAS_PAID_LESSONS',
+    'manager',
+    ...subjectAct({ enrollment: home.enrollment.toUpperCase() }, 'finish', { reason }),
+  );
+  const later = await client.teachingAssignment.create({
+    data: {
+      enrollment_id: home.enrollment,
+      teacher_id: otherTeacher,
+      valid_from: new Date(Date.now() + 5 * DAY),
+      basis: 'Synthetic later assignment',
+      assigned_by_id: QA.managers[0],
+      source_operation_id: randomUUID(),
+    },
+  });
   const ended = await good(
     'manager',
     ...subjectAct(home, 'finish', { reason, remainder: 'REFUND' }),
@@ -670,6 +687,10 @@ test('a finished subject says what happens to paid lessons and returns with its 
     [ended.state, ended.teachers, ended.remainingLessons, ended.history[0].remainder],
     ['ENDED', [], 7, 'REFUND'],
   );
+  const { valid_from: from, valid_to: to } = await client.teachingAssignment.findUniqueOrThrow({
+    where: { id: later.id },
+  });
+  assert.equal(to - from, 1, 'a future assignment never begins');
   assert.equal(
     await client.crmTask.count({
       where: { student_id: home.student, idempotency_key: { startsWith: 'subject-refund:' } },
@@ -707,4 +728,147 @@ test('a finished subject says what happens to paid lessons and returns with its 
   );
   await refused(403, undefined, 'manager2', 'GET', `pupil-subjects?studentId=${home.student}`);
   await assert.rejects(pool.query('DELETE FROM subject_events'), /immutable|permission/);
+});
+
+const text = (word) => ({
+  ro: { intro: `${word} introducere pentru familie`, note: `${word} notă pentru familie` },
+  ru: { intro: `${word} вступление для семьи`, note: `${word} примечание для семьи` },
+});
+const publish = (kind, expectedVersion, extra = {}) =>
+  good('director', 'POST', 'director/document-templates', {
+    kind,
+    expectedVersion,
+    ...text('Synthetic'),
+    ...(kind === 'PAYMENT_DETAILS' ? { validDays: 5 } : {}),
+    ...extra,
+  });
+const paper = (kind, purchase, extra = {}) => ({ kind, purchaseId: purchase.id, ...extra });
+
+test('a paper names the teacher, keeps its number and text, and is numbered without gaps', async () => {
+  const home = await family('Papers');
+  const bought = await buy(home);
+  const ask = (body) => good('manager', 'POST', 'documents', body);
+  await refused(
+    409,
+    'DOCUMENT_TEMPLATE_REQUIRED',
+    'manager',
+    'POST',
+    'documents',
+    paper('PAYMENT_DETAILS', bought),
+  );
+  const draft = await good('director', 'GET', 'director/document-templates');
+  assert.deepEqual([...new Set(draft.items.map((t) => t.version))], [0]);
+  for (const kind of ['PAYMENT_DETAILS', 'PAYMENT_CONFIRMATION', 'LESSON_SUMMARY'])
+    await publish(kind, 0);
+  await refused(409, 'VERSION_CONFLICT', 'director', 'POST', 'director/document-templates', {
+    kind: 'LESSON_SUMMARY',
+    expectedVersion: 0,
+    ...text('Late'),
+  });
+  await refused(403, null, 'manager', 'POST', 'director/document-templates', {
+    kind: 'LESSON_SUMMARY',
+    expectedVersion: 1,
+    ...text('Manager'),
+  });
+
+  const first = await ask(paper('PAYMENT_DETAILS', bought));
+  const stored = await client.issuedDocument.findUniqueOrThrow({ where: { id: first.id } });
+  const [{ full_name: name }, operator] = [
+    await client.teacherAccount.findUniqueOrThrow({ where: { id: teacher } }),
+    await client.operatorVersion.findFirstOrThrow(),
+  ];
+  assert.equal(first.number.endsWith('-00001'), true);
+  assert.equal(first.executor, name);
+  assert.equal(stored.data.executor.name, name);
+  assert.notEqual(stored.data.executor.name, operator.legal_name);
+  assert.equal(stored.data.details.account, 'MD24AG000225100013104168');
+  assert.equal(stored.data.due, bought.due);
+  assert.equal(stored.data.details.purpose.includes('Papers'), false, 'no child in the bank text');
+
+  // Two managers at once and a later repeat: one paper, one number.
+  const same = await Promise.all([1, 2, 3].map(() => ask(paper('PAYMENT_DETAILS', bought))));
+  assert.deepEqual([...new Set(same.map((d) => d.id))], [first.id]);
+  // A refused command does not take a number.
+  await refused(
+    409,
+    'RECEIPT_NOT_VERIFIED',
+    'manager',
+    'POST',
+    'documents',
+    paper('PAYMENT_CONFIRMATION', bought, {
+      receiptId: (await attach(bought, home, bought.price)).id,
+    }),
+  );
+  const sale = await read(bought);
+  const receiptId = sale.receipts[0].id;
+  await good('manager', 'POST', `family-receipts/${receiptId}/verify`);
+  await refused(
+    409,
+    'NOTHING_TO_PAY',
+    'manager',
+    'POST',
+    'documents',
+    paper('PAYMENT_DETAILS', bought),
+  );
+  const confirmed = await ask(paper('PAYMENT_CONFIRMATION', bought, { receiptId }));
+  assert.equal(confirmed.number.startsWith('CP-'), true);
+  assert.equal(confirmed.number.endsWith('-00001'), true);
+
+  // A new text makes a new paper; the old one keeps its words and its number.
+  const summary = await ask(paper('LESSON_SUMMARY', bought));
+  await publish('LESSON_SUMMARY', 1, { ...text('Second'), retentionYears: 5 });
+  const next = await ask(paper('LESSON_SUMMARY', bought));
+  assert.deepEqual([summary.templateVersion, next.templateVersion], [1, 2]);
+  assert.equal(next.number.endsWith('-00002'), true);
+  assert.equal(summary.retainUntil, null);
+  assert.equal(Number(next.retainUntil.slice(0, 4)) - Number(next.issuedAt.slice(0, 4)), 5);
+  assert.deepEqual(await good('manager', 'GET', `documents/${summary.id}`), summary);
+  for (const sql of [
+    "UPDATE issued_documents SET data='{}' WHERE id=$1",
+    'DELETE FROM issued_documents WHERE id=$1',
+  ])
+    await assert.rejects(pool.query(sql, [summary.id]));
+  const numbers = await pool.query(
+    'SELECT series,array_agg(number ORDER BY number) AS list FROM issued_documents GROUP BY series',
+  );
+  for (const { list } of numbers.rows)
+    assert.deepEqual(
+      list,
+      list.map((_, i) => i + 1),
+    );
+
+  // Another manager neither sees nor makes papers of this family.
+  await refused(403, null, 'manager2', 'GET', `documents/${first.id}`);
+  await refused(403, null, 'manager2', 'POST', 'documents', paper('LESSON_SUMMARY', bought));
+  const list = await good('manager', 'GET', `documents?studentId=${home.student}`);
+  assert.equal(list.total, 4);
+  await refused(409, 'DOCUMENT_NOT_READY', 'manager', 'GET', `documents/${first.id}/files/ro`);
+
+  // The worker makes both languages from the stored facts, byte for byte the same every time.
+  const { issuedDocumentHandler } = await import('../../../worker/dist/issued-documents.js');
+  const files = new Map();
+  const storage = {
+    bucket: () => 'school-test-bucket',
+    putPdf: async (_bucket, key, bytes, sha256) =>
+      files.set(`${key}#${files.size}`, { bytes, sha256 }),
+  };
+  const event = { aggregate_id: next.id };
+  const handle = issuedDocumentHandler(storage);
+  await assert.rejects(
+    client.$transaction(async (tx) => {
+      assert.equal((await handle(tx, event, new Date())).ok, true);
+      throw new Error('lost after the upload');
+    }),
+    /lost after the upload/,
+  );
+  for (let i = 0; i < 2; i++)
+    await client.$transaction(async (tx) =>
+      assert.equal((await handle(tx, event, new Date())).ok, true),
+    );
+  const sums = [...files.values()].map((f) => f.sha256);
+  assert.equal(sums.length, 4);
+  assert.deepEqual(sums.slice(0, 2), sums.slice(2));
+  assert.deepEqual((await good('manager', 'GET', `documents/${next.id}`)).files, ['ro', 'ru']);
+  const link = await good('manager', 'GET', `documents/${next.id}/files/ru`);
+  assert.equal(link.url.includes(`issued-documents/${next.id}/ru.pdf`), true);
 });

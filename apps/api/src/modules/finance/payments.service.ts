@@ -79,7 +79,12 @@ export class PaymentsService {
     this.confirmationState(receipt);
     await this.ledger.period(ctx.tx, now, undefined, lock);
   }
+  /** Money paid to a teacher is checked by its own command; the ledger of the operator never sees it. */
+  private ownMoney(receipt: PaymentReceipt): void {
+    if (receipt.executor_teacher_id) return fail(domainError('PAYMENT_GOES_TO_TEACHER', 409));
+  }
   private confirmationState(receipt: PaymentReceipt): void {
+    this.ownMoney(receipt);
     if (receipt.rejected_at) return fail(domainError('PAYMENT_NOT_PENDING', 409));
     if (receipt.confirmed_by_director_at)
       return fail(domainError('PAYMENT_ALREADY_CONFIRMED', 409));
@@ -194,6 +199,7 @@ export class PaymentsService {
     await ctx.tx
       .$queryRaw`SELECT id FROM subscriptions WHERE id=${distribution.subscription_id}::uuid FOR UPDATE`;
     const payment = await this.access.payment(ctx, distribution.payment_id);
+    this.ownMoney(payment);
     if (payment.rejected_at) return fail(domainError('PAYMENT_NOT_PENDING', 409));
     const { sub } = await this.access.subscription(ctx, distribution.subscription_id);
     if (distribution.approved_at) return fail(domainError('DISTRIBUTION_ALREADY_APPROVED', 409));

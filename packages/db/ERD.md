@@ -339,6 +339,22 @@ erDiagram
   staff_accounts ||--o{ discount_approvals : "requested_by"
   sale_conditions o|--o{ discount_approvals : "sale_condition"
   students ||--o{ discount_approvals : "student"
+  document_counters {
+    String series
+    Int year
+    Int last_number
+  }
+  document_templates {
+    String id PK
+    String kind
+    Int version
+    Json content
+    Int retention_years
+    String published_by_id
+    DateTime published_at
+    String source_operation_id
+  }
+  staff_accounts ||--o{ document_templates : "published_by"
   education_report_reads {
     String id PK
     String report_id
@@ -650,6 +666,42 @@ erDiagram
     DateTime created_at
     DateTime updated_at
   }
+  issued_document_files {
+    String document_id
+    String locale
+    String bucket
+    String object_key
+    Int size_bytes
+    String sha256
+    DateTime stored_at
+  }
+  issued_documents ||--o{ issued_document_files : "document"
+  issued_documents {
+    String id PK
+    String kind
+    String series
+    Int year
+    Int number
+    String template_id
+    String contract_id
+    String subscription_id
+    String payment_id
+    String student_id
+    String teacher_id
+    Json data
+    String data_sha256
+    DateTime retain_until
+    String issued_by_id
+    DateTime issued_at
+    String source_operation_id
+  }
+  contracts ||--o{ issued_documents : "contract"
+  staff_accounts ||--o{ issued_documents : "issued_by"
+  payment_receipts o|--o{ issued_documents : "payment"
+  students ||--o{ issued_documents : "student"
+  subscriptions ||--o{ issued_documents : "subscription"
+  teacher_accounts ||--o{ issued_documents : "teacher"
+  document_templates ||--o{ issued_documents : "template"
   job_attempts {
     String id PK
     String job_id
