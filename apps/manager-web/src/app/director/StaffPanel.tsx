@@ -20,6 +20,7 @@ import { Act, Area, Input, Select } from '../form';
 import { ACCESS, ADMISSION, label } from '../labels';
 import { Facts, Section } from '../parts';
 import { Ready } from '../state';
+import { MoveClient } from './MoveClient';
 import { ExecutorStatusView, RequisitesView } from '../teacher/Papers';
 
 type Kind = 'MANAGER' | 'TEACHER';
@@ -90,11 +91,12 @@ export function StaffPanel({
             {x.managerLoad && (
               <Section title={`Портфель: ${x.clients.length}`}>
                 {x.clients.length ? (
-                  <ul className="names">
+                  <ul className="names clients">
                     {x.clients.map((c) => (
                       <li key={c.id}>
                         {c.name}
                         {c.kind === 'LEAD' && <Badge tone="yellow">заявка</Badge>}
+                        <MoveClient of={c} from={id} />
                       </li>
                     ))}
                   </ul>

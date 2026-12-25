@@ -37,6 +37,8 @@ import {
   FamilyReceiptPageDto,
   MoveRestDto,
   OpenQuestionDto,
+  PlanListDto,
+  PlansQueryDto,
   PurchaseDto,
   PurchasePageDto,
   PurchasesQueryDto,
@@ -87,6 +89,17 @@ export class PurchasesController {
   @ApiOkResponse({ type: PurchasePageDto })
   list(@CurrentAccount() actor: AccountContext, @Query() query: PurchasesQueryDto) {
     return this.purchases.list(actor, query);
+  }
+  @Get('purchases/plans')
+  @Header('Cache-Control', NO_STORE)
+  @ApiOperation({
+    operationId: 'listPurchasePlans',
+    summary: 'Plans on sale today for the subject of this pupil',
+  })
+  @ApiOkResponse({ type: PlanListDto })
+  @ApiResponse({ status: 404, type: ApiError })
+  plans(@CurrentAccount() actor: AccountContext, @Query() query: PlansQueryDto) {
+    return this.purchases.plans(actor, query.enrollmentId);
   }
   @Get('purchases/:id')
   @Header('Cache-Control', NO_STORE)

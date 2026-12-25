@@ -3,15 +3,19 @@ import {
   listAcademyHours,
   listContractRevisions,
   listDirectorSaleConditions,
+  listDocumentTemplates,
   listOperatorVersions,
   listSubjects,
   publishAcademyHours,
   publishContractRevision,
   publishDirectorSaleCondition,
+  publishDocumentTemplate,
   publishOperatorVersion,
   retireDirectorSaleCondition,
   setSubjectState,
+  type DocumentTemplateDto,
   type PublishContractRevisionDto,
+  type PublishTemplateDto,
   type SaleConditionVersionDto,
   type SubjectCreateRequest,
 } from '@online-school/api-contracts';
@@ -20,13 +24,21 @@ import { Segmented } from '../../shared/analytics';
 import { dayKey, fmtDay, fmtMoney } from '../../shared/format';
 import { Badge, Empty } from '../../shared/ui';
 import { Act, Area, Input, Select } from '../form';
-import { CATEGORY, CONTRACT_KIND, hoursText, label, LOCALE, VERSION } from '../labels';
+import {
+  CATEGORY,
+  CONTRACT_KIND,
+  DOCUMENT_KIND,
+  hoursText,
+  label,
+  LOCALE,
+  VERSION,
+} from '../labels';
 import { Facts, PageHead } from '../parts';
 import { Ready } from '../state';
 import { FileInput } from '../upload';
 import { useUrl } from '../url';
 
-type Tab = 'prices' | 'subjects' | 'hours' | 'operator' | 'texts';
+type Tab = 'prices' | 'subjects' | 'hours' | 'operator' | 'texts' | 'papers';
 const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 const categories = Object.entries(CATEGORY);
 /** A chosen day starts at midnight of this computer, today means right now. */
@@ -56,6 +68,7 @@ export function Settings() {
             ['hours', 'Часы работы'],
             ['operator', 'Реквизиты'],
             ['texts', 'Тексты договоров'],
+            ['papers', 'Документы об оплате'],
           ]}
         />
       </div>
@@ -64,6 +77,7 @@ export function Settings() {
       {tab === 'hours' && <Hours />}
       {tab === 'operator' && <Operator />}
       {tab === 'texts' && <Texts />}
+      {tab === 'papers' && <Papers />}
     </div>
   );
 }
@@ -560,5 +574,111 @@ function Texts() {
         }
       </Ready>
     </>
+  );
+}
+
+function Papers() {
+  const list = useData('director/document-templates', (o) => listDocumentTemplates(o));
+  return (
+    <Ready of={list}>
+      {({ items }) => (
+        <>
+          <p className="muted">
+            Имена, суммы и даты подставит система. Уже выданные документы сохраняют прежний текст.
+          </p>
+          {items.map((x) => (
+            <Paper key={x.kind} of={x} />
+          ))}
+        </>
+      )}
+    </Ready>
+  );
+}
+
+function Paper({ of }: { of: DocumentTemplateDto }) {
+  const text = (locale: 'ro' | 'ru') => (
+    <>
+      <Area
+        name={`${locale}Intro`}
+        label={`Перед данными, ${LOCALE[locale]}`}
+        required
+        minLength={5}
+        maxLength={1500}
+        defaultValue={of[locale].intro}
+      />
+      <Area
+        name={`${locale}Note`}
+        label={`После данных, ${LOCALE[locale]}`}
+        required
+        minLength={5}
+        maxLength={3000}
+        defaultValue={of[locale].note}
+      />
+    </>
+  );
+  return (
+    <section className="card section">
+      <h3>{DOCUMENT_KIND[of.kind]}</h3>
+      <div className="line">
+        <Badge tone={of.version ? 'teal' : 'yellow'}>
+          {of.version ? 'Действует' : 'Ждёт вашего утверждения'}
+        </Badge>
+        <span className="muted">
+          {of.publishedAt
+            ? `редакция ${of.version}, ${of.publishedBy}, ${fmtDay(of.publishedAt)}`
+            : 'Менеджер не может выдать документ, пока текст не утверждён'}
+        </span>
+      </div>
+      <p>{of.ru.intro}</p>
+      <p>{of.ru.note}</p>
+      <Facts
+        of={[
+          ...(of.kind === 'PAYMENT_DETAILS'
+            ? ([['Действует рабочих дней', of.validDays]] as [string, number | null][])
+            : []),
+          ['Хранить лет', of.retentionYears ?? 'не указано'],
+        ]}
+      />
+      <Act
+        label={of.version ? 'Изменить текст' : 'Проверить и утвердить'}
+        button="Утвердить"
+        look={of.version ? 'btn-ghost btn-sm' : 'btn-dark btn-sm'}
+        run={(command, input) => {
+          const body: PublishTemplateDto = {
+            kind: of.kind,
+            expectedVersion: of.version,
+            ro: { intro: input.roIntro ?? '', note: input.roNote ?? '' },
+            ru: { intro: input.ruIntro ?? '', note: input.ruNote ?? '' },
+            ...(input.validDays ? { validDays: Number(input.validDays) } : {}),
+            ...(input.retentionYears ? { retentionYears: Number(input.retentionYears) } : {}),
+          };
+          return command.run(body, (o) => publishDocumentTemplate(body, o), 'Текст утверждён');
+        }}
+      >
+        {text('ro')}
+        {text('ru')}
+        <div className="form-row">
+          {of.kind === 'PAYMENT_DETAILS' && (
+            <Input
+              name="validDays"
+              label="Действует рабочих дней"
+              type="number"
+              required
+              min={1}
+              max={30}
+              defaultValue={of.validDays ?? ''}
+            />
+          )}
+          <Input
+            name="retentionYears"
+            label="Хранить лет"
+            type="number"
+            min={1}
+            defaultValue={of.retentionYears ?? ''}
+            hint="Срок назовёт бухгалтер. Пусто — без срока"
+          />
+        </div>
+      </Act>
+    </section>
   );
 }

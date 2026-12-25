@@ -213,6 +213,23 @@ export class HalfPaymentDto {
   @ApiProperty({ format: 'date-time' }) approvedAt!: string;
   @ApiProperty() overdue!: boolean;
 }
+@SetMetadata(STRICT_INPUT_DTO, true)
+export class PlansQueryDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() enrollmentId!: string;
+}
+export class PlanDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() code!: string;
+  @ApiProperty({ type: 'integer' }) lessons!: number;
+  @ApiProperty({ type: 'integer', nullable: true }) lessonMinutes!: number | null;
+  @ApiProperty({ type: 'integer', nullable: true }) durationDays!: number | null;
+  @ApiProperty({ type: String }) lessonPrice!: string;
+  @ApiProperty({ type: String }) price!: string;
+  @ApiProperty() currency!: string;
+}
+export class PlanListDto {
+  @ApiProperty({ type: [PlanDto] }) items!: PlanDto[];
+}
 export class PurchaseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ enum: PURCHASE_STATES }) state!: (typeof PURCHASE_STATES)[number];

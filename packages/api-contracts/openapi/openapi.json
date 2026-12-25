@@ -3813,6 +3813,110 @@
         ]
       }
     },
+    "/api/v1/director/escalations/{id}/hand-back": {
+      "post": {
+        "operationId": "handBackDirectorEscalation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectorEmptyCommandDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EscalationDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ESCALATION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ESCALATION_CLOSED, MANAGER_NOT_AVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Give an escalated task to the working manager of the client; it arrives already claimed",
+        "tags": [
+          "director"
+        ]
+      }
+    },
     "/api/v1/director/family-receipts/{id}/revoke": {
       "post": {
         "operationId": "revokeFamilyReceipt",
@@ -22235,6 +22339,63 @@
           }
         ],
         "summary": "Agree another day for the rest of the price",
+        "tags": [
+          "Purchases"
+        ]
+      }
+    },
+    "/api/v1/purchases/plans": {
+      "get": {
+        "operationId": "listPurchasePlans",
+        "parameters": [
+          {
+            "name": "enrollmentId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanListDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Plans on sale today for the subject of this pupil",
         "tags": [
           "Purchases"
         ]
@@ -43865,6 +44026,66 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PeriodDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "PlanDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "lessons": {
+            "type": "integer"
+          },
+          "lessonMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "durationDays": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "lessonPrice": {
+            "type": "string"
+          },
+          "price": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "lessons",
+          "lessonMinutes",
+          "durationDays",
+          "lessonPrice",
+          "price",
+          "currency"
+        ]
+      },
+      "PlanListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanDto"
             }
           }
         },

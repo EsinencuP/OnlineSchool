@@ -26,7 +26,7 @@ import { fmtDateTime, relative } from '../../shared/format';
 import { Avatar, Badge, Notice, Panel } from '../../shared/ui';
 import { Act, Area, Check, Form, Input, Select, type Values } from '../form';
 import { label, LEAD_SOURCE, LEAD_STAGE, LOST_REASON, options, TRIAL_OUTCOME } from '../labels';
-import { Facts, PageHead, Section, useMore } from '../parts';
+import { Facts, Mark, PageHead, Section, useMore } from '../parts';
 import { Ready } from '../state';
 import { query, useUrl } from '../url';
 import { ContactLog } from './ContactLog';
@@ -297,9 +297,6 @@ function LeadWindow({ id, onClose }: { id: string; onClose: () => void }) {
     </Panel>
   );
 }
-const Mark = ({ map, code }: { map: Parameters<typeof label>[0]; code: string }) => (
-  <Badge tone={label(map, code).tone}>{label(map, code).text}</Badge>
-);
 
 function Contact({ lead }: { lead: LeadDto }) {
   const subjects = useData('subjects', (o) => listSubjects(o));

@@ -7,16 +7,18 @@ import {
 import { useCommand } from '../../api/command';
 import { useData } from '../../api/data';
 import { KpiCard, Segmented } from '../../shared/analytics';
-import { fmtDateTime, fmtDay, fmtMoney, plural } from '../../shared/format';
+import { fmtDateTime, fmtDay, plural } from '../../shared/format';
 import { Badge, Empty } from '../../shared/ui';
 import { FailedMail } from '../FailedMail';
 import { PageHead, Section } from '../parts';
+import { useReceipts } from '../Payments';
 import { ProblemNote, Ready } from '../state';
 
 type Status = SetManagerAvailabilityDto['status'];
 
 /** Question of the screen: whom to answer and what to finish today. */
 export function ManagerHome() {
+  const receipts = useReceipts('CHECKING');
   const data = useData('manager/dashboard', (o) => getManagerDashboard(undefined, o));
   return (
     <div className="stack">
@@ -32,6 +34,7 @@ export function ManagerHome() {
                 value={x.leads.countsByStage.NEW}
                 context={`сегодня пришло ${x.leads.createdToday}`}
                 color="yellow"
+                to="/manager/leads"
               />
               <KpiCard
                 label="Просроченные задачи"
@@ -39,22 +42,21 @@ export function ManagerHome() {
                 context={x.overdueTasks.count ? 'сделайте их первыми' : 'всё вовремя'}
                 tone={x.overdueTasks.count ? 'problem' : 'neutral'}
                 color="coral"
+                to="/manager/tasks?overdue=1"
               />
               <KpiCard
                 label="Оплаты ждут проверки"
-                value={x.pendingPayments.count}
-                context={
-                  x.pendingPayments.totalsByCurrency
-                    .map((t) => fmtMoney(t.amount, t.currency))
-                    .join(', ') || 'нет неподтверждённых'
-                }
+                value={receipts.data?.total ?? '—'}
+                context={receipts.data?.total ? 'откройте занятия' : 'все проверены'}
                 color="blue"
+                to="/manager/payments"
               />
               <KpiCard
                 label="Активные ученики"
                 value={x.students.active}
                 context={`на паузе ${x.students.frozen}`}
                 color="teal"
+                to="/manager/students"
               />
             </div>
             <div className="two-col">

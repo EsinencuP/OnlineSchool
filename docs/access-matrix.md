@@ -94,7 +94,7 @@
 
 <!-- operations:start -->
 
-Всего операций: 340.
+Всего операций: 342.
 
 ### Вход, состояние и открытые операции: 26
 
@@ -127,7 +127,7 @@
 | `GET /api/v1/qa/queues` | руководитель, техоператор | Остаётся |
 | `GET /health` | без входа | Остаётся |
 
-### Кабинет руководителя: 67
+### Кабинет руководителя: 68
 
 | Операция | Кто | Новая модель |
 | --- | --- | --- |
@@ -150,6 +150,7 @@
 | `GET /api/v1/director/escalations` | руководитель | Остаётся |
 | `GET /api/v1/director/escalations/{id}` | руководитель | Остаётся |
 | `POST /api/v1/director/escalations/{id}/accept` | руководитель | Остаётся |
+| `POST /api/v1/director/escalations/{id}/hand-back` | руководитель | Остаётся |
 | `POST /api/v1/director/family-receipts/{id}/revoke` | руководитель | Остаётся |
 | `GET /api/v1/director/finance/unresolved` | руководитель | Остаётся |
 | `GET /api/v1/director/handovers` | руководитель | Остаётся |
@@ -374,7 +375,7 @@
 | `GET /api/v1/student/subscription/ledger` | ученик | Остаётся |
 | `GET /api/v1/student/subscription/payments` | ученик | Остаётся |
 
-### Общие операции: 87
+### Общие операции: 88
 
 | Операция | Кто | Новая модель |
 | --- | --- | --- |
@@ -438,6 +439,7 @@
 | `POST /api/v1/pupils/{studentId}/restore` | руководитель, менеджер | Остаётся |
 | `GET /api/v1/purchases` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/purchases` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/purchases/plans` | руководитель, менеджер | Остаётся |
 | `GET /api/v1/purchases/{id}` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/purchases/{id}/close` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/purchases/{id}/receipts` | руководитель, менеджер | Остаётся |

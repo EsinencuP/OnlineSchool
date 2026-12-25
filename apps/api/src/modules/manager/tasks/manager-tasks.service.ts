@@ -38,6 +38,7 @@ import { taskPortfolioWhere, taskOverdueWhere } from './task-read.spec.js';
 const include = {
   lead: { select: { id: true, full_name: true } },
   student: { select: { full_name: true } },
+  escalation: { select: { escalated_at: true } },
   lesson: {
     select: { id: true, scheduled_at: true, enrollment_ref: { select: { student_id: true } } },
   },
@@ -199,7 +200,7 @@ export class ManagerTasksService {
         createdAt: row.created_at.toISOString(),
         dueAt: row.due_at.toISOString(),
         isOverdue: !closed(row.status) && row.due_at < now,
-        escalatedAt: row.escalated_at?.toISOString() ?? null,
+        escalatedAt: (row.escalated_at ?? row.escalation?.escalated_at)?.toISOString() ?? null,
         approvalStatus,
         payload: data,
         ledgerPublicationId: row.ledger_publication_id,

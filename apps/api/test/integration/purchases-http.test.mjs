@@ -277,6 +277,10 @@ test('a sale needs a contract with the teacher and a checked teacher', async () 
 });
 
 test('a clear receipt opens the lessons once, even for two managers at the same moment', async () => {
+  const shop = await family('Plans');
+  const { items } = await good('manager', 'GET', `purchases/plans?enrollmentId=${shop.enrollment}`);
+  assert.ok(items.some((plan) => plan.id === state.plan8 && plan.lessons === 8));
+  await refused(403, null, 'manager2', 'GET', `purchases/plans?enrollmentId=${shop.enrollment}`);
   const { home, sale } = state;
   const path = `purchases/${sale.id}/receipts`;
   await refused(

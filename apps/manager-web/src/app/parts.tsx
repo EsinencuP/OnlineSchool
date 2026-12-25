@@ -3,6 +3,9 @@ import type { SchoolRequestOptions, ClientError } from '@online-school/api-contr
 import type { Result } from '@online-school/shared';
 import { read } from '../api/client';
 import { notify } from '../api/toasts';
+import { dayKey } from '../shared/format';
+import { Badge } from '../shared/ui';
+import { label, type Label } from './labels';
 
 export function PageHead({
   title,
@@ -79,6 +82,18 @@ export function useMore(step = 25) {
 /** Input of type datetime-local, in the time of this computer. */
 export const localInput = (at: Date) =>
   new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+
+/** A day chosen in a form as a moment: today means now, another day starts at midnight. */
+export const dayStart = (day: string) =>
+  day === dayKey(new Date().toISOString())
+    ? new Date().toISOString()
+    : new Date(`${day}T00:00:00`).toISOString();
+export const today = () => dayKey(new Date().toISOString());
+
+export const Mark = ({ map, code }: { map: Record<string, Label>; code: string }) => {
+  const { text, tone } = label(map, code);
+  return <Badge tone={tone}>{text}</Badge>;
+};
 
 /** Private files are opened by a short-lived address requested at the moment of the click. */
 export async function openFile(

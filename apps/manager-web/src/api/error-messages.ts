@@ -86,6 +86,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
   LESSON_NOT_FOUND: 'Урок недоступен.',
   LESSON_SUBSCRIPTION_MISMATCH: 'Выбранный абонемент не относится к направлению этого урока.',
   LINK_NOT_ALLOWED: 'Эта ссылка не разрешена в уведомлении.',
+  MANAGER_NOT_AVAILABLE:
+    'Менеджер этой семьи сейчас не на смене. Передайте семью другому менеджеру и повторите.',
   MANAGER_INACTIVE: 'Профиль менеджера отключён.',
   MANAGER_PROFILE_NOT_FOUND: 'Профиль менеджера не найден.',
   MANUAL_FINANCE_REVIEW_REQUIRED: 'Нужно отдельное финансовое решение директора.',

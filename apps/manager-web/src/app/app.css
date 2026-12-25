@@ -49,7 +49,8 @@
   gap: 14px;
 }
 .form .link,
-.record > .link {
+.record > .link,
+.record > .btn {
   justify-self: start;
 }
 .form-actions {
@@ -94,6 +95,11 @@
 .paper > .link {
   justify-self: start;
   align-self: start;
+}
+.segmented {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .line {
   display: flex;
@@ -183,4 +189,17 @@
   .stack > .kanban .kcol {
     min-height: 0;
   }
+}
+.clients > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.clients > li > .btn,
+.clients > li > .link {
+  margin-left: auto;
+}
+.clients > li > .act {
+  flex: 1 1 100%;
 }

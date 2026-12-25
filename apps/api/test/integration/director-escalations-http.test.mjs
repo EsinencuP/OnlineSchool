@@ -270,6 +270,31 @@ test('the director accepts an escalation once; finished tasks close it', async (
   assert.equal((await send('GET', 'director/me', 'director')).body.openEscalations, 1);
 });
 
+test('an escalated task goes back to a working manager, who can finish it', async () => {
+  const task = await urgent('Returned dispute', 12);
+  assert.equal(await run(), 1);
+  const e = (await escalations()).body.items.find((i) => i.taskId === task.id);
+  const seen = await send('GET', `manager/tasks/${task.id}`, 'manager');
+  assert.equal(seen.body.escalatedAt, e.escalatedAt);
+  const path = `director/escalations/${e.escalationId}/hand-back`;
+  assert.equal((await send('POST', path, 'manager', {})).status, 403);
+  const status = (value) => send('PUT', 'manager/availability', 'manager', { status: value });
+  await status('OFF_SHIFT');
+  assert.equal((await send('POST', path, 'director', {})).body.code, 'MANAGER_NOT_AVAILABLE');
+  await status('AVAILABLE');
+  const back = await send('POST', path, 'director', {});
+  assert.equal(back.status, 200, JSON.stringify(back.body));
+  assert.equal(back.body.state, 'ACCEPTED');
+  assert.equal(back.body.taskStatus, 'IN_PROGRESS');
+  assert.equal((await send('POST', path, 'director', {})).body.code, 'ESCALATION_CLOSED');
+  const done = await send('POST', `manager/tasks/${task.id}/resolve`, 'manager', {
+    version: 2,
+    note: 'Family was called',
+  });
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  assert.equal(await run(), 0);
+});
+
 test('paging and input validation', async () => {
   const extra = [];
   for (const age of [40, 41, 42]) extra.push(await urgent(`Paged ${age}`, age));

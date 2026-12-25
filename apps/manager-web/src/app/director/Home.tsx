@@ -2,6 +2,7 @@ import { getDirectorMe, listDirectorStaff } from '@online-school/api-contracts';
 import { useData } from '../../api/data';
 import { KpiCard } from '../../shared/analytics';
 import { PageHead } from '../parts';
+import { useReceipts } from '../Payments';
 import { Ready } from '../state';
 import { useFailedMail } from '../FailedMail';
 import { useQueues } from './System';
@@ -10,6 +11,7 @@ import { useQueues } from './System';
 export function DirectorHome() {
   const me = useData('director/me', (o) => getDirectorMe(o));
   const staff = useData('director/staff', (o) => listDirectorStaff(undefined, o));
+  const questions = useReceipts('QUESTION');
   const queues = useQueues();
   const mail = useFailedMail();
   const stopped =
@@ -28,10 +30,11 @@ export function DirectorHome() {
               color="coral"
             />
             <KpiCard
-              label="Оплаты на подтверждении"
-              value={data.pending.payment}
-              context="из общей очереди"
+              label="Вопросы по оплатам"
+              value={questions.data?.total ?? '—'}
+              context={questions.data?.total ? 'переводы не сходятся' : 'все сходятся'}
               color="blue"
+              to="/director/payments?view=question"
             />
             <KpiCard
               label="Переданные задачи"
@@ -39,6 +42,7 @@ export function DirectorHome() {
               context="никто не принял вовремя"
               tone={data.openEscalations ? 'problem' : 'neutral'}
               color="yellow"
+              to="/director/tasks"
             />
             <KpiCard
               label="Работают в команде"

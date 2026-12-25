@@ -4830,6 +4830,23 @@ export interface PeriodListDto {
   items: PeriodDto[];
 }
 
+export interface PlanDto {
+  id: string;
+  code: string;
+  lessons: number;
+  /** @nullable */
+  lessonMinutes: number | null;
+  /** @nullable */
+  durationDays: number | null;
+  lessonPrice: string;
+  price: string;
+  currency: string;
+}
+
+export interface PlanListDto {
+  items: PlanDto[];
+}
+
 export interface PlatformAccountsDto {
   enabled: boolean;
   /** @nullable */
@@ -9318,6 +9335,10 @@ export const ListPurchasesScope = {
   ALL: 'ALL',
 } as const;
 
+export type ListPurchasePlansParams = {
+enrollmentId: string;
+};
+
 export type GetStudentHomeworkParams = {
 lessonId?: string;
 /**
@@ -11134,6 +11155,45 @@ export const acceptDirectorEscalation = (id: string,
     return headers;
   };
 return schoolFetch<EscalationDto>(getAcceptDirectorEscalationUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(directorEmptyCommandDto)
+  }
+);}
+
+
+
+export const getHandBackDirectorEscalationUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/director/escalations/${id}/hand-back`
+}
+
+/**
+ * @summary Give an escalated task to the working manager of the client; it arrives already claimed
+ */
+export const handBackDirectorEscalation = (id: string,
+    directorEmptyCommandDto?: DirectorEmptyCommandDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<EscalationDto>(getHandBackDirectorEscalationUrl(id),
   {
     ...options,
     method: 'POST',
@@ -16975,6 +17035,37 @@ return schoolFetch<PurchaseDto>(getMoveRestDateUrl(id),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(moveRestDto)
+  }
+);}
+
+
+
+export const getListPurchasePlansUrl = (params: ListPurchasePlansParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/purchases/plans?${stringifiedParams}` : `/api/v1/purchases/plans`
+}
+
+/**
+ * @summary Plans on sale today for the subject of this pupil
+ */
+export const listPurchasePlans = (params: ListPurchasePlansParams, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<PlanListDto>(getListPurchasePlansUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

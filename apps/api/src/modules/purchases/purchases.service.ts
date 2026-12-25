@@ -29,6 +29,7 @@ import type {
   ApproveHalfDto,
   CreatePurchaseDto,
   OpenQuestionDto,
+  PlanListDto,
   PurchaseDto,
   PurchasesQueryDto,
   ReceiptsQueryDto,
@@ -202,6 +203,39 @@ export class PurchasesService {
     if (!sub.executor_teacher_id) return fail(domainError('NOT_FOUND', 404));
     if (lock) await ctx.tx.$queryRaw`SELECT id FROM subscriptions WHERE id=${id}::uuid FOR UPDATE`;
     return sub;
+  }
+
+  plans(actor: AccountContext, enrollmentId: string): Promise<PlanListDto> {
+    return this.read(actor, async (ctx) => {
+      const { tx } = ctx;
+      const enrollment = await tx.studentSubjectEnrollment.findUnique({
+        where: { id: uuid(enrollmentId) },
+        select: { student_id: true, subject_ref: { select: { category: true } } },
+      });
+      if (!enrollment) return fail(domainError('NOT_FOUND', 404));
+      await this.access.student(ctx, enrollment.student_id);
+      const now = await at(tx);
+      const rows = await tx.saleCondition.findMany({
+        where: {
+          category: enrollment.subject_ref.category,
+          valid_from: { lte: now },
+          OR: [{ valid_to: null }, { valid_to: { gt: now } }],
+        },
+        orderBy: [{ price: 'asc' }, { id: 'asc' }],
+      });
+      return {
+        items: rows.map((row) => ({
+          id: row.id,
+          code: row.code,
+          lessons: row.lesson_count,
+          lessonMinutes: row.lesson_duration_min,
+          durationDays: row.duration_days,
+          lessonPrice: row.lesson_unit_price.toFixed(2),
+          price: row.price.toFixed(2),
+          currency: row.currency,
+        })),
+      };
+    });
   }
 
   async create(ctx: CriticalContext, dto: CreatePurchaseDto) {

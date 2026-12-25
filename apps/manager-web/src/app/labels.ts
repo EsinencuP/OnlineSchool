@@ -104,6 +104,21 @@ export const TASK_TYPE: Record<string, Label> = {
   CHARGE_DISPUTE: of('Спор по занятию', 'coral'),
   SUBSCRIPTION_EXPIRING: of('Период заканчивается', 'teal'),
   GENERAL: of('Задача'),
+  // Names kept by the database for the same tasks.
+  ATTENDANCE_DISPUTE: of('Спор по занятию', 'coral'),
+  MANUAL: of('Задача'),
+  FOLLOW_UP: of('Задача'),
+  PAYMENT_FOLLOW_UP: of('Оплата', 'blue'),
+};
+export const APPROVAL: Record<string, string> = {
+  AWAITING_DIRECTOR: 'Руководитель решает, вернуть ли занятие.',
+  MANUAL_FINANCE_REVIEW: 'Руководитель разбирает спор вручную.',
+  AWAITING_SCHEDULE_APPROVAL: 'Руководитель согласует перенос.',
+};
+export const ESCALATION: Record<string, Label> = {
+  OPEN: of('Ждёт руководителя', 'coral'),
+  ACCEPTED: of('Принята', 'yellow'),
+  CLOSED: of('Закрыта', 'teal'),
 };
 export const TASK_STATUS: Record<string, Label> = {
   OPEN: of('Ждёт', 'blue'),
@@ -126,6 +141,87 @@ export const CONTACT_RESULT: Record<string, Label> = {
   DECLINED: of('Отказались', 'coral'),
   WRONG_CONTACT: of('Неверный контакт', 'coral'),
   OTHER: of('Другое'),
+};
+export const PUPIL_STATUS: Record<string, Label> = {
+  LEAD: of('Ещё не занимается', 'yellow'),
+  ACTIVE: of('Учится', 'teal'),
+  FROZEN: of('Заморозка', 'violet'),
+  EXPIRED: of('Период закончился', 'coral'),
+  ARCHIVED: of('В архиве'),
+};
+export const SUBJECT_STATE: Record<string, Label> = {
+  ACTIVE: of('Идёт', 'teal'),
+  PAUSED: of('Пауза', 'yellow'),
+  ENDED: of('Завершён'),
+};
+export const SUBJECT_EVENT: Record<string, string> = {
+  PAUSED: 'Пауза',
+  FINISHED: 'Завершение',
+  RETURNED: 'Возвращение',
+};
+export const ARCHIVE_BLOCKER: Record<string, string> = {
+  SUBJECTS: 'завершите предметы',
+  LESSONS: 'дождитесь итогов уроков',
+  RECEIPTS: 'проверьте квитанции',
+  TASKS: 'закройте задачи',
+  LEAD: 'закройте заявку',
+};
+export const FAMILY_ROLE: Record<string, string> = {
+  PARENT: 'Родитель',
+  LEGAL_GUARDIAN: 'Опекун',
+  AUTHORIZED_CONTACT: 'Доверенное лицо',
+  OTHER: 'Другой контакт',
+};
+export const VERIFICATION: Record<string, Label> = {
+  PENDING: of('Не подтверждён', 'yellow'),
+  VERIFIED: of('Подтверждён', 'teal'),
+  REJECTED: of('Отклонён', 'coral'),
+  DISPUTED: of('Есть спор', 'coral'),
+  REVOKED: of('Права отозваны'),
+};
+export const CONTRACT_STATUS: Record<string, Label> = {
+  SCHEDULED: of('Начнётся позже', 'yellow'),
+  ACTIVE: of('Действует', 'teal'),
+  ENDED: of('Закончился'),
+};
+export const PURCHASE_STATE: Record<string, Label> = {
+  AWAITING_PAYMENT: of('Ждём оплату', 'yellow'),
+  CHECKING: of('Квитанция на проверке', 'blue'),
+  PARTLY_PAID: of('Оплачена часть', 'yellow'),
+  HALF_OPEN: of('Открыта половина', 'violet'),
+  PAID: of('Оплачена', 'teal'),
+  CLOSED: of('Закрыта'),
+};
+export const RECEIPT_STATE: Record<string, Label> = {
+  CHECKING: of('Проверить', 'blue'),
+  QUESTION: of('Есть вопрос', 'coral'),
+  VERIFIED: of('Проверена', 'teal'),
+  REJECTED: of('Отклонена'),
+  REVOKED: of('Отозвана', 'coral'),
+};
+export const RECEIPT_QUESTION: Record<string, string> = {
+  UNCLEAR: 'Плохо видно',
+  DUPLICATE: 'Похоже на повтор',
+  FAKE: 'Похоже на подделку',
+  OTHER_RECIPIENT: 'Другой получатель',
+  DISPUTE: 'Семья или преподаватель не согласны',
+};
+export const PERIOD_STATUS: Record<string, Label> = {
+  ACTIVE: of('Действует', 'teal'),
+  FROZEN: of('Заморожен', 'violet'),
+  EXPIRED: of('Закончился', 'coral'),
+  CANCELLED: of('Отменён'),
+};
+export const FREEZE_REASON: Record<string, string> = {
+  ILLNESS: 'Болезнь',
+  TRAVEL: 'Поездка',
+  FAMILY: 'Семейные дела',
+  OTHER: 'Другое',
+};
+export const DOCUMENT_KIND: Record<string, string> = {
+  PAYMENT_DETAILS: 'Реквизиты для оплаты',
+  PAYMENT_CONFIRMATION: 'Подтверждение оплаты',
+  LESSON_SUMMARY: 'Сводка по занятиям',
 };
 export const options = (map: Record<string, string | Label>) =>
   Object.entries(map).map(([code, x]) => [code, typeof x === 'string' ? x : x.text] as const);
