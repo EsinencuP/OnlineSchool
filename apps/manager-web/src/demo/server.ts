@@ -5,7 +5,7 @@ import { createWorld, type World } from './world';
  * Synthetic API of the demo build. The cabinets are the real ones; only the answers to `/api/v1/*`
  * come from here instead of the network. Shapes are checked against OpenAPI in `*.test.ts`.
  */
-export class Refusal extends Error {
+class Refusal extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
@@ -14,14 +14,16 @@ export class Refusal extends Error {
     super(code);
   }
 }
+/** Ends a handler with the refusal the real API would send. */
+export function refuse(status: number, code: string, details?: Record<string, unknown>): never {
+  // The one place where the demo throws: `handle` below turns it into an HTTP answer.
+  // eslint-disable-next-line no-restricted-syntax
+  throw new Refusal(status, code, details);
+}
 /** A command that is outside the demo: the person is told so, nothing pretends to be saved. */
 export const DEMO_ONLY = 'DEMO_ONLY';
-export const notInDemo = (): never => {
-  throw new Refusal(422, DEMO_ONLY);
-};
-export const notFound = (): never => {
-  throw new Refusal(404, 'NOT_FOUND');
-};
+export const notInDemo = (): never => refuse(422, DEMO_ONLY);
+export const notFound = (): never => refuse(404, 'NOT_FOUND');
 
 export interface Call {
   world: World;
@@ -84,7 +86,10 @@ export function createServer(routes: Routes, world: World) {
           const answer = route.handler({ world, role, params, query: searchParams, body, now });
           return { status: answer === undefined ? 204 : 200, body: answer };
         } catch (error) {
-          if (!(error instanceof Refusal)) throw error;
+          if (!(error instanceof Refusal)) {
+            console.error(error);
+            return { status: 500, body: { code: 'INTERNAL_ERROR', message: String(error) } };
+          }
           return {
             status: error.status,
             body: { code: error.code, message: error.code, details: error.details ?? {} },
@@ -148,7 +153,7 @@ export function installDemo(routes: Routes, delay = 140) {
     if (url.hostname === UPLOAD_HOST) return new Response(null, { status: 200 });
     if (!url.pathname.startsWith('/api/')) return network(input, init);
     await new Promise((done) => setTimeout(done, delay));
-    if (init?.signal?.aborted) throw init.signal.reason;
+    if (init?.signal?.aborted) return Promise.reject(init.signal.reason);
     const method = init?.method ?? 'GET';
     const role = demoRole();
     if (url.pathname === `${PREFIX}/auth/csrf`) return json(200, { csrfToken: 'demo' });

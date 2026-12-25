@@ -19,7 +19,7 @@ import {
   notFound,
   notInDemo,
   pageOf,
-  Refusal,
+  refuse,
   UPLOAD_HOST,
   type Call,
   type Routes,
@@ -343,7 +343,7 @@ const ask = (type: 'RESCHEDULE_REQUEST' | 'ATTENDANCE_DISPUTE') => (call: Call) 
   const lessonId = call.params.lessonId!;
   if (!byId(lessonsOf(call.world), lessonId)) return notFound();
   if (type === 'ATTENDANCE_DISPUTE' && requests[lessonId])
-    throw new Refusal(409, 'ATTENDANCE_DISPUTE_ALREADY_OPEN');
+    refuse(409, 'ATTENDANCE_DISPUTE_ALREADY_OPEN');
   const taskId = nextId(call.world);
   requests[lessonId] = { type, taskId };
   return { crmTaskId: taskId, status: 'CREATED' };
@@ -475,8 +475,8 @@ export const studentRoutes: Routes = {
       : notFound(),
   'POST /student/homework/:hwId/submit': (call) => {
     const x = homeworkById(call);
-    if (homeworkState(x) === 'SUBMITTED') throw new Refusal(409, 'ALREADY_SUBMITTED');
-    if (homeworkState(x) === 'REVIEWED') throw new Refusal(409, 'HOMEWORK_ALREADY_REVIEWED');
+    if (homeworkState(x) === 'SUBMITTED') refuse(409, 'ALREADY_SUBMITTED');
+    if (homeworkState(x) === 'REVIEWED') refuse(409, 'HOMEWORK_ALREADY_REVIEWED');
     const uploads = studentSlice(call.world).uploads;
     x.versions.push({
       number: x.versions.length + 1,
