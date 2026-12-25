@@ -38,8 +38,13 @@ export class SubjectsService {
     return { items: await this.views(this.db.client, { student_id: studentId }) };
   }
 
-  async pause(ctx: CriticalContext, id: string, input: PauseSubjectDto): Promise<PupilSubjectDto> {
-    const { subject, now, staff } = await this.open(ctx, id);
+  async pause(
+    ctx: CriticalContext,
+    rawId: string,
+    input: PauseSubjectDto,
+  ): Promise<PupilSubjectDto> {
+    const { subject, now, staff } = await this.open(ctx, rawId);
+    const { id } = subject;
     if (subject.status !== 'ACTIVE') return fail(domainError('SUBJECT_NOT_ACTIVE', 409));
     if (input.returnOn && input.returnOn <= localDay(now, ZONE()))
       return fail(domainError('RETURN_DATE_INVALID', 422));
@@ -64,10 +69,11 @@ export class SubjectsService {
 
   async finish(
     ctx: CriticalContext,
-    id: string,
+    rawId: string,
     input: FinishSubjectDto,
   ): Promise<PupilSubjectDto> {
-    const { subject, now, staff } = await this.open(ctx, id);
+    const { subject, now, staff } = await this.open(ctx, rawId);
+    const { id } = subject;
     if (subject.status === 'ENDED') return fail(domainError('SUBJECT_ALREADY_FINISHED', 409));
     if (await ctx.tx.groupMembership.findFirst({ where: { enrollment_id: id, left_at: null } }))
       return fail(domainError('SUBJECT_IN_GROUP', 409));
@@ -97,6 +103,10 @@ export class SubjectsService {
       },
       data: { valid_to: now },
     });
+    // An assignment that has not begun must not come alive later; its period can only be made empty.
+    await ctx.tx
+      .$executeRaw`UPDATE teaching_assignments SET valid_to=valid_from+interval '1 millisecond',updated_at=${now}
+      WHERE enrollment_id=${id}::uuid AND valid_from>=${now}`;
     await ctx.tx.studentSubjectEnrollment.update({
       where: { id },
       data: { status: 'ENDED', valid_to: now },
@@ -120,10 +130,11 @@ export class SubjectsService {
 
   async comeBack(
     ctx: CriticalContext,
-    id: string,
+    rawId: string,
     input: ReturnSubjectDto,
   ): Promise<PupilSubjectDto> {
-    const { subject, now, staff } = await this.open(ctx, id);
+    const { subject, now, staff } = await this.open(ctx, rawId);
+    const { id } = subject;
     if (subject.status === 'ACTIVE') return fail(domainError('SUBJECT_ALREADY_ACTIVE', 409));
     const catalog = await ctx.tx.subject.findUniqueOrThrow({ where: { id: subject.subject_id } });
     if (catalog.archived_at) return fail(domainError('SUBJECT_INACTIVE', 422));
@@ -144,7 +155,11 @@ export class SubjectsService {
     await this.record(ctx, subject, 'RETURNED', now, staff, string(input.reason, 5, 500), {});
     // A finished subject has no teacher any more.
     const teacher = await ctx.tx.teachingAssignment.findFirst({
-      where: { enrollment_id: id, OR: [{ valid_to: null }, { valid_to: { gt: now } }] },
+      where: {
+        enrollment_id: id,
+        valid_from: { lte: now },
+        OR: [{ valid_to: null }, { valid_to: { gt: now } }],
+      },
       select: { id: true },
     });
     if (!teacher)
@@ -259,7 +274,7 @@ export class SubjectsService {
       include: {
         subject_ref: { select: { name: true } },
         t03_teachingassignment_enrollment_id: {
-          where: { OR: [{ valid_to: null }, { valid_to: { gt: now } }] },
+          where: { valid_from: { lte: now }, OR: [{ valid_to: null }, { valid_to: { gt: now } }] },
           orderBy: { valid_from: 'asc' },
           include: { teacher_ref: { select: { full_name: true } } },
         },
