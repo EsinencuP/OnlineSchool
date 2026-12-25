@@ -1,0 +1,50 @@
+import { ERROR_MESSAGES } from '../../api/error-messages';
+
+/** Refusals only a teacher meets, in the words of the cabinet. */
+Object.assign(ERROR_MESSAGES, {
+  LESSON_NOT_IN_START_WINDOW: 'Урок можно начать только в его время, пока он не закончился.',
+  LESSON_NOT_REPORTABLE:
+    'Результат уже подтверждён менеджером или урок ещё не закончился. Обновите страницу.',
+  INVALID_ACTUAL_INTERVAL:
+    'Урок не мог закончиться позже текущего времени. Проверьте начало и длительность.',
+  INVALID_NO_SHOW_RESULT: 'Отметка о неявке подходит только к уроку, который не состоялся.',
+  ACTUAL_START_SNAPSHOT_MISMATCH:
+    'Начало урока уже записано кнопкой «Начать урок». Обновите страницу.',
+  HOMEWORK_DUE_IN_PAST: 'Срок сдачи уже прошёл. Выберите время позже.',
+  HOMEWORK_ENROLLMENT_NOT_ASSIGNED: 'Один из учеников больше не закреплён за вами.',
+  HOMEWORK_SUBJECT_MISMATCH: 'Одно задание можно выдать только по одному предмету.',
+  HOMEWORK_LESSON_NOT_APPLICABLE: 'Этот урок не относится к выбранному ученику.',
+  HOMEWORK_ATTACHMENT_NOT_AVAILABLE: 'Один из файлов недоступен. Уберите его и попробуйте снова.',
+  HOMEWORK_CANCELLED: 'Задание отменено, проверять его не нужно.',
+  HOMEWORK_ALREADY_REVIEWED: 'Эта работа уже проверена.',
+  REVIEW_COMMENT_REQUIRED: 'Напишите, что нужно исправить.',
+  NOT_LATEST_SUBMISSION: 'Ученик прислал новую версию. Обновите страницу и проверьте её.',
+  MATERIAL_NOT_VERIFIED: 'Файл ещё не проверен. Дождитесь окончания загрузки.',
+  STUDENT_ACCOUNT_REQUIRED: 'У ученика ещё нет входа в кабинет. Обратитесь к менеджеру.',
+  MATERIAL_EXPIRY_IN_PAST: 'Дата окончания доступа уже прошла.',
+  MATERIAL_LESSON_NOT_APPLICABLE: 'Этот урок не относится к выбранному ученику.',
+  MATERIAL_ALREADY_SHARED: 'Файл уже открыт этому ученику.',
+  MATERIAL_ALREADY_REVOKED: 'Доступ уже закрыт.',
+  UPLOAD_NOT_PENDING: 'Загрузка этого файла уже завершена. Обновите страницу.',
+  INVALID_AVAILABILITY: 'Время окончания должно быть позже начала.',
+  AVAILABILITY_FUTURE_ONLY: 'Свободные часы можно указать только на будущее.',
+  AVAILABILITY_ALREADY_CANCELLED: 'Эти часы уже убраны.',
+  OCCUPIED_AVAILABILITY_REQUIRES_MANAGER:
+    'В это время уже стоит урок. Попросите менеджера изменить расписание.',
+  SKILL_LEVEL_UNCHANGED: 'У навыка уже такой уровень. Обновите страницу.',
+  SKILL_CHANGED_CONCURRENTLY: 'Навык только что изменили. Обновите страницу.',
+  SKILL_LESSON_NOT_CONFIRMED: 'Менеджер ещё не подтвердил этот урок.',
+  GOAL_DATE_IN_PAST: 'Дата цели уже прошла.',
+  GOAL_ARCHIVED: 'Цель в архиве, изменить её нельзя.',
+  CHECKPOINT_ALREADY_COMPLETED: 'Этот разбор уже завершён.',
+  REPORT_NEEDS_EIGHT_LESSONS: 'Для отчёта нужны восемь подтверждённых уроков.',
+  REPORT_ALREADY_PUBLISHED: 'Отчёт уже опубликован, изменить его нельзя.',
+  REPORT_AUTHOR_MISMATCH: 'Черновик начал другой преподаватель. Обратитесь к менеджеру.',
+  REPORT_DRAFT_REQUIRED: 'Сначала сохраните черновик отчёта.',
+  MEET_OAUTH_UNAVAILABLE: 'Подключение Google Meet сейчас недоступно. Ссылки ведёт менеджер.',
+  MEET_OAUTH_REVOCATION_PENDING: 'Прошлое подключение ещё отключается. Попробуйте через минуту.',
+  MEET_OAUTH_STATE_INVALID: 'Время на подключение вышло. Начните ещё раз.',
+  MEET_CONNECTION_REQUIRED: 'Сначала подключите Google Meet в профиле.',
+  MEET_ASSIGNMENT_NOT_FOUND: 'Комната для этого урока не найдена. Напишите менеджеру.',
+  MEET_OPERATION_PENDING: 'Комната уже создаётся. Подождите минуту.',
+});

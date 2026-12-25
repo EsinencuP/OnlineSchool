@@ -4,7 +4,7 @@ import {
   type RequisitesDto,
 } from '@online-school/api-contracts';
 import type { ReactNode } from 'react';
-import { fmtDay } from '../../shared/format';
+import { fmtDate } from '../../shared/format';
 import { Badge } from '../../shared/ui';
 import { PAPER, label } from '../labels';
 import { Facts, openFile } from '../parts';
@@ -23,7 +23,7 @@ function Paper({
       <div className="line">
         <Badge tone={label(PAPER, of.state).tone}>{label(PAPER, of.state).text}</Badge>
         <span className="muted">
-          {fmtDay(of.submittedAt)}, {of.submittedBy.fullName}
+          {fmtDate(of.submittedAt)}, {of.submittedBy.fullName}
           {of.submittedBy.teacher ? '' : ' (сотрудник академии)'}
         </span>
       </div>
@@ -55,7 +55,7 @@ export function ExecutorStatusView({
         ['Форма', of.legalForm],
         ['Деятельность', of.activity],
         ['Номер регистрации', of.registrationNumber],
-        ['Проверить снова', of.checkDueOn ? fmtDay(of.checkDueOn) : null],
+        ['Проверить снова', of.checkDueOn ? fmtDate(of.checkDueOn) : null],
       ]}
     >
       {of.overdue && <Badge tone="coral">Срок проверки прошёл</Badge>}
