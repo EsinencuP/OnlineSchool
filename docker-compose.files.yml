@@ -88,6 +88,14 @@ services:
       - ./infra/files/clamd.conf:/etc/clamav/clamd.conf:ro
       - scanner_signatures:/var/lib/clamav
       - scanner_socket:/run/clamav
+    # The check of the image asks port 3310, which stays closed here; this one asks the socket.
+    # The first start downloads the signatures.
+    healthcheck:
+      test: [CMD, clamdscan, --ping, '1']
+      interval: 10s
+      timeout: 10s
+      retries: 3
+      start_period: 6m
     # Freshclam downloads the signatures; no port of the scanner is open anywhere.
     networks: [updates]
 
