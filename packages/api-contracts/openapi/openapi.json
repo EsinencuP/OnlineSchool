@@ -56,6 +56,33 @@
         ]
       }
     },
+    "/api/v1/academy": {
+      "get": {
+        "operationId": "getAcademy",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Legal name and working hours of today",
+        "tags": [
+          "Academy"
+        ]
+      }
+    },
     "/api/v1/accruals": {
       "post": {
         "description": "MFA required. MANAGER/DIRECTOR, assigned student; immutable actual-start snapshot. Unpaid performed work requires explicit director amount decision.",
@@ -299,6 +326,67 @@
         "summary": "Get csrf token",
         "tags": [
           "Csrf",
+          "Identity"
+        ]
+      }
+    },
+    "/api/v1/auth/invitations/accept": {
+      "post": {
+        "operationId": "acceptInvitation",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVITATION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set the first password by a one-time invitation; a passkey is registered next",
+        "tags": [
           "Identity"
         ]
       }
@@ -1506,6 +1594,1026 @@
         "tags": [
           "Identity",
           "Identity"
+        ]
+      }
+    },
+    "/api/v1/contract-documents": {
+      "post": {
+        "operationId": "requestContractDocumentUpload",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestContractDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDocumentUploadDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Register a signed file and get a short-lived address to upload it",
+        "tags": [
+          "Contracts"
+        ]
+      }
+    },
+    "/api/v1/contract-documents/{id}/confirm": {
+      "post": {
+        "operationId": "confirmContractDocumentUpload",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDocumentDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Check the uploaded file and keep it as a private document",
+        "tags": [
+          "Contracts"
+        ]
+      }
+    },
+    "/api/v1/contract-revisions": {
+      "get": {
+        "operationId": "listContractRevisions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractRevisionsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Approved contract texts",
+        "tags": [
+          "Contracts"
+        ]
+      }
+    },
+    "/api/v1/contracts": {
+      "get": {
+        "operationId": "listContracts",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": false,
+            "in": "query",
+            "description": "Exactly one of studentId and teacherId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "teacherId",
+            "required": false,
+            "in": "query",
+            "description": "Only for the director",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractPageDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Contracts of one pupil, or of one teacher for the director",
+        "tags": [
+          "Contracts"
+        ]
+      },
+      "post": {
+        "operationId": "registerContract",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterContractDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Record a signed contract with its sides, text and file",
+        "tags": [
+          "Contracts"
+        ]
+      }
+    },
+    "/api/v1/contracts/{id}/document": {
+      "get": {
+        "operationId": "getContractDocumentUrl",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDocumentUrlDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Short-lived address of the signed file; every issue is logged",
+        "tags": [
+          "Contracts"
+        ]
+      }
+    },
+    "/api/v1/contracts/{id}/end": {
+      "post": {
+        "operationId": "endContract",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndContractDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Close a contract and keep its history",
+        "tags": [
+          "Contracts"
+        ]
+      }
+    },
+    "/api/v1/contracts/{id}/withdrawal-document": {
+      "get": {
+        "operationId": "getConsentWithdrawalDocumentUrl",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDocumentUrlDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Short-lived address of the signed withdrawal; every issue is logged",
+        "tags": [
+          "Contracts"
+        ]
+      }
+    },
+    "/api/v1/director/academy-hours": {
+      "get": {
+        "operationId": "listAcademyHours",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoursVersionsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Versions of the working hours",
+        "tags": [
+          "director"
+        ]
+      },
+      "post": {
+        "operationId": "publishAcademyHours",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishHoursDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoursVersionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Working hours from a date",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/consent-withdrawals": {
+      "get": {
+        "operationId": "listConsentWithdrawals",
+        "parameters": [
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractPageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Withdrawn consents that still wait for a check",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/consent-withdrawals/{id}/check": {
+      "post": {
+        "operationId": "checkConsentWithdrawal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckWithdrawalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Record what was done after a consent was withdrawn",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/contract-revisions": {
+      "post": {
+        "operationId": "publishContractRevision",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishContractRevisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractRevisionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Register an approved contract text",
+        "tags": [
+          "director"
         ]
       }
     },
@@ -3196,6 +4304,156 @@
           }
         ],
         "summary": "Retire the future-use link after reviewing the need for replacement",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/operator-versions": {
+      "get": {
+        "operationId": "listOperatorVersions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorVersionsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Who the operator was and when",
+        "tags": [
+          "director"
+        ]
+      },
+      "post": {
+        "operationId": "publishOperatorVersion",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishOperatorVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorVersionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Name the operator for contracts that start from a given moment",
         "tags": [
           "director"
         ]
@@ -4914,6 +6172,89 @@
         "tags": [
           "director"
         ]
+      },
+      "post": {
+        "operationId": "inviteDirectorStaff",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffInvitationDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EMAIL_ALREADY_USED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Create a manager or a teacher and a one-time invitation for 72 hours",
+        "tags": [
+          "director"
+        ]
       }
     },
     "/api/v1/director/staff/{kind}/{id}": {
@@ -4990,6 +6331,85 @@
           }
         ],
         "summary": "One manager or teacher: load, status history and (managers) hand-overs",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/staff/{kind}/{id}/access": {
+      "get": {
+        "operationId": "getDirectorStaffAccess",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "MANAGER",
+                "TEACHER"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffAccessDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "STAFF_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Whether the person was invited, joined and has a second factor",
         "tags": [
           "director"
         ]
@@ -5111,6 +6531,122 @@
         ]
       }
     },
+    "/api/v1/director/staff/{kind}/{id}/invitation": {
+      "post": {
+        "operationId": "reinviteDirectorStaff",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "MANAGER",
+                "TEACHER"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReinviteStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffInvitationDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "STAFF_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STAFF_ALREADY_JOINED, STAFF_ALREADY_INACTIVE, EMAIL_ALREADY_USED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Replace the invitation of a person who has never registered a passkey",
+        "tags": [
+          "director"
+        ]
+      }
+    },
     "/api/v1/director/staff/{kind}/{id}/reactivate": {
       "post": {
         "operationId": "reactivateDirectorStaff",
@@ -5227,6 +6763,234 @@
         ]
       }
     },
+    "/api/v1/director/staff/MANAGER/{id}/portfolio": {
+      "post": {
+        "operationId": "handOverDirectorPortfolio",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverCommandDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioHandoverDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "STAFF_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SAME_MANAGER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "MANAGER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Hand every pupil, lead and open task of a manager over to another active manager",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/staff/TEACHER/{id}/start": {
+      "post": {
+        "operationId": "startDirectorTeacher",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartTeacherDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherStartDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "STAFF_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TEACHER_ALREADY_STARTED, STAFF_ALREADY_INACTIVE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "START_DATE_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Record the first working day of a teacher; it cannot be rewritten",
+        "tags": [
+          "director"
+        ]
+      }
+    },
     "/api/v1/director/students/{studentId}/manager": {
       "post": {
         "operationId": "reassignStudentManager",
@@ -5335,6 +7099,584 @@
           }
         ],
         "summary": "Hand the student over to another active manager. Open tasks of the client move with them; history keeps the old executor",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/subjects/{id}/state": {
+      "post": {
+        "operationId": "setSubjectState",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubjectStateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectItemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Open or close a subject for new pupils; current pupils keep their lessons",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/teacher-candidates/{id}/decision": {
+      "post": {
+        "operationId": "decideTeacherCandidate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideCandidateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Accept or refuse a candidate",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/teachers/{id}/admission": {
+      "post": {
+        "operationId": "admitTeacher",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdmitTeacherDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAdmissionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Let a checked teacher get pupils and lessons",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/teachers/{id}/executor-statuses/{statusId}/decision": {
+      "post": {
+        "operationId": "decideExecutorStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "statusId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideExecutorStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutorStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Confirm or refuse the standing of a teacher; a confirmed one replaces the previous",
+        "tags": [
+          "director"
+        ]
+      }
+    },
+    "/api/v1/director/teachers/{id}/requisites/{requisitesId}/decision": {
+      "post": {
+        "operationId": "decideRequisites",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "requisitesId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecidePaperDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequisitesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, DIRECTOR_INACTIVE, DIRECTOR_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Confirm or refuse the bank account of a teacher",
         "tags": [
           "director"
         ]
@@ -22311,7 +24653,304 @@
         ]
       }
     },
+    "/api/v1/students/{studentId}/representatives": {
+      "get": {
+        "operationId": "listStudentRepresentatives",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepresentativeLinksDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Adults of a pupil, who checked them and who may sign",
+        "tags": [
+          "Registry"
+        ]
+      },
+      "post": {
+        "operationId": "verifyStudentRepresentative",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRepresentativeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepresentativeLinkDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Record that a document of a parent or guardian was checked",
+        "tags": [
+          "Registry"
+        ]
+      }
+    },
+    "/api/v1/students/{studentId}/representatives/{linkId}/revoke": {
+      "post": {
+        "operationId": "revokeStudentRepresentative",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeRepresentativeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepresentativeLinkDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Close the right of an adult to act for a pupil",
+        "tags": [
+          "Registry"
+        ]
+      }
+    },
     "/api/v1/subjects": {
+      "get": {
+        "operationId": "listSubjects",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Every subject, closed ones included",
+        "tags": [
+          "Academy"
+        ]
+      },
       "post": {
         "description": "MFA required. MANAGER/DIRECTOR; creates catalog subject, no account or rights.",
         "operationId": "createSubject",
@@ -22713,6 +25352,254 @@
         "tags": [
           "Schedule",
           "Schedule"
+        ]
+      }
+    },
+    "/api/v1/teacher-candidates": {
+      "get": {
+        "operationId": "listTeacherCandidates",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "ACCEPTED",
+                "REJECTED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatesDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Candidates: own ones for a manager, all for the director",
+        "tags": [
+          "Onboarding"
+        ]
+      },
+      "post": {
+        "operationId": "createTeacherCandidate",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCandidateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Start checking a candidate",
+        "tags": [
+          "Onboarding"
+        ]
+      }
+    },
+    "/api/v1/teacher-candidates/{id}/steps": {
+      "post": {
+        "operationId": "recordCandidateStep",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordCandidateStepDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Record the check of papers, the interview or the demo lesson",
+        "tags": [
+          "Onboarding"
         ]
       }
     },
@@ -23718,6 +26605,130 @@
           }
         ],
         "summary": "Publish the draft report to the student (immutable afterwards)",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/contracts": {
+      "get": {
+        "operationId": "listTeacherContracts",
+        "parameters": [
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractPageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, TEACHER_INACTIVE, TEACHER_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "The teacher's own contracts",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/contracts/{id}/document": {
+      "get": {
+        "operationId": "getTeacherContractDocumentUrl",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDocumentUrlDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, TEACHER_INACTIVE, TEACHER_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Short-lived address of the own signed file; every issue is logged",
         "tags": [
           "teacher"
         ]
@@ -25950,6 +28961,548 @@
         ]
       }
     },
+    "/api/v1/teacher/onboarding": {
+      "get": {
+        "operationId": "getOwnOnboarding",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherOnboardingDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, TEACHER_INACTIVE, TEACHER_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "The teacher's own standing, account, rules and admission",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/onboarding/executor-status": {
+      "post": {
+        "operationId": "submitOwnExecutorStatus",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitExecutorStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutorStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, TEACHER_INACTIVE, TEACHER_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Send the own standing",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/onboarding/requisites": {
+      "post": {
+        "operationId": "submitOwnRequisites",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitRequisitesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequisitesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, TEACHER_INACTIVE, TEACHER_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Send the own bank account",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/onboarding/requisites/{requisitesId}/confirm": {
+      "post": {
+        "operationId": "confirmOwnRequisites",
+        "parameters": [
+          {
+            "name": "requisitesId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequisitesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, TEACHER_INACTIVE, TEACHER_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Confirm an account that the staff has prepared",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/onboarding/rules/{revisionId}/accept": {
+      "post": {
+        "operationId": "acceptTeacherRules",
+        "parameters": [
+          {
+            "name": "revisionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptRulesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermsAcceptanceDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, TEACHER_INACTIVE, TEACHER_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Accept the current rules",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/onboarding/rules/{revisionId}/document": {
+      "get": {
+        "operationId": "getTeacherRulesUrl",
+        "parameters": [
+          {
+            "name": "revisionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDocumentUrlDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, TEACHER_INACTIVE, TEACHER_PROFILE_NOT_FOUND or core security denial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Short-lived address of the rules",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
     "/api/v1/teacher/payroll": {
       "get": {
         "operationId": "getTeacherPayrollStatement",
@@ -26323,6 +29876,337 @@
         "summary": "The teacher's own lessons for one school-timezone calendar day",
         "tags": [
           "teacher"
+        ]
+      }
+    },
+    "/api/v1/teachers/{id}/executor-statuses": {
+      "post": {
+        "operationId": "submitExecutorStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitExecutorStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutorStatusDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Prepare the standing for a check",
+        "tags": [
+          "Onboarding"
+        ]
+      }
+    },
+    "/api/v1/teachers/{id}/executor-statuses/{statusId}/document": {
+      "get": {
+        "operationId": "getExecutorStatusDocumentUrl",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "statusId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDocumentUrlDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Short-lived address of the paper about the standing; every issue is logged",
+        "tags": [
+          "Onboarding"
+        ]
+      }
+    },
+    "/api/v1/teachers/{id}/onboarding": {
+      "get": {
+        "operationId": "getTeacherOnboarding",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherOnboardingDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Standing, account, contract, rules and what is missing for the admission",
+        "tags": [
+          "Onboarding"
+        ]
+      }
+    },
+    "/api/v1/teachers/{id}/requisites": {
+      "post": {
+        "operationId": "submitRequisites",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitRequisitesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequisitesDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Prepare a bank account for a check",
+        "tags": [
+          "Onboarding"
         ]
       }
     },
@@ -26870,6 +30754,75 @@
       }
     },
     "schemas": {
+      "AcademyDto": {
+        "type": "object",
+        "properties": {
+          "operator": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Legal name in force now"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "hours": {
+            "description": "Empty until the director sets the hours",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkingDayDto"
+            }
+          }
+        },
+        "required": [
+          "operator",
+          "timezone",
+          "hours"
+        ]
+      },
+      "AcceptInvitationDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 43
+          },
+          "email": {
+            "type": "string",
+            "description": "The address the director invited; the link does not contain it"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "token",
+          "email",
+          "password"
+        ]
+      },
+      "AcceptRulesDto": {
+        "type": "object",
+        "properties": {
+          "textSha256": {
+            "type": "string",
+            "description": "The fingerprint of the text that was shown; required when the text has one"
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "marks"
+        ]
+      },
       "AccrualCreateRequest": {
         "type": "object",
         "properties": {
@@ -26892,6 +30845,16 @@
           "basis"
         ],
         "additionalProperties": false
+      },
+      "AdmitTeacherDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        }
       },
       "AllocateManagerPaymentDto": {
         "type": "object",
@@ -27393,6 +31356,154 @@
         ],
         "additionalProperties": false
       },
+      "CandidateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "experience": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateSubjectDto"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "ACCEPTED",
+              "REJECTED"
+            ]
+          },
+          "decisionReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "teacherId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "responsibleName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateStepDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "email",
+          "phone",
+          "experience",
+          "subjects",
+          "status",
+          "decisionReason",
+          "decidedAt",
+          "teacherId",
+          "responsibleName",
+          "createdAt",
+          "steps"
+        ]
+      },
+      "CandidatesDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "CandidateStepDto": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "DOCUMENTS",
+              "INTERVIEW",
+              "DEMO_LESSON"
+            ]
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          },
+          "heldAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "step",
+          "passed",
+          "note",
+          "heldAt"
+        ]
+      },
+      "CandidateSubjectDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "ChangeEmailConfirmDto": {
         "type": "object",
         "properties": {
@@ -27449,6 +31560,20 @@
         "required": [
           "currentPassword",
           "newPassword"
+        ]
+      },
+      "CheckWithdrawalDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500,
+            "description": "What was done about the data"
+          }
+        },
+        "required": [
+          "note"
         ]
       },
       "ClaimManagerTaskDto": {
@@ -27827,6 +31952,421 @@
         "required": [
           "items",
           "nextCursor"
+        ]
+      },
+      "ContractDocumentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "VERIFIED"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "ContractDocumentUploadDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "description": "Short-lived address for a PUT of the file"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "uploadUrl",
+          "expiresAt"
+        ]
+      },
+      "ContractDocumentUrlDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "url",
+          "expiresAt"
+        ]
+      },
+      "ContractDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TEACHER_OPERATOR",
+              "TEACHER_FAMILY",
+              "PLATFORM_TERMS",
+              "DATA_CONSENT"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "ACTIVE",
+              "ENDED"
+            ]
+          },
+          "revision": {
+            "$ref": "#/components/schemas/ContractRevisionDto"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContractOperatorDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "teacher": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContractPersonDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "student": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContractPersonDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "representative": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContractPersonDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "signedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "endReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "endCheckedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the director checked the withdrawal of a consent"
+          },
+          "acceptedMarks": {
+            "description": "Marks accepted together with the text",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "outdated": {
+            "type": "boolean",
+            "description": "A newer text of this kind and language waits for acceptance"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "revision",
+          "operator",
+          "teacher",
+          "student",
+          "representative",
+          "signedOn",
+          "validFrom",
+          "endedAt",
+          "endReason",
+          "endCheckedAt",
+          "acceptedMarks",
+          "outdated"
+        ]
+      },
+      "ContractOperatorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "legalName": {
+            "type": "string"
+          },
+          "legalForm": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "legalName",
+          "legalForm"
+        ]
+      },
+      "ContractPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContractDto"
+            }
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ]
+      },
+      "ContractPersonDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fullName"
+        ]
+      },
+      "ContractRevisionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TEACHER_OPERATOR",
+              "TEACHER_FAMILY",
+              "PLATFORM_TERMS",
+              "DATA_CONSENT",
+              "TEACHER_RULES"
+            ]
+          },
+          "revision": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ro",
+              "ru"
+            ]
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "textSha256": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requiredMarks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "revision",
+          "locale",
+          "publishedAt",
+          "textSha256",
+          "marks",
+          "requiredMarks"
+        ]
+      },
+      "ContractRevisionsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContractRevisionViewDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ContractRevisionViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TEACHER_OPERATOR",
+              "TEACHER_FAMILY",
+              "PLATFORM_TERMS",
+              "DATA_CONSENT",
+              "TEACHER_RULES"
+            ]
+          },
+          "revision": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ro",
+              "ru"
+            ]
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "textSha256": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requiredMarks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "current": {
+            "type": "boolean",
+            "description": "The latest text of this kind and language"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "revision",
+          "locale",
+          "publishedAt",
+          "textSha256",
+          "marks",
+          "requiredMarks",
+          "current"
+        ]
+      },
+      "CreateCandidateDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "experience": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 2000
+          },
+          "subjectIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "fullName",
+          "email",
+          "subjectIds"
         ]
       },
       "CreateGoalDto": {
@@ -28669,6 +33209,74 @@
           "replayStatus"
         ]
       },
+      "DecideCandidateDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "REJECTED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500,
+            "description": "Required for a refusal"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "DecideExecutorStatusDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "VERIFIED",
+              "REJECTED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500,
+            "description": "Required for a refusal"
+          },
+          "checkDueOn": {
+            "type": "string",
+            "format": "date",
+            "description": "When the standing must be checked again; required when verified, up to a year"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "DecidePaperDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "VERIFIED",
+              "REJECTED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500,
+            "description": "Required for a refusal"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
       "DecideRefundDto": {
         "type": "object",
         "properties": {
@@ -29233,6 +33841,29 @@
         "properties": {},
         "additionalProperties": false
       },
+      "EndContractDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The signed withdrawal of a consent"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the withdrawal was received, if earlier than now"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "EnrollmentCreateRequest": {
         "type": "object",
         "properties": {
@@ -29630,6 +34261,84 @@
         "required": [
           "items",
           "nextCursor"
+        ]
+      },
+      "ExecutorStatusDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "REJECTED",
+              "REPLACED"
+            ]
+          },
+          "submittedBy": {
+            "$ref": "#/components/schemas/PaperAuthorDto"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decisionReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "legalForm": {
+            "type": "string"
+          },
+          "activity": {
+            "type": "string"
+          },
+          "registrationNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hasDocument": {
+            "type": "boolean"
+          },
+          "checkDueOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "The check date has passed"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "submittedBy",
+          "submittedAt",
+          "decidedAt",
+          "decisionReason",
+          "legalForm",
+          "activity",
+          "registrationNumber",
+          "hasDocument",
+          "checkDueOn",
+          "overdue"
         ]
       },
       "ExportPdfRequestDto": {
@@ -30170,6 +34879,58 @@
           "attachments"
         ]
       },
+      "HoursVersionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkingDayDto"
+            }
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "ACTIVE",
+              "ENDED"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "days",
+          "validFrom",
+          "basis",
+          "status"
+        ]
+      },
+      "HoursVersionsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HoursVersionDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "HouseholdCreatedResponse": {
         "type": "object",
         "properties": {
@@ -30259,6 +35020,41 @@
           "householdId"
         ],
         "additionalProperties": false
+      },
+      "InviteStaffDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "MANAGER",
+              "TEACHER"
+            ]
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string",
+            "description": "Used to sign in"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+37360000000"
+          },
+          "candidateId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "TEACHER: the accepted application this account comes from"
+          }
+        },
+        "required": [
+          "kind",
+          "fullName",
+          "email"
+        ]
       },
       "IssuedDeliveryDto": {
         "type": "object",
@@ -32214,6 +37010,17 @@
           "label": {
             "type": "string"
           },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "SCHOOL_EDUCATION",
+              "FUTURE_SKILLS",
+              null
+            ]
+          },
           "subjectId": {
             "type": "string"
           },
@@ -32227,6 +37034,7 @@
         "required": [
           "id",
           "label",
+          "category",
           "subjectId",
           "teachers"
         ]
@@ -32356,6 +37164,40 @@
           "requiresApproval"
         ],
         "additionalProperties": false
+      },
+      "ManagerLoadDto": {
+        "type": "object",
+        "properties": {
+          "students": {
+            "type": "integer",
+            "description": "Pupils the manager is responsible for"
+          },
+          "leads": {
+            "type": "integer"
+          },
+          "openTasks": {
+            "type": "integer"
+          },
+          "openEscalations": {
+            "type": "integer",
+            "description": "Overdue tasks the director has not accepted yet"
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "UNAVAILABLE",
+              "OFF_SHIFT"
+            ]
+          }
+        },
+        "required": [
+          "students",
+          "leads",
+          "openTasks",
+          "openEscalations",
+          "availability"
+        ]
       },
       "ManagerMeResponseDto": {
         "type": "object",
@@ -32543,7 +37385,7 @@
           "subjects": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ManagerNamedOptionDto"
+              "$ref": "#/components/schemas/ManagerSubjectOptionDto"
             }
           },
           "plans": {
@@ -32707,6 +37549,17 @@
           "label": {
             "type": "string"
           },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "SCHOOL_EDUCATION",
+              "FUTURE_SKILLS",
+              null
+            ]
+          },
           "price": {
             "type": "string"
           },
@@ -32715,14 +37568,22 @@
           },
           "lessonCount": {
             "type": "integer"
+          },
+          "lessonMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
           "id",
           "label",
+          "category",
           "price",
           "currency",
-          "lessonCount"
+          "lessonCount",
+          "lessonMinutes"
         ]
       },
       "ManagerRequestDto": {
@@ -32834,6 +37695,33 @@
         "required": [
           "items",
           "nextCursor"
+        ]
+      },
+      "ManagerSubjectOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "SCHOOL_EDUCATION",
+              "FUTURE_SKILLS",
+              null
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "category"
         ]
       },
       "ManagerSubscriptionDto": {
@@ -33663,6 +38551,69 @@
           "pageSize"
         ]
       },
+      "OperatorVersionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "legalName": {
+            "type": "string"
+          },
+          "legalForm": {
+            "type": "string"
+          },
+          "registrationNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "ACTIVE",
+              "ENDED"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "legalName",
+          "legalForm",
+          "registrationNumber",
+          "validFrom",
+          "validTo",
+          "status"
+        ]
+      },
+      "OperatorVersionsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorVersionDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "OutboxHealthCounts": {
         "type": "object",
         "properties": {
@@ -33799,6 +38750,22 @@
           "familiarizing",
           "practicing",
           "applying"
+        ]
+      },
+      "PaperAuthorDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string"
+          },
+          "teacher": {
+            "type": "boolean",
+            "description": "The teacher sent it from the own cabinet"
+          }
+        },
+        "required": [
+          "fullName",
+          "teacher"
         ]
       },
       "PasskeyRegisteredResponse": {
@@ -35053,6 +40020,36 @@
           "tasks"
         ]
       },
+      "PortfolioHandoverDto": {
+        "type": "object",
+        "properties": {
+          "fromManagerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toManagerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "students": {
+            "type": "integer"
+          },
+          "leads": {
+            "type": "integer"
+          },
+          "tasks": {
+            "type": "integer",
+            "description": "All open tasks, also those without a client"
+          }
+        },
+        "required": [
+          "fromManagerId",
+          "toManagerId",
+          "students",
+          "leads",
+          "tasks"
+        ]
+      },
       "PrepareManagerDistributionDto": {
         "type": "object",
         "properties": {
@@ -35231,6 +40228,128 @@
           "privacyNoticeAcknowledged"
         ]
       },
+      "PublishContractRevisionDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TEACHER_OPERATOR",
+              "TEACHER_FAMILY",
+              "PLATFORM_TERMS",
+              "DATA_CONSENT",
+              "TEACHER_RULES"
+            ]
+          },
+          "revision": {
+            "type": "string",
+            "example": "1.0"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ro",
+              "ru"
+            ]
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the text was approved; not in the future"
+          },
+          "textSha256": {
+            "type": "string",
+            "description": "SHA-256 of the approved text; accepted together with it"
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A confirmed CONTRACT file with the text; its fingerprint is used"
+          },
+          "marks": {
+            "description": "Marks a person may set under the text",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requiredMarks": {
+            "description": "Marks without which it is not accepted",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "revision",
+          "locale",
+          "publishedAt"
+        ]
+      },
+      "PublishHoursDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "description": "Days that are not listed are days off",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkingDayDto"
+            }
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Now when omitted; never the past"
+          },
+          "basis": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "days",
+          "basis"
+        ]
+      },
+      "PublishOperatorVersionDto": {
+        "type": "object",
+        "properties": {
+          "legalName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "legalForm": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "registrationNumber": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40,
+            "description": "State registration number"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Closes the previous version at this moment"
+          },
+          "previousId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The version this one follows; leave out only for the first one"
+          }
+        },
+        "required": [
+          "legalName",
+          "legalForm",
+          "validFrom"
+        ]
+      },
       "PublishReportResponseDto": {
         "type": "object",
         "properties": {
@@ -35267,6 +40386,14 @@
             "minimum": 0,
             "description": "Latest catalog version, or zero for a new code"
           },
+          "category": {
+            "type": "string",
+            "enum": [
+              "SCHOOL_EDUCATION",
+              "FUTURE_SKILLS"
+            ],
+            "description": "Sets the lesson length"
+          },
           "lessonCount": {
             "type": "number",
             "minimum": 1,
@@ -35285,6 +40412,11 @@
             "type": "string",
             "description": "Absolute package discount in MDL"
           },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the new price, now when omitted. The current price works until then"
+          },
           "basis": {
             "type": "string",
             "minLength": 5,
@@ -35294,6 +40426,7 @@
         "required": [
           "code",
           "expectedVersion",
+          "category",
           "lessonCount",
           "durationDays",
           "priceBeforeDiscount",
@@ -35411,6 +40544,38 @@
         "required": [
           "operationId",
           "meetingUri"
+        ]
+      },
+      "RecordCandidateStepDto": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "DOCUMENTS",
+              "INTERVIEW",
+              "DEMO_LESSON"
+            ]
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000,
+            "description": "No numbers of personal documents"
+          },
+          "heldAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "step",
+          "passed",
+          "note",
+          "heldAt"
         ]
       },
       "RecordContactDto": {
@@ -36304,6 +41469,73 @@
           "settlement"
         ]
       },
+      "RegisterContractDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TEACHER_OPERATOR",
+              "TEACHER_FAMILY",
+              "PLATFORM_TERMS",
+              "DATA_CONSENT"
+            ]
+          },
+          "revisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A confirmed file uploaded by the same person"
+          },
+          "teacherId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "representativeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "signedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Picks the operator version of that moment"
+          },
+          "marks": {
+            "description": "Marks set in the signed file",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "revisionId",
+          "documentId",
+          "signedOn",
+          "validFrom"
+        ]
+      },
+      "ReinviteStaffDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Corrects the address before the person has joined"
+          }
+        }
+      },
       "RejectManagerPaymentDto": {
         "type": "object",
         "properties": {
@@ -36425,6 +41657,157 @@
           "pageSize"
         ]
       },
+      "RepresentativeLinkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The link between the adult and the pupil"
+          },
+          "representativeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "PARENT",
+              "LEGAL_GUARDIAN",
+              "AUTHORIZED_CONTACT",
+              "OTHER"
+            ]
+          },
+          "verification": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "REJECTED",
+              "DISPUTED",
+              "REVOKED"
+            ]
+          },
+          "canSign": {
+            "type": "boolean",
+            "description": "May sign and pay for this pupil today"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "verifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "verifiedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "openContracts": {
+            "type": "number",
+            "description": "Open contracts and consents signed by this adult for this pupil"
+          }
+        },
+        "required": [
+          "id",
+          "representativeId",
+          "fullName",
+          "phone",
+          "email",
+          "role",
+          "verification",
+          "canSign",
+          "basis",
+          "verifiedAt",
+          "verifiedBy",
+          "validFrom",
+          "validTo",
+          "openContracts"
+        ]
+      },
+      "RepresentativeLinksDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepresentativeLinkDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "RequestContractDocumentDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CONTRACT",
+              "CONSENT",
+              "EXECUTOR_STATUS"
+            ],
+            "default": "CONTRACT",
+            "description": "CONSENT is for a consent to data processing and for its withdrawal"
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "fileSizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20971520
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ]
+          }
+        },
+        "required": [
+          "fileName",
+          "fileSizeBytes",
+          "mimeType"
+        ]
+      },
       "RequestMaterialUploadDto": {
         "type": "object",
         "properties": {
@@ -36487,6 +41870,73 @@
           "fileName",
           "mimeType",
           "fileSizeBytes"
+        ]
+      },
+      "RequisitesDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "REJECTED",
+              "REPLACED"
+            ]
+          },
+          "submittedBy": {
+            "$ref": "#/components/schemas/PaperAuthorDto"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decisionReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "teacherConfirmedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Without it an account prepared by the staff cannot be verified"
+          },
+          "beneficiaryName": {
+            "type": "string"
+          },
+          "accountNumber": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "submittedBy",
+          "submittedAt",
+          "decidedAt",
+          "decisionReason",
+          "teacherConfirmedAt",
+          "beneficiaryName",
+          "accountNumber",
+          "bankName"
         ]
       },
       "RescheduleManagerLessonDto": {
@@ -36848,6 +42298,19 @@
           "revokedAt"
         ]
       },
+      "RevokeRepresentativeDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "SaleConditionVersionDto": {
         "type": "object",
         "properties": {
@@ -36860,6 +42323,23 @@
           },
           "version": {
             "type": "number"
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "SCHOOL_EDUCATION",
+              "FUTURE_SKILLS",
+              null
+            ]
+          },
+          "lessonMinutes": {
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "lessonCount": {
             "type": "number"
@@ -36935,6 +42415,8 @@
           "id",
           "code",
           "version",
+          "category",
+          "lessonMinutes",
           "lessonCount",
           "durationDays",
           "priceBeforeDiscount",
@@ -37745,6 +43227,80 @@
         ],
         "additionalProperties": true
       },
+      "StaffAccessDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "MANAGER",
+              "TEACHER"
+            ]
+          },
+          "email": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "INVITED",
+              "INVITATION_NEEDED",
+              "SECOND_FACTOR_NEEDED",
+              "READY",
+              "CLOSED"
+            ]
+          },
+          "canInvite": {
+            "type": "boolean",
+            "description": "A new invitation may be issued"
+          },
+          "invitationExpiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "joinedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the invitation was used"
+          },
+          "lastSeenAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "startsOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "2027-01-11",
+            "description": "TEACHER: first working day of the current period"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "email",
+          "state",
+          "canInvite",
+          "invitationExpiresAt",
+          "joinedAt",
+          "lastSeenAt",
+          "startsOn"
+        ]
+      },
       "StaffActionEligibilityDto": {
         "type": "object",
         "properties": {
@@ -37905,10 +43461,34 @@
             ],
             "format": "date-time"
           },
-          "metrics": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "MANAGER: students, leads, openTasks, openEscalations, availability. TEACHER: activeStudents, lessonsNext7Days, futureLessons"
+          "managerLoad": {
+            "description": "Filled for a manager",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManagerLoadDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "teacherLoad": {
+            "description": "Filled for a teacher",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeacherLoadDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "clients": {
+            "description": "MANAGER: every pupil and lead the manager is responsible for now",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffClientDto"
+            }
           },
           "statusHistory": {
             "type": "array",
@@ -37930,9 +43510,78 @@
           "fullName",
           "active",
           "deactivatedAt",
-          "metrics",
+          "managerLoad",
+          "teacherLoad",
+          "clients",
           "statusHistory",
           "handovers"
+        ]
+      },
+      "StaffClientDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "STUDENT",
+              "LEAD"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name"
+        ]
+      },
+      "StaffInvitationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The manager or teacher"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "MANAGER",
+              "TEACHER"
+            ]
+          },
+          "email": {
+            "type": "string"
+          },
+          "invitationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Shown once to be handed over personally; null when the command is repeated"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "email",
+          "invitationId",
+          "token",
+          "expiresAt"
         ]
       },
       "StaffItemDto": {
@@ -37962,10 +43611,27 @@
             ],
             "format": "date-time"
           },
-          "metrics": {
-            "type": "object",
-            "additionalProperties": true,
-            "description": "MANAGER: students, leads, openTasks, openEscalations, availability. TEACHER: activeStudents, lessonsNext7Days, futureLessons"
+          "managerLoad": {
+            "description": "Filled for a manager",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManagerLoadDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "teacherLoad": {
+            "description": "Filled for a teacher",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeacherLoadDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -37974,7 +43640,8 @@
           "fullName",
           "active",
           "deactivatedAt",
-          "metrics"
+          "managerLoad",
+          "teacherLoad"
         ]
       },
       "StaffListDto": {
@@ -38009,6 +43676,25 @@
         "type": "object",
         "properties": {},
         "additionalProperties": false
+      },
+      "StartTeacherDto": {
+        "type": "object",
+        "properties": {
+          "startsOn": {
+            "type": "string",
+            "example": "2027-01-11",
+            "description": "First working day, counted as experience"
+          },
+          "basis": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "startsOn",
+          "basis"
+        ]
       },
       "StartTeacherMeetOAuthResponseDto": {
         "type": "object",
@@ -38830,13 +44516,66 @@
           },
           "name": {
             "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "SCHOOL_EDUCATION",
+              "FUTURE_SKILLS"
+            ]
           }
         },
         "required": [
           "code",
-          "name"
+          "name",
+          "category"
         ],
         "additionalProperties": false
+      },
+      "SubjectItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "SCHOOL_EDUCATION",
+              "FUTURE_SKILLS",
+              null
+            ]
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "pupils": {
+            "type": "integer",
+            "description": "Pupils who study it now"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "category",
+          "closedAt",
+          "pupils"
+        ]
       },
       "SubjectResponse": {
         "type": "object",
@@ -38850,14 +44589,40 @@
           },
           "name": {
             "type": "string"
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "SCHOOL_EDUCATION",
+              "FUTURE_SKILLS",
+              null
+            ]
           }
         },
         "required": [
           "id",
           "code",
-          "name"
+          "name",
+          "category"
         ],
         "additionalProperties": true
+      },
+      "SubjectsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubjectItemDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
       },
       "SubjectSkillMapDto": {
         "type": "object",
@@ -38910,6 +44675,49 @@
           "nextSnapshotIn"
         ]
       },
+      "SubjectStateDto": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "false closes the subject for new pupils only"
+          }
+        },
+        "required": [
+          "open"
+        ]
+      },
+      "SubmitExecutorStatusDto": {
+        "type": "object",
+        "properties": {
+          "legalForm": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "description": "How the teacher is registered"
+          },
+          "activity": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200,
+            "description": "The registered kind of activity"
+          },
+          "registrationNumber": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A checked EXECUTOR_STATUS file uploaded by the staff"
+          }
+        },
+        "required": [
+          "legalForm",
+          "activity"
+        ]
+      },
       "SubmitHomeworkDto": {
         "type": "object",
         "properties": {
@@ -38929,6 +44737,30 @@
         },
         "required": [
           "content"
+        ]
+      },
+      "SubmitRequisitesDto": {
+        "type": "object",
+        "properties": {
+          "beneficiaryName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          },
+          "accountNumber": {
+            "type": "string",
+            "description": "IBAN; spaces are ignored"
+          },
+          "bankName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "beneficiaryName",
+          "accountNumber",
+          "bankName"
         ]
       },
       "SubmitResponseDto": {
@@ -39419,6 +45251,28 @@
           "ledgerEntryId"
         ],
         "additionalProperties": true
+      },
+      "TeacherAdmissionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teacherId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "admittedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "teacherId",
+          "admittedAt"
+        ]
       },
       "TeacherAssignmentDto": {
         "type": "object",
@@ -40637,6 +46491,25 @@
           "current"
         ]
       },
+      "TeacherLoadDto": {
+        "type": "object",
+        "properties": {
+          "activeStudents": {
+            "type": "integer"
+          },
+          "lessonsNext7Days": {
+            "type": "integer"
+          },
+          "futureLessons": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "activeStudents",
+          "lessonsNext7Days",
+          "futureLessons"
+        ]
+      },
       "TeacherMaterialDto": {
         "type": "object",
         "properties": {
@@ -40988,6 +46861,79 @@
           "latestAt"
         ]
       },
+      "TeacherOnboardingDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "admitted": {
+            "type": "boolean",
+            "description": "May get pupils and lessons"
+          },
+          "admittedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "missing": {
+            "type": "array",
+            "description": "What is still missing",
+            "items": {
+              "type": "string",
+              "enum": [
+                "EXECUTOR_STATUS",
+                "REQUISITES",
+                "CONTRACT",
+                "RULES",
+                "SECOND_FACTOR"
+              ]
+            }
+          },
+          "executorStatuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExecutorStatusDto"
+            }
+          },
+          "requisites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequisitesDto"
+            }
+          },
+          "contractId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeacherRulesDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "admitted",
+          "admittedAt",
+          "missing",
+          "executorStatuses",
+          "requisites",
+          "contractId",
+          "rules"
+        ]
+      },
       "TeacherPasskeyDto": {
         "type": "object",
         "properties": {
@@ -41181,6 +47127,64 @@
           "periodStart",
           "periodEnd",
           "publishedAt"
+        ]
+      },
+      "TeacherRulesDto": {
+        "type": "object",
+        "properties": {
+          "revisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ro",
+              "ru"
+            ]
+          },
+          "textSha256": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requiredMarks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hasDocument": {
+            "type": "boolean",
+            "description": "The text can be opened"
+          },
+          "acceptedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "revisionId",
+          "revision",
+          "locale",
+          "textSha256",
+          "marks",
+          "requiredMarks",
+          "hasDocument",
+          "acceptedAt"
         ]
       },
       "TeacherScheduleRequestDto": {
@@ -41522,6 +47526,28 @@
           "studentName",
           "subjectName",
           "skills"
+        ]
+      },
+      "TeacherStartDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teacherId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startsOn": {
+            "type": "string",
+            "example": "2027-01-11"
+          }
+        },
+        "required": [
+          "id",
+          "teacherId",
+          "startsOn"
         ]
       },
       "TeacherStudentOverviewDto": {
@@ -41929,6 +47955,28 @@
           "director_id"
         ],
         "additionalProperties": true
+      },
+      "TermsAcceptanceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "revisionId",
+          "acceptedAt"
+        ]
       },
       "TimeIntervalDto": {
         "type": "object",
@@ -42380,6 +48428,46 @@
           "fileId"
         ]
       },
+      "VerifyRepresentativeDto": {
+        "type": "object",
+        "properties": {
+          "representativeId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An adult already known through this pupil or another own one"
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200,
+            "description": "For a new adult"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+37360000000"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "PARENT",
+              "LEGAL_GUARDIAN"
+            ]
+          },
+          "basis": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 300,
+            "description": "Which document was checked, without its number"
+          }
+        },
+        "required": [
+          "role",
+          "basis"
+        ]
+      },
       "WebAuthnFinishRequest": {
         "type": "object",
         "properties": {
@@ -42488,6 +48576,30 @@
             "maxLength": 500
           }
         }
+      },
+      "WorkingDayDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 7,
+            "description": "Monday is 1"
+          },
+          "opens": {
+            "type": "string",
+            "example": "09:00"
+          },
+          "closes": {
+            "type": "string",
+            "example": "20:00"
+          }
+        },
+        "required": [
+          "day",
+          "opens",
+          "closes"
+        ]
       },
       "WorkspaceCoverageDto": {
         "type": "object",

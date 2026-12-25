@@ -18,6 +18,7 @@ import {
   HandoverDto,
   HandoverListDto,
   HandoversQueryDto,
+  PortfolioHandoverDto,
   StaffCardDto,
   StaffItemDto,
   StaffListDto,
@@ -129,6 +130,25 @@ export class DirectorStaffController {
     return unwrap(
       await this.staff.reassign(ctx, { kind: 'LEAD', id: leadId }, dto.managerId, dto.comment),
     );
+  }
+
+  @Post('staff/MANAGER/:id/portfolio')
+  @command('staff.portfolio', 'AssignedManager')
+  @ApiOperation({
+    operationId: 'handOverDirectorPortfolio',
+    summary: 'Hand every pupil, lead and open task of a manager over to another active manager',
+  })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiOkResponse({ type: PortfolioHandoverDto })
+  @ApiNotFoundResponse({ type: ApiError, description: 'STAFF_NOT_FOUND' })
+  @ApiConflictResponse({ type: ApiError, description: 'SAME_MANAGER' })
+  @ApiUnprocessableEntityResponse({ type: ApiError, description: 'MANAGER_NOT_FOUND' })
+  async portfolio(
+    @CurrentTransaction() ctx: CriticalContext,
+    @Param('id') id: string,
+    @Body() dto: HandoverCommandDto,
+  ) {
+    return unwrap(await this.staff.handOverPortfolio(ctx, id, dto.managerId, dto.comment));
   }
 
   @Post('staff/:kind/:id/deactivate')

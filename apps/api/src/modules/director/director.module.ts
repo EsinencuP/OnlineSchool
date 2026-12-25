@@ -16,6 +16,9 @@ import { DirectorLessonDisputeController } from './director-lesson-dispute.contr
 import { DirectorLessonDisputeService } from './director-lesson-dispute.service.js';
 import { DirectorPayrollController } from './director-payroll.controller.js';
 import { DirectorPayrollService } from './director-payroll.service.js';
+import { IdentityModule } from '../identity/identity.module.js';
+import { DirectorStaffAccessController } from './director-staff-access.controller.js';
+import { DirectorStaffAccessService } from './director-staff-access.service.js';
 import { DirectorStaffController } from './director-staff.controller.js';
 import { DirectorStaffService } from './director-staff.service.js';
 import { DirectorController } from './director.controller.js';
@@ -23,7 +26,13 @@ import { DirectorService } from './director.service.js';
 import { DirectorContextGuard } from './guards/director-context.guard.js';
 
 @Module({
-  imports: [CoreModule, FinanceModule, FinanceInfrastructureModule, ScheduleInfrastructureModule],
+  imports: [
+    CoreModule,
+    IdentityModule,
+    FinanceModule,
+    FinanceInfrastructureModule,
+    ScheduleInfrastructureModule,
+  ],
   controllers: [
     DirectorMeetController,
     DirectorSaleConditionsController,
@@ -32,6 +41,7 @@ import { DirectorContextGuard } from './guards/director-context.guard.js';
     DirectorCommandsController,
     DirectorEscalationsController,
     DirectorStaffController,
+    DirectorStaffAccessController,
     DirectorPayrollController,
     DirectorLessonDisputeController,
   ],
@@ -41,6 +51,7 @@ import { DirectorContextGuard } from './guards/director-context.guard.js';
     DirectorDecisionsService,
     DirectorEscalationsService,
     DirectorStaffService,
+    DirectorStaffAccessService,
     DirectorPayrollService,
     DirectorCommandsService,
     DirectorLessonDisputeService,

@@ -3,8 +3,10 @@ import type {
   DecisionItem,
   DirectorState,
   Escalation,
+  ManagerMetrics,
   Period,
   StaffItem,
+  TeacherMetrics,
   UnresolvedItem,
 } from './types';
 
@@ -177,21 +179,23 @@ export function createDirectorSeed(nowMs = Date.now()): DirectorState {
     }),
   ];
 
-  const manager = (n: number, fullName: string, m: Record<string, unknown>): StaffItem => ({
+  const manager = (n: number, fullName: string, m: ManagerMetrics): StaffItem => ({
     kind: 'MANAGER',
     id: uid(0, n),
     fullName,
     active: true,
     deactivatedAt: null,
-    metrics: m,
+    managerLoad: m,
+    teacherLoad: null,
   });
-  const teacher = (n: number, fullName: string, m: Record<string, unknown>): StaffItem => ({
+  const teacher = (n: number, fullName: string, m: TeacherMetrics): StaffItem => ({
     kind: 'TEACHER',
     id: uid(1, n),
     fullName,
     active: true,
     deactivatedAt: null,
-    metrics: m,
+    managerLoad: null,
+    teacherLoad: m,
   });
   const staff: StaffItem[] = [
     manager(1, 'Кристина Делеу', {

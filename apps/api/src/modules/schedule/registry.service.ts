@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { SUBJECT_CATEGORIES } from '@online-school/shared';
 import type { CriticalContext } from '../../core/http.js';
 import { domainError, fail } from '../../core/errors/domain-error.js';
 import { object, string, uuid } from '../identity/input.js';
@@ -16,9 +17,11 @@ export class ScheduleRegistry {
   ) {}
   async subject(ctx: CriticalContext, body: unknown) {
     await this.access.staff(ctx);
-    const i = object(body, ['code', 'name']);
+    const i = object(body, ['code', 'name', 'category']);
+    const category = SUBJECT_CATEGORIES.find((known) => known === i.category);
+    if (!category) return fail(domainError('INVALID_INPUT', 422));
     return ctx.tx.subject.create({
-      data: { code: string(i.code, 1, 80), name: string(i.name, 1, 200) },
+      data: { code: string(i.code, 1, 80), name: string(i.name, 1, 200), category },
     });
   }
   async enrollment(ctx: CriticalContext, body: unknown) {
@@ -50,8 +53,13 @@ export class ScheduleRegistry {
     const start = date(i.validFrom),
       end = i.validTo === undefined ? null : date(i.validTo);
     if (end && end <= start) return fail(domainError('INVALID_ASSIGNMENT_PERIOD', 422));
-    const teacher = await ctx.tx.teacherAccount.findUnique({ where: { id: uuid(i.teacherId) } });
+    const teacher = await ctx.tx.teacherAccount.findUnique({
+      where: { id: uuid(i.teacherId) },
+      include: { admission: { select: { id: true } } },
+    });
     if (!teacher || teacher.deactivated_at) return fail(domainError('TEACHER_INACTIVE', 422));
+    if (teacher.admission_required && !teacher.admission)
+      return fail(domainError('TEACHER_NOT_ADMITTED', 409));
     return ctx.tx.teachingAssignment.create({
       data: {
         enrollment_id: en.id,

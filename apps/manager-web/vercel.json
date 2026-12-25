@@ -2,8 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "pnpm install --frozen-lockfile --ignore-scripts --filter @online-school/manager-web...",
-  "buildCommand": "pnpm exec vite build",
-  "outputDirectory": "dist",
+  "buildCommand": "pnpm exec vite build --mode demo",
+  "outputDirectory": "dist-demo",
   "rewrites": [{ "source": "/((?!assets/|.*\\.svg$).*)", "destination": "/index.html" }],
   "headers": [
     {
