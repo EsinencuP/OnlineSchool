@@ -269,7 +269,7 @@ export function Segmented<T extends string>({
 }: {
   value: T;
   /** Value, name and, when it helps to choose, how many records are behind it. */
-  options: readonly (readonly [T, ReactNode, number?])[];
+  options: readonly (readonly [T, ReactNode, (number | undefined)?])[];
   onChange: (v: T) => void;
   label: string;
 }) {

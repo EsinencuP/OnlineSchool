@@ -90,18 +90,6 @@
     }
   }
 
-  .subject-sign {
-    display: inline-grid;
-    place-items: center;
-    flex: none;
-    border-radius: 14px;
-    background: var(--tone-tile);
-  }
-  .subject-sign img {
-    width: 62%;
-    height: 62%;
-    object-fit: contain;
-  }
   .row .badge {
     margin-top: 6px;
   }

@@ -22,7 +22,7 @@ import { useState } from 'react';
 import { useCommand } from '../../api/command';
 import { useData } from '../../api/data';
 import { fmtDate, fmtMoney, plural } from '../../shared/format';
-import { Badge, Notice } from '../../shared/ui';
+import { Badge, Bar, Notice, SubjectSign } from '../../shared/ui';
 import { Act, Area, Check, Input, Select } from '../form';
 import {
   DOCUMENT_KIND,
@@ -36,6 +36,7 @@ import { copyText, Facts, Mark, openFile, Section, today } from '../parts';
 import { ProblemNote, Ready } from '../state';
 import { FileInput } from '../upload';
 import { Receipt } from './Receipt';
+import './pupil.css';
 
 const lessons = (n: number) => `${n} ${plural(n, 'занятие', 'занятия', 'занятий')}`;
 
@@ -45,7 +46,7 @@ export function PupilPurchases({ studentId }: { studentId: string }) {
   const data = useData(`purchases?${JSON.stringify(params)}`, (o) => listPurchases(params, o));
   return (
     <>
-      <Section title="Новая покупка">
+      <Section title="Продлить или начать занятия">
         <p>Семья платит преподавателю напрямую. Занятия откроются после проверки квитанции.</p>
         <Act
           label="Оформить занятия"
@@ -64,9 +65,7 @@ export function PupilPurchases({ studentId }: { studentId: string }) {
         {({ items, total }) => (
           <>
             {items.map((p) => (
-              <Section key={p.id} title={`${p.subject.name}, ${p.teacher.name}`}>
-                <Purchase of={p} />
-              </Section>
+              <Purchase key={p.id} of={p} />
             ))}
             {total > items.length && (
               <p className="muted">
@@ -138,157 +137,182 @@ export function Purchase({ of, director }: { of: PurchaseDto; director?: boolean
   const money = of.receipts.some((r) => r.state !== 'REJECTED');
   const issue = (body: IssueDocumentDto) =>
     void command.run(body, (o) => issueDocument(body, o), 'Документ готовится');
+  // One main action at a time: first the receipt that is here, then the next one.
+  const checking = of.receipts.some((r) => r.state === 'CHECKING');
   return (
-    <>
-      <div className="chips">
-        <Mark map={PURCHASE_STATE} code={of.state} />
-        <span className="muted">
-          оформлена {fmtDate(of.createdAt)}
-          {of.expiresAt && `, действует до ${fmtDate(of.expiresAt)}`}
-        </span>
-      </div>
-      <Facts
-        of={[
-          [
-            'Тариф',
-            `${lessons(of.lessons)} по ${fmtMoney(of.lessonPrice, of.currency)}, всего ${fmtMoney(of.price, of.currency)}`,
-          ],
-          ...(of.lessonPrice !== of.listLessonPrice
-            ? ([['Цена без скидки', fmtMoney(of.listLessonPrice, of.currency)]] as [
-                string,
-                string,
-              ][])
-            : []),
-          ['Оплачено', fmtMoney(of.paid, of.currency)],
-          ['Осталось оплатить', fmtMoney(of.due, of.currency)],
-          ['Занятия', `открыто ${of.opened}, не использовано ${of.remaining}`],
-        ]}
-      />
-      {of.half && (
-        <Notice tone={of.half.overdue ? 'coral' : 'blue'}>
-          Разрешена оплата частями: вторая половина до {fmtDate(of.half.restDueOn)}.{' '}
-          {of.half.reason}
-        </Notice>
-      )}
-      {of.requisites && wanted && (
+    <div className={of.receipts.length ? 'window-cols' : 'stack'}>
+      <section className="card section">
+        <div className="cell-person">
+          <SubjectSign name={of.subject.name} />
+          <div>
+            <h3>{of.subject.name}</h3>
+            <span>{of.teacher.name}</span>
+          </div>
+          <span className="grow" />
+          <Mark map={PURCHASE_STATE} code={of.state} />
+        </div>
+        <div className="measure">
+          <span>
+            Оплачено <b className="num">{fmtMoney(of.paid, of.currency)}</b> из{' '}
+            <span className="num">{fmtMoney(of.price, of.currency)}</span>
+          </span>
+          <Bar value={Number(of.paid)} max={Number(of.price)} color="var(--teal)" />
+          {wanted && (
+            <span>
+              Осталось <b className="num">{fmtMoney(of.due, of.currency)}</b>
+            </span>
+          )}
+        </div>
         <Facts
           of={[
-            ['Получатель', of.requisites.beneficiaryName],
+            ['Тариф', `${lessons(of.lessons)} по ${fmtMoney(of.lessonPrice, of.currency)}`],
+            ...(of.lessonPrice !== of.listLessonPrice
+              ? ([['Цена без скидки', fmtMoney(of.listLessonPrice, of.currency)]] as [
+                  string,
+                  string,
+                ][])
+              : []),
+            ['Занятия', `открыто ${of.opened}, не использовано ${of.remaining}`],
             [
-              'Счёт',
-              <span key="account" className="line">
-                <span className="num">{of.requisites.accountNumber}</span>
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() => void copyText(of.requisites!.accountNumber)}
-                >
-                  Скопировать
-                </button>
-              </span>,
+              'Оформлена',
+              `${fmtDate(of.createdAt)}${of.expiresAt ? `, действует до ${fmtDate(of.expiresAt)}` : ''}`,
             ],
-            ['Банк', of.requisites.bankName],
           ]}
         />
-      )}
-      <div className="steps">
-        {wanted && (
-          <Act
-            label="Внести квитанцию"
-            button="Внести"
-            look="btn-dark btn-sm"
-            run={(cmd, input) => {
-              const body = {
-                payerId: input.payerId ?? '',
-                amount: input.amount ?? '',
-                paidOn: input.paidOn ?? '',
-                documentId: input.documentId ?? '',
-                ...(input.bankOperationRef ? { bankOperationRef: input.bankOperationRef } : {}),
-              };
-              return cmd.run(body, (o) => registerFamilyReceipt(id, body, o), 'Квитанция внесена');
-            }}
-          >
-            <ReceiptFields of={of} />
-          </Act>
+        {of.half && (
+          <Notice tone={of.half.overdue ? 'coral' : 'blue'}>
+            Разрешена оплата частями: вторая половина до {fmtDate(of.half.restDueOn)}.{' '}
+            {of.half.reason}
+          </Notice>
         )}
-        {wanted && of.requisites && (
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            disabled={command.busy}
-            onClick={() => issue({ kind: 'PAYMENT_DETAILS', purchaseId: id })}
-          >
-            Реквизиты для семьи
-          </button>
+        {of.requisites && wanted && (
+          <Facts
+            of={[
+              ['Получатель', of.requisites.beneficiaryName],
+              [
+                'Счёт',
+                <span key="account" className="line">
+                  <span className="num">{of.requisites.accountNumber}</span>
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => void copyText(of.requisites!.accountNumber)}
+                  >
+                    Скопировать
+                  </button>
+                </span>,
+              ],
+              ['Банк', of.requisites.bankName],
+            ]}
+          />
         )}
-        {of.opened > 0 && (
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            disabled={command.busy}
-            onClick={() => issue({ kind: 'LESSON_SUMMARY', purchaseId: id })}
-          >
-            Сводка по занятиям
-          </button>
-        )}
-        {of.receipts
-          .filter((r) => r.state === 'VERIFIED')
-          .map((r) => (
+        <div className="steps">
+          {wanted && (
+            <Act
+              label="Внести квитанцию"
+              button="Внести"
+              look={checking ? 'btn-ghost btn-sm' : 'btn-dark btn-sm'}
+              run={(cmd, input) => {
+                const body = {
+                  payerId: input.payerId ?? '',
+                  amount: input.amount ?? '',
+                  paidOn: input.paidOn ?? '',
+                  documentId: input.documentId ?? '',
+                  ...(input.bankOperationRef ? { bankOperationRef: input.bankOperationRef } : {}),
+                };
+                return cmd.run(
+                  body,
+                  (o) => registerFamilyReceipt(id, body, o),
+                  'Квитанция внесена',
+                );
+              }}
+            >
+              <ReceiptFields of={of} />
+            </Act>
+          )}
+          {wanted && of.requisites && (
             <button
-              key={r.id}
               type="button"
               className="btn btn-ghost btn-sm"
               disabled={command.busy}
-              onClick={() =>
-                issue({ kind: 'PAYMENT_CONFIRMATION', purchaseId: id, receiptId: r.id })
-              }
+              onClick={() => issue({ kind: 'PAYMENT_DETAILS', purchaseId: id })}
             >
-              Подтверждение на {fmtMoney(r.amount, r.currency)}
+              Реквизиты для семьи
             </button>
+          )}
+          {of.opened > 0 && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              disabled={command.busy}
+              onClick={() => issue({ kind: 'LESSON_SUMMARY', purchaseId: id })}
+            >
+              Сводка по занятиям
+            </button>
+          )}
+          {of.receipts
+            .filter((r) => r.state === 'VERIFIED')
+            .map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={command.busy}
+                onClick={() =>
+                  issue({ kind: 'PAYMENT_CONFIRMATION', purchaseId: id, receiptId: r.id })
+                }
+              >
+                Подтверждение на {fmtMoney(r.amount, r.currency)}
+              </button>
+            ))}
+          {of.half && wanted && (
+            <Act
+              label="Перенести срок доплаты"
+              button="Перенести"
+              run={(cmd, input) => {
+                const body = { restDueOn: input.restDueOn ?? '' };
+                return cmd.run(body, (o) => moveRestDate(id, body, o), 'Срок перенесён');
+              }}
+            >
+              <Input name="restDueOn" label="Новая дата" type="date" min={today()} required />
+            </Act>
+          )}
+          {director && !of.half && wanted && (
+            <Act
+              label="Разрешить оплату частями"
+              button="Разрешить"
+              run={(cmd, input) => {
+                const body = { restDueOn: input.restDueOn ?? '', reason: input.reason ?? '' };
+                return cmd.run(body, (o) => approveHalfPayment(id, body, o), 'Разрешено');
+              }}
+            >
+              <p>После половины оплаты откроется половина занятий.</p>
+              <Input name="restDueOn" label="Доплатить до" type="date" min={today()} required />
+              <Area name="reason" label="Почему" required minLength={5} maxLength={500} />
+            </Act>
+          )}
+          {of.state !== 'CLOSED' && !money && (
+            <Act
+              label="Семья передумала"
+              button="Закрыть покупку"
+              tone="btn-danger"
+              run={(cmd) => cmd.run(id, (o) => closePurchase(id, o), 'Покупка закрыта')}
+            >
+              <p>По этой покупке денег не было. После закрытия можно оформить другую.</p>
+            </Act>
+          )}
+        </div>
+        <ProblemNote error={command.error} />
+        <Papers purchaseId={id} />
+      </section>
+      {of.receipts.length > 0 && (
+        <div className="stack">
+          {of.receipts.map((r) => (
+            <Receipt key={r.id} of={r} {...(director ? { director } : {})} />
           ))}
-        {of.half && wanted && (
-          <Act
-            label="Перенести срок доплаты"
-            button="Перенести"
-            run={(cmd, input) => {
-              const body = { restDueOn: input.restDueOn ?? '' };
-              return cmd.run(body, (o) => moveRestDate(id, body, o), 'Срок перенесён');
-            }}
-          >
-            <Input name="restDueOn" label="Новая дата" type="date" min={today()} required />
-          </Act>
-        )}
-        {director && !of.half && wanted && (
-          <Act
-            label="Разрешить оплату частями"
-            button="Разрешить"
-            run={(cmd, input) => {
-              const body = { restDueOn: input.restDueOn ?? '', reason: input.reason ?? '' };
-              return cmd.run(body, (o) => approveHalfPayment(id, body, o), 'Разрешено');
-            }}
-          >
-            <p>После половины оплаты откроется половина занятий.</p>
-            <Input name="restDueOn" label="Доплатить до" type="date" min={today()} required />
-            <Area name="reason" label="Почему" required minLength={5} maxLength={500} />
-          </Act>
-        )}
-        {of.state !== 'CLOSED' && !money && (
-          <Act
-            label="Семья передумала"
-            button="Закрыть покупку"
-            tone="btn-danger"
-            run={(cmd) => cmd.run(id, (o) => closePurchase(id, o), 'Покупка закрыта')}
-          >
-            <p>По этой покупке денег не было. После закрытия можно оформить другую.</p>
-          </Act>
-        )}
-      </div>
-      <ProblemNote error={command.error} />
-      {of.receipts.map((r) => (
-        <Receipt key={r.id} of={r} {...(director ? { director } : {})} />
-      ))}
-      <Papers purchaseId={id} />
-    </>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -335,7 +359,7 @@ function Papers({ purchaseId }: { purchaseId: string }) {
   if (!data.data?.items.length) return null;
   return (
     <div>
-      <b>Документы для семьи</b>
+      <h4>Документы для семьи</h4>
       {data.data.items.map((d) => (
         <div key={d.id} className="record">
           <span>

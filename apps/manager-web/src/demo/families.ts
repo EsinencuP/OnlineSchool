@@ -24,6 +24,7 @@ import {
   type Office,
   type Purchase,
   type Receipt,
+  without,
 } from './office';
 import { demoFile, notFound, pageOf, refuse, UPLOAD_HOST, type Call, type Routes } from './server';
 import { byId, DAY, HOUR, nextId, uid, type Enrollment, type World } from './world';
@@ -306,8 +307,8 @@ const representativesOf = (call: Call, pupilId: string) => {
   const { contracts, representatives } = office(call.world);
   return representatives
     .filter((x) => x.pupilId === pupilId)
-    .map(({ pupilId: _, ...x }) => ({
-      ...x,
+    .map((x) => ({
+      ...without(x, 'pupilId'),
       openContracts: contracts.filter(
         (c) => c.representative?.id === x.representativeId && c.status !== 'ENDED',
       ).length,
@@ -623,7 +624,7 @@ export const familyRoutes: Routes = {
     const pupil = body.studentId ? pupilHere(call, body.studentId) : null;
     const signer = own.representatives.find((x) => x.representativeId === body.representativeId);
     if (pupil && !signer?.canSign) refuse(422, 'REPRESENTATIVE_NOT_VERIFIED');
-    const { current: _, ...revision } = text;
+    const revision = without(text, 'current');
     const teacher = body.teacherId ? teacherOf(world, body.teacherId) : null;
     const x: ContractDto = {
       id: nextId(world),

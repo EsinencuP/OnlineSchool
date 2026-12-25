@@ -16,20 +16,21 @@ import {
   type LeadListItemDto,
   type LoseLeadDto,
 } from '@online-school/api-contracts';
-import { Clock, Search, TriangleAlert } from 'lucide-react';
+import { CalendarDays, Check as Tick, Clock, Plus, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCommand } from '../../api/command';
 import { useData } from '../../api/data';
-import { KpiCard, Segmented } from '../../shared/analytics';
-import { fmtDateTime, relative } from '../../shared/format';
-import { Avatar, Badge, Notice, Panel } from '../../shared/ui';
+import { Segmented } from '../../shared/analytics';
+import { dayKey, fmtDate, fmtDateTime, relative } from '../../shared/format';
+import { Badge, Notice, Panel, SubjectSign } from '../../shared/ui';
 import { Act, Area, Check, Form, Input, Select, type Values } from '../form';
 import { label, LEAD_SOURCE, LEAD_STAGE, LOST_REASON, options, TRIAL_OUTCOME } from '../labels';
-import { Facts, Mark, PageHead, Section, useMore } from '../parts';
+import { Facts, Mark, PageHead, SearchField, Section, useMore } from '../parts';
 import { Ready } from '../state';
 import { query, useUrl } from '../url';
 import { ContactLog } from './ContactLog';
+import { Slots, startsIn } from './TimePick';
 
 const OPEN = ['NEW', 'IN_PROGRESS', 'TRIAL', 'AWAITING_PAYMENT'] as const;
 const CLOSED = ['CONVERTED', 'LOST'] as const;
@@ -43,48 +44,23 @@ export function Leads() {
   const overdue = url.get('overdue') === '1';
   const summary = useData('manager/leads/summary', (o) => getManagerLeadSummary(o));
   const id = url.get('lead');
+  const x = summary.data;
   return (
-    <div className="stack">
-      <PageHead title="Заявки" text="Путь семьи от первого обращения до оплаченных занятий.">
+    <>
+      <PageHead
+        title="Заявки"
+        {...(x
+          ? {
+              text: `Сегодня пришло ${x.createdToday}, пробных уроков ${x.trialsToday}. За 30 дней учениками стали ${(
+                x.conversion30dBp / 100
+              ).toLocaleString('ru-RU', { maximumFractionDigits: 1 })}% заявок.`,
+            }
+          : {})}
+      >
         <button type="button" className="btn btn-dark" onClick={() => url.set({ new: '1' })}>
-          Новая заявка
+          <Plus size={18} aria-hidden="true" /> Новая заявка
         </button>
       </PageHead>
-      <Ready of={summary} rows={1}>
-        {(x) => (
-          <div className="kpis">
-            <KpiCard
-              label="Ждут первого ответа"
-              value={x.countsByStage.NEW}
-              context={`сегодня пришло ${x.createdToday}`}
-              color="yellow"
-            />
-            <KpiCard
-              label="Пора связаться"
-              value={x.overdueFollowups}
-              context={x.overdueFollowups ? 'срок ответа прошёл' : 'всё вовремя'}
-              tone={x.overdueFollowups ? 'problem' : 'neutral'}
-              color="coral"
-              to="/manager/leads?overdue=1"
-            />
-            <KpiCard
-              label="Пробных уроков"
-              value={x.trialsToday}
-              context="сегодня"
-              color="violet"
-            />
-            <KpiCard
-              label="Стали учениками"
-              value={(x.conversion30dBp / 100).toLocaleString('ru-RU', {
-                maximumFractionDigits: 1,
-              })}
-              unit="%"
-              context="из заявок за 30 дней"
-              color="teal"
-            />
-          </div>
-        )}
-      </Ready>
       <div className="toolbar">
         <Segmented<'open' | 'closed'>
           label="Какие заявки"
@@ -102,11 +78,13 @@ export function Leads() {
             aria-pressed={overdue}
             onClick={() => url.set({ overdue: overdue ? null : '1' })}
           >
-            <TriangleAlert size={14} aria-hidden="true" /> Только просроченные
+            <TriangleAlert size={16} aria-hidden="true" /> Пора связаться
+            {x && <span className="n">{x.overdueFollowups}</span>}
           </button>
         )}
+        <span className="grow" />
         <select
-          className="chip"
+          className="filter-select"
           aria-label="Источник"
           value={url.get('source')}
           onChange={(e) => url.set({ source: e.target.value || null })}
@@ -118,26 +96,14 @@ export function Leads() {
             </option>
           ))}
         </select>
-        <span className="grow" />
-        <label className="filter-search">
-          <Search size={14} aria-hidden="true" />
-          <span className="sr-only">Поиск по имени или телефону</span>
-          <input
-            value={url.get('q')}
-            placeholder="Имя или телефон"
-            onChange={(e) => url.set({ q: e.target.value || null })}
-          />
-        </label>
+        <SearchField />
       </div>
-      <div
-        className="kanban"
-        style={closed ? { gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' } : undefined}
-      >
+      <div className="kanban">
         {(closed ? CLOSED : OPEN).map((stage) => (
           <Column
             key={stage}
             stage={stage}
-            count={summary.data?.countsByStage[stage as (typeof OPEN)[number]]}
+            count={x?.countsByStage[stage as (typeof OPEN)[number]]}
           />
         ))}
       </div>
@@ -148,7 +114,7 @@ export function Leads() {
           onDone={(lead) => url.set({ new: null, lead: lead.leadId })}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -170,10 +136,10 @@ function Column({ stage, count }: { stage: Stage; count: number | undefined }) {
   const { text, tone } = label(LEAD_STAGE, stage);
   const shown = data.data && `${data.data.items.length}${data.data.nextCursor ? '+' : ''}`;
   return (
-    <section className="kcol" aria-label={text}>
+    <section className={`kcol tone-${tone}`} aria-label={text}>
       <div className="kcol-head">
-        <Badge tone={tone}>{text}</Badge>
-        <span className="n num">{(!filtered && count) ?? shown ?? '—'}</span>
+        <h2>{text}</h2>
+        <span className="kcol-count num">{(!filtered && count) || (shown ?? '—')}</span>
       </div>
       <Ready of={data} rows={2}>
         {({ items, nextCursor }) => (
@@ -191,38 +157,59 @@ function Column({ stage, count }: { stage: Stage; count: number | undefined }) {
 }
 
 function LeadCard({ lead, open }: { lead: LeadListItemDto; open: () => void }) {
+  const who = lead.grade ? `${lead.grade} класс` : lead.audience === 'ADULT' ? 'взрослый' : '';
   return (
     <button type="button" className={`kcard${lead.isOverdue ? ' overdue' : ''}`} onClick={open}>
-      <span className="line">
-        <Avatar name={lead.contactName} />
-        <span className="name">{lead.contactName}</span>
+      <span className="cell-person">
+        <SubjectSign name={lead.subjectName ?? ''} size={40} />
+        <span>
+          <b>{lead.contactName}</b>
+          <span className="sub">{[lead.subjectName, who].filter(Boolean).join(', ')}</span>
+        </span>
       </span>
-      <span className="meta">
-        {[
-          lead.subjectName,
-          lead.grade ? `${lead.grade} класс` : lead.audience === 'ADULT' ? 'взрослый' : '',
-          LEAD_SOURCE[lead.source],
-        ]
-          .filter(Boolean)
-          .join(', ')}
-        {lead.possibleDuplicateAtIntake && <Badge tone="violet">возможный повтор</Badge>}
-      </span>
+      {lead.possibleDuplicateAtIntake && <Badge tone="violet">возможный повтор</Badge>}
       {lead.stage === 'TRIAL' && lead.trialAt && (
-        <span className="foot">
-          <Clock size={14} aria-hidden="true" /> Пробный {fmtDateTime(lead.trialAt)}
+        <span className="meta plain">
+          <CalendarDays size={16} aria-hidden="true" /> Пробный {fmtDateTime(lead.trialAt)}
         </span>
       )}
-      {lead.nextActionAt && (
-        <span className={`foot${lead.isOverdue ? ' neg' : ''}`}>
-          {lead.isOverdue ? (
-            <TriangleAlert size={14} aria-hidden="true" />
-          ) : (
-            <Clock size={14} aria-hidden="true" />
-          )}
-          {lead.isOverdue ? 'Срок был' : 'Связаться'} {relative(lead.nextActionAt, now())}
-        </span>
-      )}
+      <span className="meta">
+        {lead.nextActionAt ? (
+          <>
+            {lead.isOverdue ? (
+              <TriangleAlert size={16} aria-hidden="true" />
+            ) : (
+              <Clock size={16} aria-hidden="true" />
+            )}
+            {lead.isOverdue ? 'Срок был' : 'Связаться'} {relative(lead.nextActionAt, now())}
+          </>
+        ) : (
+          <>
+            {LEAD_SOURCE[lead.source]}, {fmtDate(lead.createdAt)}
+          </>
+        )}
+      </span>
     </button>
+  );
+}
+
+const ROAD = [...OPEN, 'CONVERTED'] as const;
+/** Where the family is on its way to paid lessons. */
+function Road({ stage }: { stage: Stage }) {
+  const at = ROAD.indexOf(stage as (typeof ROAD)[number]);
+  return (
+    <ol className="road" aria-label="Путь заявки">
+      {ROAD.map((x, i) => (
+        <li
+          key={x}
+          className={i < at ? 'done' : i === at ? `now tone-${label(LEAD_STAGE, x).tone}` : ''}
+          {...(i === at ? { 'aria-current': 'step' as const } : {})}
+        >
+          {i < at && <Tick size={15} aria-label="Пройдено" />}
+          <span>{label(LEAD_STAGE, x).text}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -232,69 +219,78 @@ function LeadWindow({ id, onClose }: { id: string; onClose: () => void }) {
   return (
     <Panel
       title={lead?.contactName ?? 'Заявка'}
-      header={lead && <Avatar name={lead.contactName} size="lg" />}
+      header={lead && <SubjectSign name={lead.subjectName ?? ''} size={52} />}
       onClose={onClose}
     >
       <Ready of={data}>
         {(x) => (
           <>
-            <div className="chips">
-              <Badge tone={label(LEAD_STAGE, x.stage).tone}>
-                {label(LEAD_STAGE, x.stage).text}
-              </Badge>
-              <Badge tone="neutral">{LEAD_SOURCE[x.source]}</Badge>
-              {x.isOverdue && <Badge tone="coral">срок ответа прошёл</Badge>}
-              {x.possibleDuplicateAtIntake && <Badge tone="violet">возможный повтор</Badge>}
-            </div>
-            <NextStep lead={x} />
-            <Contact lead={x} />
-            {x.trial && (
-              <Section title="Пробный урок">
-                <Facts
-                  of={[
-                    ['Итог', <Mark key="mark" map={TRIAL_OUTCOME} code={x.trial.outcome} />],
-                    ['Когда', fmtDateTime(x.trial.startsAt)],
-                    ['Преподаватель', x.trial.teacherName],
-                    [
-                      'Отзыв преподавателя',
-                      x.trial.feedbackSummary ??
-                        (x.trial.feedbackStatus === 'SUBMITTED' ? 'отправлен' : 'ещё нет'),
-                    ],
-                  ]}
-                />
-                {x.trial.meetLink && (
-                  <a
-                    className="btn btn-ghost btn-sm"
-                    href={x.trial.meetLink}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Открыть ссылку на урок
-                  </a>
-                )}
-              </Section>
+            {x.stage === 'LOST' ? (
+              <Notice tone="neutral">
+                Заявка закрыта: {x.lostReason ? LOST_REASON[x.lostReason] : 'без причины'}
+                {x.lostComment && `. ${x.lostComment}`}
+              </Notice>
+            ) : (
+              <Road stage={x.stage} />
             )}
-            <ContactLog about={{ leadId: x.leadId }} />
-            <Section title="Путь заявки">
-              <div className="history">
-                {[...x.history].reverse().map((h) => (
-                  <div key={h.at + h.to} className="history-item">
-                    <i />
-                    <div>
-                      <b>{label(LEAD_STAGE, h.to).text}</b>
-                      <div className="muted">
-                        {fmtDateTime(h.at)}
-                        {!h.byManager && ', автоматически'}
-                      </div>
-                    </div>
-                  </div>
-                ))}
+            <div className="window-cols">
+              <div className="stack">
+                <NextStep lead={x} />
+                {x.trial && <TrialResult of={x.trial} />}
+                <Contact lead={x} />
               </div>
-            </Section>
+              <div className="stack">
+                <ContactLog about={{ leadId: x.leadId }} />
+                <Section title="История">
+                  <ol className="history">
+                    {[...x.history].reverse().map((h) => (
+                      <li key={h.at + h.to} className="history-item">
+                        <b>{label(LEAD_STAGE, h.to).text}</b>
+                        <span className="sub">
+                          {fmtDateTime(h.at)}
+                          {!h.byManager && ', автоматически'}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </Section>
+              </div>
+            </div>
           </>
         )}
       </Ready>
     </Panel>
+  );
+}
+
+function TrialResult({ of }: { of: NonNullable<LeadDto['trial']> }) {
+  return (
+    <Section title="Пробный урок">
+      <Facts
+        of={[
+          ['Итог', <Mark key="mark" map={TRIAL_OUTCOME} code={of.outcome} />],
+          ['Когда', fmtDateTime(of.startsAt)],
+          ['Преподаватель', of.teacherName],
+          [
+            'Отзыв',
+            of.feedbackSummary ?? (of.feedbackStatus === 'SUBMITTED' ? 'отправлен' : 'ещё нет'),
+          ],
+        ]}
+      />
+      <div className="steps">
+        <Link
+          className="btn btn-sm"
+          to={`/manager/schedule?day=${dayKey(of.startsAt)}&lesson=${of.lessonId}`}
+        >
+          Урок в расписании
+        </Link>
+        {of.meetLink && (
+          <a className="btn btn-ghost btn-sm" href={of.meetLink} target="_blank" rel="noreferrer">
+            Открыть ссылку
+          </a>
+        )}
+      </div>
+    </Section>
   );
 }
 
@@ -305,6 +301,12 @@ function Contact({ lead }: { lead: LeadDto }) {
       <Facts
         of={[
           ['Предмет', lead.subjectName],
+          ...(lead.possibleDuplicateAtIntake
+            ? ([['Проверьте', 'похоже на повтор: такой телефон или почта уже есть']] as [
+                string,
+                string,
+              ][])
+            : []),
           ['Класс', lead.audience === 'ADULT' ? 'взрослый ученик' : lead.grade],
           ['Родитель', lead.guardianName],
           [
@@ -313,15 +315,8 @@ function Contact({ lead }: { lead: LeadDto }) {
           ],
           ['Почта', lead.email && <a href={`mailto:${lead.email}`}>{lead.email}</a>],
           ['Комментарий', lead.comment],
+          ['Откуда', LEAD_SOURCE[lead.source]],
           ['Пришла', fmtDateTime(lead.createdAt)],
-          ...(lead.lostReason
-            ? ([
-                [
-                  'Почему закрыта',
-                  [LOST_REASON[lead.lostReason], lead.lostComment].filter(Boolean).join('. '),
-                ],
-              ] as [string, string][])
-            : []),
         ]}
       />
       {!CLOSED.includes(lead.stage as (typeof CLOSED)[number]) && (
@@ -616,37 +611,39 @@ function TrialForm({ lead, close }: { lead: LeadDto; close: () => void }) {
                   Этот предмет сейчас никто не ведёт. Сообщите руководителю.
                 </Notice>
               )}
-              <Select
-                label={`Преподаватель, ${lead.subjectName}`}
-                value={teacherId}
-                onChange={(e) => setTeacher(e.target.value)}
-                required
-                options={[
-                  ['', 'Выберите преподавателя'],
-                  ...fit.map(
-                    (c) =>
-                      [
-                        c.teacherId,
-                        `${c.fullName}: учеников ${c.activeStudents}, свободно ${Math.floor(c.freeMinutesNext7Days / 60)} ч за неделю`,
-                      ] as const,
-                  ),
-                ]}
-              />
+              <fieldset className="pick-list">
+                <legend>Преподаватель, {lead.subjectName}</legend>
+                {fit.map((c) => {
+                  const first = startsIn(c.trialSlots, trialMinutes, Date.now())[0];
+                  return (
+                    <label key={c.teacherId}>
+                      <input
+                        type="radio"
+                        name="teacher"
+                        checked={teacherId === c.teacherId}
+                        onChange={() => setTeacher(c.teacherId)}
+                        required
+                      />
+                      <span>
+                        <b>{c.fullName}</b>
+                        <span className="sub">
+                          Учеников: {c.activeStudents}, свободно{' '}
+                          {Math.floor(c.freeMinutesNext7Days / 60)} ч за неделю.
+                          {first && ` Ближайшее время: ${fmtDateTime(first)}.`}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </fieldset>
               {chosen && (
-                <Select
-                  key={teacherId}
-                  name="startsAt"
-                  label={`Время, ${trialMinutes} минут`}
-                  required
-                  options={chosen.trialSlots.map(
-                    (s) => [s.startsAt, fmtDateTime(s.startsAt)] as const,
-                  )}
-                  hint={
-                    chosen.trialSlots.length
-                      ? 'Свободное время на две недели'
-                      : 'На две недели свободного времени нет. Выберите другого преподавателя.'
-                  }
-                />
+                <div className="time-pick">
+                  <p>Урок длится {trialMinutes} минут.</p>
+                  <Slots
+                    key={teacherId}
+                    starts={startsIn(chosen.trialSlots, trialMinutes, Date.now())}
+                  />
+                </div>
               )}
             </Form>
           );

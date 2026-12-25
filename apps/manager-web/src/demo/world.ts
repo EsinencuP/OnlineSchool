@@ -569,6 +569,9 @@ export function createWorld(now: Date): World {
     hour >= 7 && hour < 21
       ? new Date(Math.ceil((nowMs + 6 * MIN) / (5 * MIN)) * 5 * MIN).toISOString()
       : at(1, 11);
+  const meets = (x: Lesson) =>
+    x.teacherId === teachers[0]!.id && x.startsAt < later(soon, HOUR) && x.endsAt > soon;
+  lessons.splice(0, lessons.length, ...lessons.filter((x) => !meets(x)));
   add({
     kind: 'REGULAR',
     enrollmentId: enrollments[0]!.id,

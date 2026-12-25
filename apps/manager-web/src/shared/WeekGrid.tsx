@@ -228,7 +228,7 @@ export function WeekGrid({
                 >
                   <b>{it.title}</b>
                   <span className="num">
-                    {fmtTime(it.startsAt)} · {it.subtitle}
+                    {[fmtTime(it.startsAt), it.subtitle].filter(Boolean).join(' · ')}
                   </span>
                 </button>
               );

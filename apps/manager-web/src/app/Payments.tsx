@@ -8,11 +8,12 @@ import {
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../api/data';
-import { KpiCard, Segmented } from '../shared/analytics';
-import { fmtDate, fmtMoney } from '../shared/format';
-import { Empty, Panel } from '../shared/ui';
+import { Segmented } from '../shared/analytics';
+import { fmtDate, fmtMoney, relative } from '../shared/format';
+import { useNow } from '../shared/now';
+import { Avatar, Badge, Empty, Panel, SubjectSign } from '../shared/ui';
 import { PURCHASE_STATE, RECEIPT_STATE } from './labels';
-import { Mark, openable, PageHead, Section } from './parts';
+import { Mark, openable, PageHead } from './parts';
 import { Purchase } from './pupil/Purchase';
 import { Ready } from './state';
 import { useUrl } from './url';
@@ -39,58 +40,33 @@ export function Payments({ role }: { role: 'manager' | 'director' }) {
   const wait = useWaiting();
   const id = url.get('purchase');
   const open = (purchase: string | undefined) => purchase && url.set({ purchase });
-  const link = (v: View) => `/${role}/payments?view=${v}`;
   return (
-    <div className="stack">
+    <>
       <PageHead
         title="Оплаты"
-        text="Семьи платят преподавателям. Здесь сверяют переводы и открывают занятия."
+        text="Семьи платят преподавателям. Здесь сверяют квитанции и открывают занятия."
       />
-      <div className="kpis">
-        <KpiCard
-          label="Квитанции на проверку"
-          value={check.data?.total ?? '—'}
-          context="занятия ждут проверки"
-          color="blue"
-          to={link('check')}
-        />
-        <KpiCard
-          label="Есть вопрос"
-          value={question.data?.total ?? '—'}
-          context="занятия закрыты до ответа"
-          tone={question.data?.total ? 'problem' : 'neutral'}
-          color="coral"
-          to={link('question')}
-        />
-        <KpiCard
-          label="Ждём оплату"
-          value={wait.data?.total ?? '—'}
-          context="покупок не оплачено полностью"
-          color="yellow"
-          to={link('wait')}
-        />
-      </div>
-      <div className="toolbar">
+      <section className="card section">
         <Segmented<View>
           label="Раздел"
           value={view}
           onChange={(v) => url.set({ view: v === 'check' ? null : v })}
           options={[
-            ['check', 'Проверить'],
-            ['question', 'Вопросы'],
-            ['wait', 'Ждём оплату'],
+            ['check', 'Проверить', check.data?.total],
+            ['question', 'Есть вопрос', question.data?.total],
+            ['wait', 'Ждём оплату', wait.data?.total],
             ['done', 'Проверенные'],
             ['closed', 'Не засчитаны'],
           ]}
         />
-      </div>
-      {view === 'wait' ? (
-        <Waiting open={open} />
-      ) : (
-        STATES[view].map((state) => <Receipts key={state} state={state} open={open} />)
-      )}
+        {view === 'wait' ? (
+          <Waiting open={open} />
+        ) : (
+          STATES[view].map((state) => <Receipts key={state} state={state} open={open} />)
+        )}
+      </section>
       {id && <PurchaseWindow id={id} role={role} onClose={() => url.set({ purchase: null })} />}
-    </div>
+    </>
   );
 }
 
@@ -147,37 +123,52 @@ function Receipts({
   open: (id: string | undefined) => void;
 }) {
   const [page, setPage] = useState(1);
+  const now = useNow();
   const data = useReceipts(state, page);
   return (
     <Ready of={data}>
       {({ items, total, pageSize }) =>
         items.length ? (
           <>
-            <div className="table-wrap boxed">
-              <table>
+            <div className="table-wrap">
+              <table className="data cards">
                 <thead>
                   <tr>
                     <th scope="col">Ученик</th>
                     <th scope="col">Преподаватель</th>
-                    <th scope="col" className="r">
-                      Сумма
-                    </th>
+                    <th scope="col">Сумма</th>
                     <th scope="col">Переведено</th>
-                    <th scope="col">Состояние</th>
+                    <th scope="col">Внесена</th>
+                    <th scope="col">Отметка</th>
                   </tr>
                 </thead>
                 <tbody>
                   {items.map((x) => (
                     <tr key={x.id} {...openable(() => open(x.allocations[0]?.purchaseId))}>
-                      <td>
-                        <b>{x.student.name}</b>
-                        <div className="muted">платил(а) {x.payer.name}</div>
+                      <td className="cell-main">
+                        <span className="cell-person">
+                          <Avatar name={x.student.name} />
+                          <span>
+                            <b>{x.student.name}</b>
+                            <span className="sub">платит {x.payer.name}</span>
+                          </span>
+                        </span>
                       </td>
-                      <td>{x.teacher.name}</td>
-                      <td className="r num">{fmtMoney(x.amount, x.currency)}</td>
-                      <td className="num">{fmtDate(x.paidOn)}</td>
-                      <td>
-                        <Mark map={RECEIPT_STATE} code={x.state} />
+                      <td data-label="Преподаватель">{x.teacher.name}</td>
+                      <td data-label="Сумма" className="num">
+                        <b>{fmtMoney(x.amount, x.currency)}</b>
+                      </td>
+                      <td data-label="Переведено" className="num">
+                        {fmtDate(x.paidOn)}
+                      </td>
+                      <td data-label="Внесена">{relative(x.registeredAt, now)}</td>
+                      <td className="cell-act">
+                        {STATES.closed.some((code) => code === x.state) && (
+                          <Mark map={RECEIPT_STATE} code={x.state} />
+                        )}
+                        {x.similar > 0 && x.state === 'CHECKING' && (
+                          <Badge tone="yellow">похоже на повтор</Badge>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -187,9 +178,11 @@ function Receipts({
             <Pages page={page} total={total} size={pageSize} go={setPage} />
           </>
         ) : (
-          <section className="card">
-            <Empty title={EMPTY[state]![0]} text={EMPTY[state]![1]} />
-          </section>
+          <Empty
+            mood={state === 'CHECKING' || state === 'QUESTION' ? 'done' : 'search'}
+            title={EMPTY[state]![0]}
+            text={EMPTY[state]![1]}
+          />
         )
       }
     </Ready>
@@ -198,21 +191,20 @@ function Receipts({
 
 function Waiting({ open }: { open: (id: string) => void }) {
   const [page, setPage] = useState(1);
+  const now = useNow();
   const data = useWaiting(page);
   return (
     <Ready of={data}>
       {({ items, total, pageSize }) =>
         items.length ? (
           <>
-            <div className="table-wrap boxed">
-              <table>
+            <div className="table-wrap">
+              <table className="data cards">
                 <thead>
                   <tr>
                     <th scope="col">Ученик</th>
                     <th scope="col">Занятия</th>
-                    <th scope="col" className="r">
-                      Осталось
-                    </th>
+                    <th scope="col">Осталось заплатить</th>
                     <th scope="col">Оформлена</th>
                     <th scope="col">Состояние</th>
                   </tr>
@@ -220,18 +212,31 @@ function Waiting({ open }: { open: (id: string) => void }) {
                 <tbody>
                   {items.map((x: PurchaseDto) => (
                     <tr key={x.id} {...openable(() => open(x.id))}>
-                      <td>
-                        <b>{x.student.name}</b>
+                      <td className="cell-main">
+                        <span className="cell-person">
+                          <Avatar name={x.student.name} />
+                          <b>{x.student.name}</b>
+                        </span>
                       </td>
-                      <td>
-                        {x.subject.name}
-                        <div className="muted">{x.teacher.name}</div>
+                      <td data-label="Занятия">
+                        <span className="cell-person">
+                          <SubjectSign name={x.subject.name} size={36} />
+                          <span>
+                            {x.subject.name}
+                            <span className="sub">{x.teacher.name}</span>
+                          </span>
+                        </span>
                       </td>
-                      <td className="r num">{fmtMoney(x.due, x.currency)}</td>
-                      <td className="num">{fmtDate(x.createdAt)}</td>
-                      <td>
+                      <td data-label="Осталось заплатить" className="num">
+                        <b>{fmtMoney(x.due, x.currency)}</b>
+                        {Number(x.paid) > 0 && (
+                          <span className="sub"> из {fmtMoney(x.price, x.currency)}</span>
+                        )}
+                      </td>
+                      <td data-label="Оформлена">{relative(x.createdAt, now)}</td>
+                      <td className="cell-act">
                         <Mark map={PURCHASE_STATE} code={x.state} />
-                        {x.half?.overdue && <div className="neg">срок доплаты прошёл</div>}
+                        {x.half?.overdue && <Badge tone="coral">срок доплаты прошёл</Badge>}
                       </td>
                     </tr>
                   ))}
@@ -241,9 +246,7 @@ function Waiting({ open }: { open: (id: string) => void }) {
             <Pages page={page} total={total} size={pageSize} go={setPage} />
           </>
         ) : (
-          <section className="card">
-            <Empty title="Все оплатили" text="Неоплаченных покупок нет." />
-          </section>
+          <Empty mood="done" title="Все оплатили" text="Неоплаченных покупок нет." />
         )
       }
     </Ready>
@@ -260,20 +263,15 @@ function PurchaseWindow({
   onClose: () => void;
 }) {
   const data = useData(`purchases/${id}`, (o) => getPurchase(id, o));
+  const name = data.data?.student.name;
   return (
-    <Panel title={data.data?.student.name ?? 'Покупка'} onClose={onClose}>
-      <Ready of={data}>
-        {(x) => (
-          <Section title={`${x.subject.name}, ${x.teacher.name}`}>
-            {role === 'manager' && (
-              <Link className="link" to={`/manager/students?student=${x.student.id}`}>
-                Открыть карточку ученика
-              </Link>
-            )}
-            <Purchase of={x} director={role === 'director'} />
-          </Section>
-        )}
-      </Ready>
+    <Panel title={name ?? 'Покупка'} header={name && <Avatar name={name} />} onClose={onClose}>
+      {role === 'manager' && data.data && (
+        <Link className="link" to={`/manager/students?student=${data.data.student.id}`}>
+          Открыть карточку ученика
+        </Link>
+      )}
+      <Ready of={data}>{(x) => <Purchase of={x} director={role === 'director'} />}</Ready>
     </Panel>
   );
 }

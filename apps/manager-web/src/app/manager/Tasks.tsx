@@ -10,20 +10,22 @@ import {
   type ManagerTaskDto,
 } from '@online-school/api-contracts';
 import { TriangleAlert } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCommand } from '../../api/command';
 import { useData } from '../../api/data';
 import { Segmented } from '../../shared/analytics';
-import { fmtDate, fmtDateTime, fmtMoney } from '../../shared/format';
-import { Badge, Empty, Notice, Panel } from '../../shared/ui';
+import { dayKey, fmtDate, fmtDateTime, fmtMoney, relative } from '../../shared/format';
+import { useNow } from '../../shared/now';
+import { Avatar, Badge, Empty, Notice, Panel } from '../../shared/ui';
 import { Act, Area, Check, Input } from '../form';
 import { APPROVAL, CONTACT_RESULT, label, TASK_STATUS, TASK_TYPE } from '../labels';
-import { Facts, localInput, Mark, openable, PageHead, Section, useMore } from '../parts';
+import { Facts, Mark, openable, PageHead, Section, useMore } from '../parts';
 import { ProblemNote, Ready } from '../state';
 import { query, useUrl } from '../url';
 import { ContactLog } from './ContactLog';
+import { escalated, taskLink, taskText, urgent, useSchedule, type TaskFilter } from './data';
+import { pickedTime, TimePick } from './TimePick';
 
-type Filter = NonNullable<Parameters<typeof listManagerTasks>[0]>;
 type View = 'open' | 'contacts' | 'closed';
 const TYPES = [
   'RESCHEDULE_REQUEST',
@@ -33,10 +35,6 @@ const TYPES = [
   'SUBSCRIPTION_EXPIRING',
   'GENERAL',
 ];
-/** Nobody took it in time: only the director can give it back. */
-const gone = (x: ManagerTaskDto) => x.status === 'OPEN' && Boolean(x.escalatedAt);
-const urgent = (x: ManagerTaskDto) =>
-  x.status === 'OPEN' && (x.type === 'RESCHEDULE_REQUEST' || x.type === 'CHARGE_DISPUTE');
 
 /** Question of the screen: what to do first and what it ended with. */
 export function Tasks() {
@@ -44,150 +42,189 @@ export function Tasks() {
   const view = (url.get('view') || 'open') as View;
   const id = url.get('task');
   return (
-    <div className="stack">
-      <PageHead title="Задачи" text="Возьмите задачу, поговорите с семьёй и запишите результат." />
-      <div className="toolbar">
-        <Segmented<View>
-          label="Раздел"
-          value={view}
-          onChange={(v) => url.set({ view: v === 'open' ? null : v, overdue: null })}
-          options={[
-            ['open', 'Сделать'],
-            ['contacts', 'Связаться'],
-            ['closed', 'Закрытые'],
-          ]}
-        />
-        {view !== 'contacts' && (
-          <select
-            className="chip"
-            aria-label="Вид задачи"
-            value={url.get('type')}
-            onChange={(e) => url.set({ type: e.target.value || null })}
-          >
-            <option value="">Все виды</option>
-            {TYPES.map((code) => (
-              <option key={code} value={code}>
-                {label(TASK_TYPE, code).text}
-              </option>
-            ))}
-          </select>
-        )}
-        {view === 'open' && (
-          <button
-            type="button"
-            className="chip"
-            aria-pressed={url.get('overdue') === '1'}
-            onClick={() => url.set({ overdue: url.get('overdue') ? null : '1' })}
-          >
-            Просрочены
-          </button>
-        )}
-      </div>
-      {view === 'contacts' ? <Contacts /> : <Queue closed={view === 'closed'} />}
+    <>
+      <PageHead title="Задачи" />
+      <section className="card section">
+        <div className="toolbar">
+          <Segmented<View>
+            label="Раздел"
+            value={view}
+            onChange={(v) => url.set({ view: v === 'open' ? null : v, overdue: null })}
+            options={[
+              ['open', 'Сделать'],
+              ['contacts', 'Позвонить'],
+              ['closed', 'Закрытые'],
+            ]}
+          />
+          <span className="grow" />
+          {view === 'open' && (
+            <button
+              type="button"
+              className="chip"
+              aria-pressed={url.get('overdue') === '1'}
+              onClick={() => url.set({ overdue: url.get('overdue') ? null : '1' })}
+            >
+              <TriangleAlert size={16} aria-hidden="true" /> Просрочены
+            </button>
+          )}
+          {view !== 'contacts' && (
+            <select
+              className="filter-select"
+              aria-label="Вид задачи"
+              value={url.get('type')}
+              onChange={(e) => url.set({ type: e.target.value || null })}
+            >
+              <option value="">Все виды</option>
+              {TYPES.map((code) => (
+                <option key={code} value={code}>
+                  {label(TASK_TYPE, code).text}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+        {view === 'contacts' ? <Contacts /> : <Queue closed={view === 'closed'} />}
+      </section>
       {id && <TaskWindow key={id} id={id} onClose={() => url.set({ task: null })} />}
-    </div>
+    </>
   );
 }
 
+/** Work is planned by days: what is late, what is for today, what can wait. */
+function byTerm(items: ManagerTaskDto[], now: string) {
+  const today = dayKey(now);
+  const mine = items.filter((x) => !atDirector(x));
+  const groups: [string, ManagerTaskDto[]][] = [
+    ['Просрочены', mine.filter((x) => x.isOverdue)],
+    ['Сегодня', mine.filter((x) => !x.isOverdue && dayKey(x.dueAt) === today)],
+    ['Дальше', mine.filter((x) => !x.isOverdue && dayKey(x.dueAt) > today)],
+    ['Решает руководитель', items.filter(atDirector)],
+  ];
+  return groups.filter(([, list]) => list.length);
+}
+const atDirector = (x: ManagerTaskDto) => x.approvalStatus !== 'NONE' || escalated(x);
+
 function Queue({ closed }: { closed: boolean }) {
   const url = useUrl();
-  const { limit, more } = useMore();
+  const now = useNow();
+  const claim = useCommand();
+  const { limit, more } = useMore(50);
   const params = query({
     limit,
     status: closed ? 'RESOLVED,REJECTED' : 'OPEN,IN_PROGRESS',
     type: url.get('type'),
     ...(!closed && url.get('overdue') === '1' ? { overdue: true } : {}),
-  }) as Filter;
+  }) as TaskFilter;
   const data = useData(`manager/tasks?${JSON.stringify(params)}`, (o) =>
     listManagerTasks(params, o),
   );
+  const navigate = useNavigate();
+  // A task about a request is done in the request itself, its own window would only repeat it.
+  const open = (x: ManagerTaskDto) =>
+    x.leadId && !closed ? navigate(taskLink(x)) : url.set({ task: x.taskId });
+  const take = async (x: ManagerTaskDto) => {
+    const body = { version: x.version };
+    await claim.run(body, (o) => claimManagerTask(x.taskId, body, o), 'Задача у вас');
+  };
   return (
-    <Ready of={data}>
-      {({ items, nextCursor }) =>
-        items.length ? (
-          <>
-            <div className="table-wrap boxed">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Задача</th>
-                    <th scope="col">Семья</th>
-                    <th scope="col">Срок</th>
-                    <th scope="col">Состояние</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((x) => (
-                    <tr key={x.taskId} {...openable(() => url.set({ task: x.taskId }))}>
-                      <td>
-                        <span className="line">
-                          <Mark map={TASK_TYPE} code={x.type} />
-                          {urgent(x) && <Badge tone="coral">срочно</Badge>}
-                        </span>
-                        <div>{summary(x)}</div>
-                      </td>
-                      <td>
-                        <b>{x.studentName}</b>
-                      </td>
-                      <td className="num">
-                        {x.isOverdue ? (
-                          <span className="neg">
-                            <TriangleAlert size={14} aria-hidden="true" /> {fmtDateTime(x.dueAt)}
-                          </span>
-                        ) : (
-                          fmtDateTime(x.dueAt)
-                        )}
-                      </td>
-                      <td>
-                        <Mark map={TASK_STATUS} code={x.status} />
-                        {(x.approvalStatus !== 'NONE' || gone(x)) && (
-                          <div className="muted">у руководителя</div>
-                        )}
-                      </td>
+    <>
+      <ProblemNote error={claim.error} />
+      <Ready of={data} rows={8}>
+        {({ items, nextCursor }) =>
+          items.length ? (
+            <>
+              <div className="table-wrap">
+                <table className="data cards">
+                  <thead>
+                    <tr>
+                      <th scope="col">Семья</th>
+                      <th scope="col">Что сделать</th>
+                      <th scope="col">{closed ? 'Срок был' : 'Срок'}</th>
+                      <th scope="col">Состояние</th>
                     </tr>
+                  </thead>
+                  {(closed ? [['', items] as const] : byTerm(items, now)).map(([name, list]) => (
+                    <tbody key={name}>
+                      {name && (
+                        <tr className="group-row">
+                          <th colSpan={4} scope="rowgroup">
+                            {name} <span className="num">{list.length}</span>
+                          </th>
+                        </tr>
+                      )}
+                      {list.map((x) => (
+                        <tr key={x.taskId} {...openable(() => open(x))}>
+                          <td className="cell-main">
+                            <span className="cell-person">
+                              <Avatar name={x.studentName} />
+                              <b>{x.studentName}</b>
+                            </span>
+                          </td>
+                          <td className="cell-wide">
+                            <span className="line">
+                              <Mark map={TASK_TYPE} code={x.type} />
+                              {urgent(x) && !atDirector(x) && <Badge tone="coral">срочно</Badge>}
+                            </span>
+                            {taskText(x) && <span className="cell-text">{taskText(x)}</span>}
+                          </td>
+                          <td data-label="Срок">
+                            <span className={x.isOverdue ? 'neg' : ''}>
+                              {closed ? fmtDateTime(x.dueAt) : relative(x.dueAt, now)}
+                              {!closed && <span className="sub"> {fmtDateTime(x.dueAt)}</span>}
+                            </span>
+                          </td>
+                          <td className="cell-act">
+                            {x.leadId && !closed ? (
+                              <span className="link">К заявке</span>
+                            ) : x.status === 'OPEN' && !escalated(x) ? (
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                disabled={claim.busy}
+                                aria-label={`Взять в работу: ${x.studentName}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void take(x);
+                                }}
+                              >
+                                Взять
+                              </button>
+                            ) : (
+                              <Mark map={TASK_STATUS} code={x.status} />
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
                   ))}
-                </tbody>
-              </table>
-            </div>
-            {more(nextCursor)}
-          </>
-        ) : (
-          <section className="card">
+                </table>
+              </div>
+              {more(nextCursor)}
+            </>
+          ) : (
             <Empty
+              mood={closed ? 'search' : 'done'}
               title={closed ? 'Закрытых задач нет' : 'Всё сделано'}
               text={closed ? 'Здесь останется история.' : 'Новые задачи появятся здесь.'}
             />
-          </section>
-        )
-      }
-    </Ready>
+          )
+        }
+      </Ready>
+    </>
   );
-}
-
-function summary({ payload: p }: ManagerTaskDto): string {
-  switch (p.kind) {
-    case 'RESCHEDULE_REQUEST':
-      return `Урок ${fmtDateTime(p.currentStartsAt)}${p.studentComment ? `. ${p.studentComment}` : ''}`;
-    case 'CHARGE_DISPUTE':
-      return p.studentComment;
-    case 'SUBSCRIPTION_EXPIRING':
-      return `Оплачено до ${fmtDate(p.endsAt)}`;
-    case 'GENERAL':
-      return p.text;
-    default:
-      return 'Заявка ждёт следующего шага';
-  }
 }
 
 function Contacts() {
   const url = useUrl();
+  const navigate = useNavigate();
+  const now = useNow();
   const data = useData('manager/contacts/pending', (o) => listManagerPendingContacts(o));
   return (
-    <Ready of={data}>
+    <Ready of={data} rows={6}>
       {({ items }) =>
         items.length ? (
-          <div className="table-wrap boxed">
-            <table>
+          <div className="table-wrap">
+            <table className="data cards">
               <thead>
                 <tr>
                   <th scope="col">Кому</th>
@@ -198,17 +235,38 @@ function Contacts() {
               </thead>
               <tbody>
                 {items.map((x) => (
-                  <tr key={x.taskId} {...openable(() => url.set({ task: x.taskId }))}>
-                    <td>
-                      <b>{x.subjectName}</b>
-                      {x.subjectKind === 'LEAD' && <div className="muted">заявка</div>}
+                  <tr
+                    key={x.taskId}
+                    {...openable(() =>
+                      x.subjectKind === 'LEAD'
+                        ? navigate(`/manager/leads?lead=${x.subjectId}`)
+                        : url.set({ task: x.taskId }),
+                    )}
+                  >
+                    <td className="cell-main">
+                      <span className="cell-person">
+                        <Avatar name={x.subjectName} />
+                        <span>
+                          <b>{x.subjectName}</b>
+                          {x.subjectKind === 'LEAD' && <span className="sub">заявка</span>}
+                        </span>
+                      </span>
                     </td>
-                    <td>{x.title}</td>
-                    <td className={`num${x.overdue ? ' neg' : ''}`}>{fmtDateTime(x.dueAt)}</td>
-                    <td>
-                      {x.lastContact
-                        ? `${fmtDateTime(x.lastContact.occurredAt)}, ${label(CONTACT_RESULT, x.lastContact.result).text.toLowerCase()}`
-                        : '—'}
+                    <td className="cell-wide">
+                      <Mark map={TASK_TYPE} code={x.taskType} />
+                    </td>
+                    <td data-label="Срок" className={x.overdue ? 'neg' : ''}>
+                      {relative(x.dueAt, now)}
+                    </td>
+                    <td data-label="Последний разговор">
+                      {x.lastContact ? (
+                        <>
+                          {label(CONTACT_RESULT, x.lastContact.result).text}
+                          <span className="sub"> {relative(x.lastContact.occurredAt, now)}</span>
+                        </>
+                      ) : (
+                        <span className="muted">ещё не говорили</span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -216,9 +274,7 @@ function Contacts() {
             </table>
           </div>
         ) : (
-          <section className="card">
-            <Empty title="Звонить некому" text="Все семьи получили ответ." />
-          </section>
+          <Empty mood="done" title="Звонить некому" text="Все семьи получили ответ." />
         )
       }
     </Ready>
@@ -226,41 +282,65 @@ function Contacts() {
 }
 
 function TaskWindow({ id, onClose }: { id: string; onClose: () => void }) {
+  const now = useNow();
   const data = useData(`manager/tasks/${id}`, (o) => getManagerTask(id, o));
+  const name = data.data?.studentName;
   return (
-    <Panel title={data.data?.studentName ?? 'Задача'} onClose={onClose}>
-      <Ready of={data}>
+    <Panel title={name ?? 'Задача'} header={name && <Avatar name={name} />} onClose={onClose}>
+      <Ready of={data} rows={5}>
         {(x) => (
-          <>
-            <Section title={label(TASK_TYPE, x.type).text}>
-              <span className="line">
-                <Mark map={TASK_STATUS} code={x.status} />
-                <span className={x.isOverdue ? 'neg' : 'muted'}>до {fmtDateTime(x.dueAt)}</span>
-              </span>
-              <Payload of={x} />
-              <Link
-                className="link"
-                to={
-                  x.leadId
-                    ? `/manager/leads?lead=${x.leadId}`
-                    : `/manager/students?student=${x.studentId}`
-                }
-              >
-                {x.leadId ? 'Открыть заявку' : 'Открыть карточку ученика'}
-              </Link>
-            </Section>
-            <Section title="Результат">
-              <Decision of={x} />
-            </Section>
+          <div className="window-cols">
+            <div className="stack">
+              <Section title={label(TASK_TYPE, x.type).text}>
+                <span className="line">
+                  <Mark map={TASK_STATUS} code={x.status} />
+                  <span className={x.isOverdue ? 'neg' : 'muted'}>
+                    {x.isOverdue ? 'срок был' : 'срок'} {fmtDateTime(x.dueAt)},{' '}
+                    {relative(x.dueAt, now)}
+                  </span>
+                </span>
+                <Payload of={x} />
+                <Link
+                  className="link"
+                  to={
+                    x.leadId
+                      ? `/manager/leads?lead=${x.leadId}`
+                      : `/manager/students?student=${x.studentId}`
+                  }
+                >
+                  {x.leadId ? 'Открыть заявку' : 'Открыть карточку ученика'}
+                </Link>
+              </Section>
+              <Section title={isClosed(x) ? 'Результат' : 'Решение'}>
+                <Decision of={x} />
+              </Section>
+            </div>
             {x.leadId ? (
               <ContactLog about={{ leadId: x.leadId }} taskId={x.taskId} />
             ) : (
               x.studentId && <ContactLog about={{ studentId: x.studentId }} taskId={x.taskId} />
             )}
-          </>
+          </div>
         )}
       </Ready>
     </Panel>
+  );
+}
+const isClosed = (x: ManagerTaskDto) => x.status === 'RESOLVED' || x.status === 'REJECTED';
+
+/** Free time of the teacher of the lesson that the family wants to move. */
+type MoveRequest = Extract<ManagerTaskDto['payload'], { kind: 'RESCHEDULE_REQUEST' }>;
+function NewTime({ of: p }: { of: MoveRequest }) {
+  const day = dayKey(p.currentStartsAt);
+  const lesson = useSchedule(day).data?.find((x) => x.lessonId === p.lessonId);
+  const from = p.preferredWindows[0]?.from;
+  if (!lesson) return <TimePick teacherId="" minutes={60} />;
+  return (
+    <TimePick
+      teacherId={lesson.teacherId}
+      minutes={(Date.parse(lesson.endsAt) - Date.parse(lesson.startsAt)) / 60_000}
+      day={p.preferredDate ?? (from && dayKey(from))}
+    />
   );
 }
 
@@ -294,19 +374,19 @@ function Payload({ of }: { of: ManagerTaskDetailDto }) {
         ]}
       />
     );
-  return <p>{summary(of)}</p>;
+  return <p>{taskText(of)}</p>;
 }
 
 function Decision({ of }: { of: ManagerTaskDetailDto }) {
   const claim = useCommand();
   const { version, taskId: id, payload: p } = of;
-  if (of.status === 'RESOLVED' || of.status === 'REJECTED') {
+  if (isClosed(of)) {
     const { note, reason } = (of.resolution ?? {}) as { note?: string; reason?: string };
     return <p>{note ?? reason ?? 'Задача закрыта.'}</p>;
   }
   if (of.leadId)
     return <p>Задача закроется сама, когда вы сделаете следующий шаг в карточке заявки.</p>;
-  if (gone(of))
+  if (escalated(of))
     return <p>Задача ушла руководителю: её не взяли вовремя. Он может вернуть её вам.</p>;
   if (of.status === 'OPEN')
     return (
@@ -339,7 +419,7 @@ function Decision({ of }: { of: ManagerTaskDetailDto }) {
             const body = {
               version,
               decision: 'APPROVE' as const,
-              newStartsAt: new Date(input.newStartsAt ?? '').toISOString(),
+              newStartsAt: pickedTime(input),
               ...(input.reason ? { reason: input.reason } : {}),
               ...(input.overrideLateRule ? { overrideLateRule: true } : {}),
             };
@@ -350,14 +430,7 @@ function Decision({ of }: { of: ManagerTaskDetailDto }) {
             );
           }}
         >
-          <Input
-            name="newStartsAt"
-            label="Новое время"
-            type="datetime-local"
-            required
-            min={localInput(new Date())}
-            defaultValue={p.preferredWindows[0] && localInput(new Date(p.preferredWindows[0].from))}
-          />
+          <NewTime of={p} />
           <Input name="reason" label="Комментарий" minLength={3} maxLength={500} />
           <Check name="overrideLateRule" label="Поздняя просьба: перенести в виде исключения" />
         </Act>

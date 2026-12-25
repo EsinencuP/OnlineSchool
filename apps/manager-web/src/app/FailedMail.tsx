@@ -19,7 +19,7 @@ export function FailedMail({ quiet = false }: { quiet?: boolean }) {
         {({ items }) =>
           items.length ? (
             <div className="table-wrap">
-              <table className="data">
+              <table className="data cards">
                 <thead>
                   <tr>
                     <th scope="col">Кому</th>
@@ -38,9 +38,11 @@ export function FailedMail({ quiet = false }: { quiet?: boolean }) {
                         <b>{x.recipientName || '—'}</b>
                         <div className="muted">{x.email ?? 'адреса нет'}</div>
                       </td>
-                      <td>{x.subject}</td>
-                      <td>{MAIL_FAILURE[x.reason] ?? x.reason}</td>
-                      <td className="num">{fmtDateTime(x.createdAt)}</td>
+                      <td data-label="Письмо">{x.subject}</td>
+                      <td data-label="Причина">{MAIL_FAILURE[x.reason] ?? x.reason}</td>
+                      <td data-label="Когда" className="num">
+                        {fmtDateTime(x.createdAt)}
+                      </td>
                       <td>
                         <Act
                           label="Отправить ещё раз"

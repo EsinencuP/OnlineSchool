@@ -10,8 +10,8 @@ export interface Found {
   to: string;
   icon?: ReactNode;
 }
-/** Finds records of a cabinet by text; pages are found by the palette itself. */
-export type Finder = (query: string, signal: AbortSignal) => Promise<Found[]>;
+/** Finds records of a cabinet by text, `null` when it could not; pages the palette finds itself. */
+export type Finder = (query: string, signal: AbortSignal) => Promise<Found[] | null>;
 
 const PAUSE_MS = 220;
 const has = (text: string, query: string) => text.toLowerCase().includes(query.toLowerCase());
@@ -47,15 +47,12 @@ export function Palette({
     const abort = new AbortController();
     setState('busy');
     const timer = setTimeout(() => {
-      find(text, abort.signal).then(
-        (found) => {
-          if (abort.signal.aborted) return;
-          setRecords(found);
-          setState('idle');
-          setAt(0);
-        },
-        () => !abort.signal.aborted && setState('failed'),
-      );
+      void find(text, abort.signal).then((found) => {
+        if (abort.signal.aborted) return;
+        setRecords(found ?? []);
+        setState(found ? 'idle' : 'failed');
+        setAt(0);
+      });
     }, PAUSE_MS);
     return () => {
       clearTimeout(timer);

@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { initials } from './format';
+import { subjectArt } from './subjects';
 
 export type Tone = 'neutral' | 'blue' | 'teal' | 'yellow' | 'coral' | 'violet' | 'navy';
 
@@ -44,6 +45,15 @@ export function Avatar({ name, size, src }: { name: string; size?: 'lg'; src?: s
       aria-hidden="true"
     >
       {initials(name)}
+    </span>
+  );
+}
+
+export function SubjectSign({ name, size = 44 }: { name: string; size?: number }) {
+  const { symbol, tone } = subjectArt(name);
+  return (
+    <span className={`subject-sign tone-${tone}`} style={{ width: size, height: size }}>
+      <img src={symbol} alt="" />
     </span>
   );
 }

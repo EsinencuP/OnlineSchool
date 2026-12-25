@@ -13,7 +13,7 @@ import {
 import { useState } from 'react';
 import { useData } from '../../api/data';
 import { fmtDate, plural } from '../../shared/format';
-import { Empty } from '../../shared/ui';
+import { Empty, SubjectSign } from '../../shared/ui';
 import { Act, Area, Check, Input, Select } from '../form';
 import { SUBJECT_EVENT, SUBJECT_STATE } from '../labels';
 import { Mark, Section, today } from '../parts';
@@ -33,11 +33,11 @@ export function PupilSubjects({ studentId }: { studentId: string }) {
       <Ready of={data} rows={3}>
         {({ items }) =>
           items.length ? (
-            <>
+            <div className="window-cols">
               {items.map((x) => (
                 <SubjectCard key={x.enrollmentId} of={x} />
               ))}
-            </>
+            </div>
           ) : (
             <section className="card">
               <Empty title="Предметов пока нет" text="Выберите предмет и преподавателя." />
@@ -60,13 +60,17 @@ function SubjectCard({ of }: { of: PupilSubjectDto }) {
   );
   const reason = <Area name="reason" label="Причина" required minLength={5} maxLength={500} />;
   return (
-    <Section title={of.subject}>
-      <div className="chips">
+    <section className="card section">
+      <div className="cell-person">
+        <SubjectSign name={of.subject} />
+        <div>
+          <h3>{of.subject}</h3>
+          <span>
+            осталось {lessons(of.remainingLessons)}, назначено {of.bookedLessons}
+          </span>
+        </div>
+        <span className="grow" />
         <Mark map={SUBJECT_STATE} code={of.state} />
-        <span className="muted">
-          оплачено и не использовано: <b className="num">{lessons(of.remainingLessons)}</b>,
-          назначено: <b className="num">{of.bookedLessons}</b>
-        </span>
       </div>
       {of.teachers.map((t) => (
         <div key={t.assignmentId} className="record">
@@ -191,7 +195,7 @@ function SubjectCard({ of }: { of: PupilSubjectDto }) {
           ))}
         </details>
       )}
-    </Section>
+    </section>
   );
 }
 

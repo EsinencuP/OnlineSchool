@@ -1,99 +1,134 @@
 import {
   getManagerAvailability,
-  getManagerDashboard,
   setManagerAvailability,
+  type FamilyReceiptDto,
+  type ManagerDashboardDto,
+  type ManagerTaskDto,
   type SetManagerAvailabilityDto,
 } from '@online-school/api-contracts';
+import {
+  CalendarClock,
+  CircleHelp,
+  Hourglass,
+  Link2Off,
+  ListTodo,
+  MessageSquareWarning,
+  Phone,
+  ReceiptText,
+  UserSearch,
+} from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useCommand } from '../../api/command';
 import { useData } from '../../api/data';
-import { KpiCard, Segmented } from '../../shared/analytics';
-import { fmtDateTime, fmtDay, plural } from '../../shared/format';
-import { Badge, Empty } from '../../shared/ui';
+import { AttentionItem, KpiCard, Segmented } from '../../shared/analytics';
+import {
+  dayKey,
+  fmtDate,
+  fmtDayLong,
+  fmtMoney,
+  fmtTime,
+  plural,
+  relative,
+} from '../../shared/format';
+import { dayName, useNow } from '../../shared/now';
+import { Avatar, Badge, Empty } from '../../shared/ui';
 import { FailedMail } from '../FailedMail';
-import { PageHead, Section } from '../parts';
+import { label, LEAD_STAGE, RECEIPT_QUESTION, TASK_TYPE } from '../labels';
+import { PageHead } from '../parts';
 import { useReceipts } from '../Payments';
 import { ProblemNote, Ready } from '../state';
+import {
+  escalated,
+  taskLink,
+  taskText,
+  useDashboard,
+  useOpenTasks,
+  usePupilName,
+  useSchedule,
+} from './data';
+import { LessonState, noLink } from './Lesson';
 
 type Status = SetManagerAvailabilityDto['status'];
 
-/** Question of the screen: whom to answer and what to finish today. */
+/** Questions of the page: whom to answer first, what goes on today, whose lessons run out. */
 export function ManagerHome() {
-  const receipts = useReceipts('CHECKING');
-  const data = useData('manager/dashboard', (o) => getManagerDashboard(undefined, o));
+  const now = useNow();
+  const today = dayKey(now);
+  const dashboard = useDashboard();
+  const tasks = useOpenTasks();
+  const checking = useReceipts('CHECKING');
+  const questions = useReceipts('QUESTION');
+  const lessons = useSchedule(today);
+  const mine = tasks.data?.items.filter((x) => !escalated(x) && x.approvalStatus === 'NONE');
+  const due = mine?.filter((x) => x.isOverdue || dayKey(x.dueAt) <= today);
+  const late = due?.filter((x) => x.isOverdue).length ?? 0;
+  const day = lessons.data?.filter((x) => x.status !== 'CANCELLED');
+  const unlinked = day?.filter((x) => noLink(x, now)).length ?? 0;
   return (
-    <div className="stack">
-      <PageHead title="Сегодня" text="Ваши заявки, ученики и задачи.">
+    <>
+      <PageHead title="Сегодня" text={fmtDayLong(now)}>
         <Availability />
       </PageHead>
-      <Ready of={data}>
-        {(x) => (
-          <>
-            <div className="kpis">
-              <KpiCard
-                label="Новые заявки"
-                value={x.leads.countsByStage.NEW}
-                context={`сегодня пришло ${x.leads.createdToday}`}
-                color="yellow"
-                to="/manager/leads"
-              />
-              <KpiCard
-                label="Просроченные задачи"
-                value={x.overdueTasks.count}
-                context={x.overdueTasks.count ? 'сделайте их первыми' : 'всё вовремя'}
-                tone={x.overdueTasks.count ? 'problem' : 'neutral'}
-                color="coral"
-                to="/manager/tasks?overdue=1"
-              />
-              <KpiCard
-                label="Оплаты ждут проверки"
-                value={receipts.data?.total ?? '—'}
-                context={receipts.data?.total ? 'откройте занятия' : 'все проверены'}
-                color="blue"
-                to="/manager/payments"
-              />
-              <KpiCard
-                label="Активные ученики"
-                value={x.students.active}
-                context={`на паузе ${x.students.frozen}`}
-                color="teal"
-                to="/manager/students"
-              />
-            </div>
-            <div className="two-col">
-              <Section title="Ближайшие уроки">
-                {x.upcomingLessons.map((l) => (
-                  <div className="line" key={l.lessonId}>
-                    <b className="num">{fmtDateTime(l.startsAt)}</b>
-                    <span>
-                      {l.studentName}, {l.teacherName}
-                    </span>
-                    {!l.hasMeetLink && <Badge tone="coral">нет ссылки</Badge>}
-                  </div>
-                ))}
-                {!x.upcomingLessons.length && (
-                  <Empty title="Уроков нет" text="В ближайшие сутки занятий не назначено." />
-                )}
-              </Section>
-              <Section title="Скоро закончится период">
-                {x.expiringSubscriptions.map((s) => (
-                  <div className="line" key={s.subscriptionId}>
-                    <b>{s.studentName}</b>
-                    <span>
-                      до {fmtDay(s.endsAt)}, осталось {s.remainingLessons}{' '}
-                      {plural(s.remainingLessons, 'урок', 'урока', 'уроков')}
-                    </span>
-                  </div>
-                ))}
-                {!x.expiringSubscriptions.length && (
-                  <Empty title="Никто не заканчивает" text="На этой неделе продлевать некого." />
-                )}
-              </Section>
-            </div>
-          </>
-        )}
-      </Ready>
+      <div className="kpis">
+        <KpiCard
+          label="Дела на сегодня"
+          value={due?.length ?? '—'}
+          context="все в срок"
+          flag={late ? `${late} ${plural(late, 'просрочено', 'просрочены', 'просрочено')}` : ''}
+          color="coral"
+          to="/manager/tasks"
+        />
+        <KpiCard
+          label="Новые заявки"
+          value={dashboard.data?.leads.countsByStage.NEW ?? '—'}
+          context={dashboard.data && `сегодня пришло ${dashboard.data.leads.createdToday}`}
+          color="yellow"
+          to="/manager/leads"
+        />
+        <KpiCard
+          label="Проверить оплату"
+          value={checking.data?.total ?? '—'}
+          context={checking.data?.total ? 'ждут сверки' : 'всё проверено'}
+          color="blue"
+          to="/manager/payments"
+        />
+        <KpiCard
+          label="Уроки сегодня"
+          value={day?.length ?? '—'}
+          context="все со ссылками"
+          flag={unlinked ? `${unlinked} без ссылки` : ''}
+          color="teal"
+          to="/manager/schedule"
+        />
+      </div>
+      <div className="cols-side home-cols">
+        <div className="stack">
+          <section className="card section">
+            <h2>Сделать сейчас</h2>
+            <Ready of={tasks} rows={6}>
+              {() => (
+                <Queue
+                  jobs={[
+                    ...taskJobs(due ?? [], now),
+                    ...linkJobs(dashboard.data),
+                    ...receiptJobs(checking.data?.items ?? [], questions.data?.items ?? []),
+                  ]}
+                />
+              )}
+            </Ready>
+          </section>
+          {dashboard.data && <Funnel of={dashboard.data.leads} />}
+        </div>
+        <div className="stack">
+          <Day of={lessons} now={now} />
+          <Ready of={dashboard} rows={3}>
+            {(x) => <Expiring of={x.expiringSubscriptions} now={now} />}
+          </Ready>
+        </div>
+      </div>
       <FailedMail quiet />
-    </div>
+    </>
   );
 }
 
@@ -118,5 +153,206 @@ function Availability() {
       />
       <ProblemNote error={command.error} />
     </div>
+  );
+}
+
+interface Job {
+  id: string;
+  tone: 'problem' | 'warn' | 'info';
+  icon: ReactNode;
+  title: string;
+  meta: string;
+  to: string;
+  action: string;
+}
+const TASK_ICON: Record<string, ReactNode> = {
+  LEAD_FOLLOWUP: <Phone size={19} />,
+  ASSIGN_TEACHER: <UserSearch size={19} />,
+  RESCHEDULE_REQUEST: <CalendarClock size={19} />,
+  CHARGE_DISPUTE: <MessageSquareWarning size={19} />,
+  SUBSCRIPTION_EXPIRING: <Hourglass size={19} />,
+  GENERAL: <ListTodo size={19} />,
+};
+
+function taskJobs(tasks: ManagerTaskDto[], now: string): Job[] {
+  // Two tasks of one request are done in the same window: the earlier one is enough here.
+  const first = tasks.filter(
+    (x, i) => !x.leadId || tasks.findIndex((y) => y.leadId === x.leadId) === i,
+  );
+  return first.map((x) => ({
+    id: x.taskId,
+    tone: x.isOverdue ? 'problem' : 'warn',
+    icon: TASK_ICON[x.type],
+    title:
+      x.type === 'GENERAL'
+        ? x.studentName
+        : `${x.studentName}: ${label(TASK_TYPE, x.type).text.toLowerCase()}`,
+    meta: [`${x.isOverdue ? 'Срок был' : 'Срок'} ${relative(x.dueAt, now)}`, taskText(x)]
+      .filter(Boolean)
+      .join('. '),
+    to: taskLink(x),
+    action: 'Открыть',
+  }));
+}
+const linkJobs = (dashboard: ManagerDashboardDto | undefined): Job[] =>
+  (dashboard?.upcomingLessons ?? [])
+    .filter((x) => !x.hasMeetLink)
+    .map((x) => ({
+      id: x.lessonId,
+      tone: 'warn',
+      icon: <Link2Off size={19} />,
+      title: `${x.studentName}: у урока нет ссылки`,
+      meta: `Начало в ${fmtTime(x.startsAt)}, ${x.teacherName}`,
+      to: `/manager/schedule?day=${dayKey(x.startsAt)}&lesson=${x.lessonId}`,
+      action: 'Добавить',
+    }));
+const receiptJobs = (checking: FamilyReceiptDto[], questions: FamilyReceiptDto[]): Job[] => [
+  ...checking.map((x): Job => ({
+    id: x.id,
+    tone: 'info',
+    icon: <ReceiptText size={19} />,
+    title: `${x.student.name}: проверить ${fmtMoney(x.amount, x.currency)}`,
+    meta: `Платёж ${fmtDate(x.paidOn)} преподавателю, ${x.teacher.name}`,
+    to: `/manager/payments?purchase=${x.allocations[0]?.purchaseId ?? ''}`,
+    action: 'Сверить',
+  })),
+  ...questions.flatMap((x): Job[] => {
+    const open = x.questions.find((q) => !q.resolvedAt);
+    if (!open || open.directorRequired) return [];
+    return [
+      {
+        id: x.id,
+        tone: 'info',
+        icon: <CircleHelp size={19} />,
+        title: `${x.student.name}: вопрос по квитанции`,
+        meta: `${RECEIPT_QUESTION[open.kind]}. ${open.note}`,
+        to: `/manager/payments?view=question&purchase=${x.allocations[0]?.purchaseId ?? ''}`,
+        action: 'Ответить',
+      },
+    ];
+  }),
+];
+
+const SHOWN = 8;
+/** One line of work: overdue first, then what cannot wait until tomorrow, then the money. */
+function Queue({ jobs }: { jobs: Job[] }) {
+  const [all, setAll] = useState(false);
+  if (!jobs.length)
+    return <Empty mood="done" title="Всё сделано" text="Новые дела появятся здесь сами." />;
+  return (
+    <>
+      <ul className="rows">
+        {jobs.slice(0, all ? undefined : SHOWN).map(({ id, ...x }) => (
+          <AttentionItem key={id} {...x} />
+        ))}
+      </ul>
+      {jobs.length > SHOWN && !all && (
+        <button type="button" className="btn btn-sm" onClick={() => setAll(true)}>
+          Показать ещё {jobs.length - SHOWN}
+        </button>
+      )}
+    </>
+  );
+}
+
+function Day({ of, now }: { of: ReturnType<typeof useSchedule>; now: string }) {
+  const name = usePupilName();
+  return (
+    <section className="card section">
+      <div className="card-head">
+        <h2>Уроки дня</h2>
+        <Link to="/manager/schedule" className="link small">
+          Расписание
+        </Link>
+      </div>
+      <Ready of={of} rows={5}>
+        {(items) =>
+          items.length ? (
+            <ol className="day-line">
+              {items.map((x) => (
+                <li key={x.lessonId} className={x.endsAt <= now ? 'past' : ''}>
+                  <Link to={`/manager/schedule?lesson=${x.lessonId}`}>
+                    <b className="num">{fmtTime(x.startsAt)}</b>
+                    <span>
+                      <b>{name(x)}</b>
+                      <span className="row-sub">{x.teacherName}</span>
+                      <LessonState of={x} now={now} />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <Empty title="Сегодня уроков нет" text="Ближайшие дни видны в расписании." />
+          )
+        }
+      </Ready>
+    </section>
+  );
+}
+
+const PATH = ['NEW', 'IN_PROGRESS', 'TRIAL', 'AWAITING_PAYMENT'] as const;
+function Funnel({ of }: { of: ManagerDashboardDto['leads'] }) {
+  return (
+    <section className="card section home-funnel">
+      <div className="card-head">
+        <h2>Путь заявок</h2>
+        <Link to="/manager/leads" className="link small">
+          Все заявки
+        </Link>
+      </div>
+      <ol className="pipeline">
+        {PATH.map((stage) => {
+          const { text, tone } = label(LEAD_STAGE, stage);
+          return (
+            <li key={stage} className={`tone-${tone}`}>
+              <b className="num">{of.countsByStage[stage]}</b>
+              <span>{text}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <p>
+        <b className="num">
+          {(of.conversion30dBp / 100).toLocaleString('ru-RU', { maximumFractionDigits: 1 })}%
+        </b>{' '}
+        заявок за 30 дней стали учениками. Пробных уроков сегодня:{' '}
+        <b className="num">{of.trialsToday}</b>.
+      </p>
+    </section>
+  );
+}
+
+function Expiring({ of, now }: { of: ManagerDashboardDto['expiringSubscriptions']; now: string }) {
+  return (
+    <section className="card section">
+      <h2>Скоро закончится период</h2>
+      {of.length ? (
+        <ul className="rows">
+          {of.map((x) => (
+            <li key={x.subscriptionId}>
+              <Link className="row" to={`/manager/students?student=${x.studentId}&tab=money`}>
+                <Avatar name={x.studentName} />
+                <span className="grow">
+                  <b>{x.studentName}</b>
+                  <span className="row-sub">
+                    {dayName(x.endsAt, now) === fmtDayLong(x.endsAt)
+                      ? `до ${fmtDate(x.endsAt)}`
+                      : `последний день ${dayName(x.endsAt, now)}`}
+                  </span>
+                </span>
+                <Badge tone={x.remainingLessons ? 'yellow' : 'coral'}>
+                  {x.remainingLessons
+                    ? `${x.remainingLessons} ${plural(x.remainingLessons, 'урок', 'урока', 'уроков')}`
+                    : 'уроков нет'}
+                </Badge>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Empty mood="done" title="Продлевать некого" text="На этой неделе все периоды действуют." />
+      )}
+    </section>
   );
 }

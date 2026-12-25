@@ -604,7 +604,11 @@ export const managerRoutes: Routes = {
     const name = (x: { id: string; name: string }) => ({ id: x.id, label: x.name });
     return {
       teachers: world.teachers.map(name),
-      students: pupilsOf(call).map(name),
+      students: [
+        ...pupilsOf(call),
+        // The API makes the card with the trial lesson, the demo only with the payment.
+        ...leadsHere(call).filter((x) => x.trialLessonId && !x.pupilId),
+      ].map(name),
       subjects: world.subjects.map((x) => ({ ...name(x), category: 'SCHOOL_EDUCATION' })),
       plans: own.sale.map((x) => ({
         id: x.id,
@@ -891,17 +895,11 @@ export const managerRoutes: Routes = {
           ...t,
           trialSlots: windows(world, t.teacherId, now, days)
             .flatMap((w) => w.free)
-            .flatMap((free) => {
-              const slots = [];
-              for (
-                let at = Math.ceil(Date.parse(free.startsAt) / HOUR) * HOUR;
-                at + TRIAL_MIN * 60_000 <= Date.parse(free.endsAt);
-                at += HOUR
-              )
-                if (at - now.getTime() >= 2 * HOUR)
-                  slots.push({ startsAt: iso(at), endsAt: iso(at + TRIAL_MIN * 60_000) });
-              return slots;
-            })
+            .map((x) => ({
+              startsAt: iso(Math.max(Date.parse(x.startsAt), now.getTime() + LEAD_MS)),
+              endsAt: x.endsAt,
+            }))
+            .filter((x) => Date.parse(x.endsAt) - Date.parse(x.startsAt) >= TRIAL_MIN * 60_000)
             .slice(0, 40),
         })),
     };

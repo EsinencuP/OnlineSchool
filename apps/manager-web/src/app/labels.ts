@@ -126,6 +126,13 @@ export const TASK_STATUS: Record<string, Label> = {
   RESOLVED: of('Сделано', 'teal'),
   REJECTED: of('Отклонено'),
 };
+export const LESSON_STATE: Record<string, Label> = {
+  SCHEDULED: of('Назначен', 'blue'),
+  STAR_PENDING: of('Ждёт итога', 'violet'),
+  CONDUCTED: of('Проведён', 'teal'),
+  CANCELLED: of('Отменён'),
+  DISPUTED: of('Спор', 'coral'),
+};
 export const CHANNEL: Record<string, string> = {
   CALL: 'Звонок',
   WHATSAPP: 'WhatsApp',

@@ -26,12 +26,15 @@ export function Receipt({ of, director }: { of: FamilyReceiptDto; director?: boo
   const open = of.questions.find((q) => !q.resolvedAt);
   const canAnswer = open && (director || !open.directorRequired);
   return (
-    <article className="record">
-      <div className="line">
-        <b className="num">{fmtMoney(of.amount, of.currency)}</b>
+    <article className="card section">
+      <div className="card-head">
+        <h3>Квитанция</h3>
         <Mark map={RECEIPT_STATE} code={state} />
-        <span className="muted">переведено {fmtDate(of.paidOn)}</span>
       </div>
+      <p className="receipt-sum">
+        <b className="num">{fmtMoney(of.amount, of.currency)}</b> переведено {fmtDate(of.paidOn)}
+      </p>
+      {state === 'CHECKING' && <p>Откройте квитанцию и сверьте сумму, получателя, счёт и дату.</p>}
       <Facts
         of={[
           ['Кто платил', of.payer.name],
@@ -63,7 +66,7 @@ export function Receipt({ of, director }: { of: FamilyReceiptDto; director?: boo
         </Notice>
       )}
       {of.questions.map((q) => (
-        <div key={q.id} className="record">
+        <div key={q.id} className="paper">
           <span>
             <b>{RECEIPT_QUESTION[q.kind]}</b>: {q.note}
           </span>
@@ -80,7 +83,7 @@ export function Receipt({ of, director }: { of: FamilyReceiptDto; director?: boo
       <div className="steps">
         <button
           type="button"
-          className="btn btn-ghost btn-sm"
+          className={`btn btn-sm${state === 'CHECKING' ? '' : ' btn-ghost'}`}
           onClick={() => void openFile((o) => getFamilyReceiptDocumentUrl(id, o))}
         >
           Открыть квитанцию

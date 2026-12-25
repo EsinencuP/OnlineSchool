@@ -1,37 +1,13 @@
 import type { HomeworkItemDto, LessonCardDto } from '@online-school/api-contracts';
 import { CircleCheck, Clock, Hourglass, PenLine, TriangleAlert, Video } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { dayKey, fmtDay, fmtDayLong, fmtTime, fmtWeekday, relative } from '../../shared/format';
-import { subjectArt } from '../../shared/subjects';
+import { dayName } from '../../shared/now';
 import { Badge } from '../../shared/ui';
 import { LEVEL_ORDER, LEVELS, type Level } from './data';
 
-/** The time of the screen; a countdown and the join button must not wait for a reload. */
-export function useNow(every = 20_000) {
-  const [now, setNow] = useState(() => new Date().toISOString());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date().toISOString()), every);
-    return () => clearInterval(timer);
-  }, [every]);
-  return now;
-}
+export { dayName, useNow } from '../../shared/now';
+export { SubjectSign } from '../../shared/ui';
 
-export const SubjectSign = ({ name, size = 44 }: { name: string; size?: number }) => {
-  const { symbol, tone } = subjectArt(name);
-  return (
-    <span className={`subject-sign tone-${tone}`} style={{ width: size, height: size }}>
-      <img src={symbol} alt="" />
-    </span>
-  );
-};
-
-/** "сегодня", "завтра" or the date: a child thinks in days, not in numbers. */
-export function dayName(iso: string, now: string) {
-  const day = dayKey(iso);
-  if (day === dayKey(now)) return 'сегодня';
-  if (day === dayKey(new Date(Date.parse(now) + 86_400_000).toISOString())) return 'завтра';
-  return fmtDayLong(iso);
-}
 /** Short form for a badge: "сегодня", "завтра" or "до вс, 27 дек". */
 const dueDay = (iso: string, now: string) => {
   const name = dayName(iso, now);

@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react';
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { SchoolRequestOptions, ClientError } from '@online-school/api-contracts';
 import type { Result } from '@online-school/shared';
@@ -6,6 +7,7 @@ import { notify } from '../api/toasts';
 import { dayKey } from '../shared/format';
 import { Badge } from '../shared/ui';
 import { label, type Label } from './labels';
+import { useUrl } from './url';
 
 export function PageHead({
   title,
@@ -24,6 +26,23 @@ export function PageHead({
       </div>
       {children && <div className="actions">{children}</div>}
     </header>
+  );
+}
+
+/** Search of a list by a name or a phone; the text lives in the address like other filters. */
+export function SearchField({ text = 'Имя или телефон' }: { text?: string }) {
+  const url = useUrl();
+  return (
+    <label className="filter-search">
+      <Search size={18} aria-hidden="true" />
+      <span className="sr-only">Поиск: {text.toLowerCase()}</span>
+      <input
+        type="search"
+        value={url.get('q')}
+        placeholder={text}
+        onChange={(e) => url.set({ q: e.target.value || null })}
+      />
+    </label>
   );
 }
 

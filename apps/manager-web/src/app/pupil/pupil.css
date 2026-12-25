@@ -1,0 +1,57 @@
+/* The card of a pupil and the money of the family, shared by the manager and the director. */
+@layer cabinet {
+  .measure {
+    display: grid;
+    gap: 7px;
+  }
+  .receipt-sum b {
+    display: block;
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1.2;
+  }
+
+  /* What is left before the first lesson: done, next, later. */
+  .start-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: 10px;
+  }
+  .start-steps li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    line-height: 1.3;
+  }
+  .start-steps .link {
+    text-align: left;
+  }
+  .start-mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    background: var(--surface-3);
+    font-weight: 650;
+  }
+  .start-steps .done {
+    color: var(--muted);
+  }
+  .start-steps .done .start-mark {
+    background: var(--teal-tile);
+    color: var(--ink);
+  }
+  .start-steps .next {
+    background: var(--yellow-tint);
+  }
+  .start-steps .next .start-mark {
+    background: var(--yellow-tile);
+  }
+}

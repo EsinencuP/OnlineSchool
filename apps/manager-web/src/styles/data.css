@@ -40,6 +40,25 @@
     outline: 3px solid var(--focus);
     outline-offset: -3px;
   }
+  .group-row th {
+    padding: 18px 10px 8px;
+    color: var(--ink);
+    font-size: var(--text-md);
+    font-weight: 650;
+  }
+  tbody:first-of-type .group-row th {
+    padding-top: 10px;
+  }
+  .group-row span {
+    margin-left: 4px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .cell-text {
+    display: block;
+    max-width: 62ch;
+    margin-top: 4px;
+  }
   .cell-person {
     display: flex;
     align-items: center;
@@ -90,6 +109,17 @@
       border-radius: var(--radius);
       background: var(--surface-2);
     }
+    .data.cards tr:has(.cell-act) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .data.cards .cell-main,
+    .data.cards .cell-act {
+      grid-row: 1;
+      align-items: center;
+    }
+    .data.cards td:not(.cell-main, .cell-act) {
+      grid-column: 1 / -1;
+    }
     .data.cards td {
       display: flex;
       flex-wrap: wrap;
@@ -105,10 +135,21 @@
       color: var(--muted);
       font-size: var(--text-sm);
     }
+    .data.cards .group-row {
+      padding: 8px 4px 0;
+      background: none;
+    }
+    .data.cards .group-row th {
+      padding: 0;
+      border: 0;
+    }
+    .data.cards .cell-wide {
+      display: block;
+    }
     .data.cards td:empty {
       display: none;
     }
-    .data.cards td > .btn {
+    .data.cards td:not(.cell-act) > .btn {
       flex: 1 1 100%;
     }
   }
@@ -525,6 +566,21 @@
   }
   .kcard.overdue {
     box-shadow: inset 5px 0 0 var(--coral);
+  }
+  .kcol-head h2 {
+    font-size: var(--text-md);
+  }
+  .kcol-count {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+  }
+  .kcard > .badge {
+    justify-self: start;
+  }
+  .kcard .meta.plain {
+    color: var(--ink);
   }
   .kcard .meta {
     display: flex;

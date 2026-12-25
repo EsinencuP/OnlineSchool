@@ -172,6 +172,11 @@ export const LESSON_PRICE = 35_000;
 const PERIOD_DAYS = 60;
 const PDF_HASH = null;
 
+export const without = <T extends object, K extends keyof T>(x: T, key: K): Omit<T, K> => {
+  const rest: Partial<T> = { ...x };
+  delete rest[key];
+  return rest as Omit<T, K>;
+};
 export const isOpen = (x: Task) => x.status === 'OPEN' || x.status === 'IN_PROGRESS';
 export const isOverdue = (x: Task, now: Date) => isOpen(x) && Date.parse(x.dueAt) < now.getTime();
 export const managerName = (world: World, id: string) => byId(world.managers, id)?.name ?? '';
@@ -743,8 +748,10 @@ function createOffice(world: World, now: Date): Office {
     })),
   );
   const revision = (kind: ContractDto['kind']) => {
-    const { current: _, ...x } = revisions.find((r) => r.kind === kind && r.locale === 'ru')!;
-    return x;
+    return without(
+      revisions.find((r) => r.kind === kind && r.locale === 'ru')!,
+      'current',
+    );
   };
   const contracts: ContractDto[] = [];
   const sign = (
