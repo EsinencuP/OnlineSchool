@@ -98,6 +98,7 @@ enum CrmTaskStatus {
 
 // Owner: Student registry / Relations. Contacts never identify/deduplicate a person.
 model Student {
+  contracts Contract[]
   meet_spaces TeacherMeetSpace[]
   meet_operations TeacherMeetOperation[]
   manager_requests ManagerRequest[] @relation("RequestStudent")
@@ -246,6 +247,7 @@ model StudentNotification {
 
 // A representative is a person, never a separate parent login.
 model Representative {
+  contracts Contract[]
   id          String    @id @default(uuid()) @db.Uuid
   full_name   String // PII
   phone       String? // PII; family members may share contacts
@@ -280,6 +282,7 @@ model StudentRepresentativeLink {
   verified_by    StaffAccount?              @relation("RelationVerifiedBy", fields: [verified_by_staff_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_relation_verifier")
   verifications  RelationshipVerification[] @relation("RelationVerifications")
 
+  @@unique([student_id, representative_id], map: "uq_relation_verified_open", where: raw("verification_status = 'VERIFIED' AND valid_to IS NULL"))
   @@index([student_id, verification_status])
   @@index([representative_id])
   @@index([verified_by_staff_id])
@@ -352,6 +355,10 @@ model RelationshipVerification {
 // Owner: Identity / Access. Shared technical principal avoids polymorphic auth FKs.
 // Profile kind is enforced by composite FKs and SQL CHECKs, not inferred from contacts.
 model AuthAccount {
+  recorded_acceptances TermsAcceptance[]
+  submitted_executor_statuses TeacherExecutorStatus[]
+  submitted_requisites TeacherRequisites[]
+  staff_invitations StaffInvitation[]
   email_verified_at     DateTime?             @db.Timestamptz(3)
   student_email_changes StudentEmailChange[]
   report_reads          EducationReportRead[]
@@ -451,6 +458,18 @@ model StudentAccount {
 }
 
 model StaffAccount {
+  sent_invitations StaffInvitation[]
+  decided_executor_statuses TeacherExecutorStatus[]
+  decided_requisites TeacherRequisites[]
+  responsible_candidates TeacherCandidate[] @relation("CandidateResponsible")
+  decided_candidates TeacherCandidate[] @relation("CandidateDecider")
+  candidate_steps TeacherCandidateStep[]
+  teacher_admissions TeacherAdmission[]
+  published_operator_versions OperatorVersion[] @relation("OperatorVersionPublisher")
+  published_contract_revisions ContractRevision[] @relation("ContractRevisionPublisher")
+  checked_contracts Contract[] @relation("ContractChecker")
+  ended_contracts Contract[] @relation("ContractEnder")
+  checked_contract_ends Contract[] @relation("ContractEndChecker")
   proposed_allocation_corrections PaymentAllocationCorrection[] @relation("AllocationCorrectionProposer")
   decided_allocation_corrections  PaymentAllocationCorrection[] @relation("AllocationCorrectionDecider")
   retired_meet_spaces TeacherMeetSpace[]
@@ -523,6 +542,15 @@ model StaffAccount {
 }
 
 model TeacherAccount {
+  admission_required Boolean @default(false)
+  terms_acceptances TermsAcceptance[]
+  executor_statuses TeacherExecutorStatus[]
+  requisites TeacherRequisites[]
+  candidate TeacherCandidate?
+  admission TeacherAdmission?
+  contracts Contract[]
+  course_groups  CourseGroup[]
+  group_sessions GroupSession[]
   meet_spaces TeacherMeetSpace[]
   meet_operations TeacherMeetOperation[]
   meet_oauth_challenge TeacherMeetOAuthChallenge?
@@ -1028,7 +1056,17 @@ enum PayoutAttemptStatus {
   RETURNED
 }
 
+enum SubjectCategory {
+  SCHOOL_EDUCATION
+  FUTURE_SKILLS
+
+  @@map("subject_category")
+}
+
 model Subject {
+  candidates TeacherCandidateSubject[]
+  category SubjectCategory?
+  courses  Course[]
   leads Lead[]
   material_permissions                    FilePermission[]           @relation("MaterialSubject")
   id                                      String                     @id @default(uuid()) @db.Uuid
@@ -1044,7 +1082,93 @@ model Subject {
   @@map("subjects")
 }
 
+enum CourseGroupStatus {
+  RECRUITING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+
+  @@map("course_group_status")
+}
+
+/// Terms of a group course; a change of terms is a new course.
+model Course {
+  id                  String        @id @default(uuid()) @db.Uuid
+  subject_id          String        @db.Uuid
+  lesson_count        Int           @default(24)
+  lessons_per_month   Int           @default(8)
+  lesson_duration_min Int           @default(90)
+  min_start_size      Int           @default(3)
+  max_size            Int           @default(5)
+  join_days           Int           @default(14)
+  archived_at         DateTime?     @db.Timestamptz(3)
+  source_operation_id String        @unique @db.Uuid
+  created_at          DateTime      @default(now()) @db.Timestamptz(3)
+  subject_ref         Subject       @relation(fields: [subject_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_course_subject")
+  groups              CourseGroup[]
+
+  @@index([subject_id])
+  @@map("courses")
+}
+
+model CourseGroup {
+  id                  String            @id @default(uuid()) @db.Uuid
+  course_id           String            @db.Uuid
+  teacher_id          String?           @db.Uuid
+  status              CourseGroupStatus @default(RECRUITING)
+  started_at          DateTime?         @db.Timestamptz(3)
+  finished_at         DateTime?         @db.Timestamptz(3)
+  source_operation_id String            @unique @db.Uuid
+  created_at          DateTime          @default(now()) @db.Timestamptz(3)
+  course_ref          Course            @relation(fields: [course_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_course_group_course")
+  teacher_ref         TeacherAccount?   @relation(fields: [teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_course_group_teacher")
+  memberships         GroupMembership[]
+  sessions            GroupSession[]
+
+  @@index([course_id])
+  @@index([teacher_id])
+  @@map("course_groups")
+}
+
+model GroupMembership {
+  id                  String                   @id @default(uuid()) @db.Uuid
+  group_id            String                   @db.Uuid
+  enrollment_id       String                   @db.Uuid
+  joined_at           DateTime                 @db.Timestamptz(3)
+  left_at             DateTime?                @db.Timestamptz(3)
+  leave_reason        String?
+  source_operation_id String                   @unique @db.Uuid
+  created_at          DateTime                 @default(now()) @db.Timestamptz(3)
+  group_ref           CourseGroup              @relation(fields: [group_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_group_membership_group")
+  enrollment_ref      StudentSubjectEnrollment @relation(fields: [enrollment_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_group_membership_enrollment")
+
+  @@unique([enrollment_id], map: "uq_current_group_membership", where: raw("left_at IS NULL"))
+  @@index([group_id])
+  @@map("group_memberships")
+}
+
+/// Common time and teacher of a group lesson; each child has an own LessonOccurrence in it.
+model GroupSession {
+  id                  String             @id @default(uuid()) @db.Uuid
+  group_id            String             @db.Uuid
+  number              Int
+  teacher_id          String             @db.Uuid
+  scheduled_at        DateTime           @db.Timestamptz(3)
+  scheduled_end_at    DateTime           @db.Timestamptz(3)
+  cancelled_at        DateTime?          @db.Timestamptz(3)
+  source_operation_id String             @unique @db.Uuid
+  created_at          DateTime           @default(now()) @db.Timestamptz(3)
+  group_ref           CourseGroup        @relation(fields: [group_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_group_session_group")
+  teacher_ref         TeacherAccount     @relation(fields: [teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_group_session_teacher")
+  lessons             LessonOccurrence[]
+
+  @@unique([group_id, number], map: "uq_group_session_number", where: raw("cancelled_at IS NULL"))
+  @@index([teacher_id, scheduled_at])
+  @@map("group_sessions")
+}
+
 model StudentSubjectEnrollment {
+  group_memberships GroupMembership[]
   managed_subscriptions ManagerSubscription[]
   skill_audit_logs SkillAuditLog[]
   skill_snapshots  SkillSnapshot[]
@@ -1228,6 +1352,9 @@ model RecurringSlot {
 }
 
 model LessonOccurrence {
+  group_session_id String?       @db.Uuid
+  group_session    GroupSession? @relation(fields: [group_session_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_lesson_group_session")
+  @@unique([group_session_id, enrollment_id], map: "uq_group_session_enrollment")
   admission_start LessonAdmissionStart?
   outcome_dispute_decision LessonOutcomeDisputeDecision?
   financial_period_disputes FinancialPeriodDispute[]
@@ -1361,6 +1488,8 @@ model LessonActualOutcome {
 }
 
 model SaleCondition {
+  category SubjectCategory?
+  lesson_duration_min Int?
   published_by_id String? @db.Uuid
   publication_basis String?
   retired_by_id String? @db.Uuid
@@ -2383,6 +2512,7 @@ model EducationReport {
 }
 
 model S3Object {
+  private_document PrivateDocument?
   avatar_students                 Student[]                      @relation("StudentAvatar")
   file_name                       String? // Private display name; never used as the object key
   homework_upload                 HomeworkUpload?
@@ -3014,4 +3144,306 @@ model ManagerRequest {
   permission   TemporaryAccessPermission? @relation("RequestPermission", fields: [permission_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "manager_requests_permission_id_fkey")
 
   @@map("manager_requests")
+}
+
+enum ContractKind {
+  TEACHER_OPERATOR
+  TEACHER_FAMILY
+  PLATFORM_TERMS
+  DATA_CONSENT
+  TEACHER_RULES
+
+  @@map("contract_kind")
+}
+
+enum PrivateDocumentKind {
+  CONTRACT
+  CONSENT
+  EXECUTOR_STATUS
+  RECEIPT
+  APPLICATION
+  REFUND_PROOF
+
+  @@map("private_document_kind")
+}
+
+model StaffInvitation {
+  id            String       @id @default(uuid()) @db.Uuid
+  account_id    String       @db.Uuid
+  token_hash    String       @unique @db.Char(64) // AUTH_SECRET: SHA-256 of a one-time token
+  created_by_id String       @db.Uuid
+  created_at    DateTime     @default(now()) @db.Timestamptz(3)
+  expires_at    DateTime     @db.Timestamptz(3)
+  accepted_at   DateTime?    @db.Timestamptz(3)
+  revoked_at    DateTime?    @db.Timestamptz(3)
+  account       AuthAccount  @relation(fields: [account_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_staff_invitation_account")
+  created_by    StaffAccount @relation(fields: [created_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_staff_invitation_author")
+
+  @@unique([account_id], map: "uq_staff_invitation_open", where: raw("accepted_at IS NULL AND revoked_at IS NULL"))
+  @@index([account_id, created_at])
+  @@index([created_by_id])
+  @@map("staff_invitations")
+}
+
+model OperatorVersion {
+  id                  String       @id @default(uuid()) @db.Uuid
+  legal_name          String
+  legal_form          String
+  registration_number String?
+  valid_from          DateTime     @db.Timestamptz(3)
+  valid_to            DateTime?    @db.Timestamptz(3)
+  published_by_id     String       @db.Uuid
+  source_operation_id String       @unique @db.Uuid
+  created_at          DateTime     @default(now()) @db.Timestamptz(3)
+  published_by_ref    StaffAccount @relation("OperatorVersionPublisher", fields: [published_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_operator_version_publisher")
+  contracts           Contract[]
+
+  @@index([published_by_id])
+  @@map("operator_versions")
+}
+
+model ContractRevision {
+  id                  String       @id @default(uuid()) @db.Uuid
+  kind                ContractKind
+  revision            String
+  locale              String       @db.VarChar(2)
+  published_at        DateTime     @db.Timestamptz(3)
+  published_by_id     String       @db.Uuid
+  source_operation_id String       @unique @db.Uuid
+  created_at          DateTime     @default(now()) @db.Timestamptz(3)
+  published_by_ref    StaffAccount @relation("ContractRevisionPublisher", fields: [published_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_revision_publisher")
+  text_sha256         String?      @db.Char(64)
+  document_id         String?      @unique @db.Uuid
+  marks               String[]     @default([])
+  required_marks      String[]     @default([])
+  document_ref        PrivateDocument? @relation(fields: [document_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_revision_document")
+  acceptances         TermsAcceptance[]
+  contracts           Contract[]
+
+  @@unique([kind, revision, locale])
+  @@unique([id, kind])
+  @@index([published_by_id])
+  @@map("contract_revisions")
+}
+
+model PrivateDocument {
+  contract_revision ContractRevision?
+  executor_status TeacherExecutorStatus?
+  id           String              @id @db.Uuid
+  kind         PrivateDocumentKind
+  staging_key  String              @unique
+  expires_at   DateTime            @db.Timestamptz(3)
+  confirmed_at DateTime?           @db.Timestamptz(3)
+  created_at   DateTime            @default(now()) @db.Timestamptz(3)
+  file_ref     S3Object            @relation(fields: [id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_private_document_file")
+  contract     Contract?           @relation("ContractDocument")
+  ended_contract Contract?         @relation("ContractEndDocument")
+
+  @@index([expires_at, id])
+  @@map("private_documents")
+}
+
+model Contract {
+  acceptance TermsAcceptance?
+  admissions TeacherAdmission[]
+  id                   String           @id @default(uuid()) @db.Uuid
+  kind                 ContractKind
+  revision_id          String           @db.Uuid
+  operator_version_id  String?          @db.Uuid
+  teacher_id           String?          @db.Uuid
+  representative_id    String?          @db.Uuid
+  student_id           String?          @db.Uuid
+  document_id          String           @unique @db.Uuid
+  signed_on            DateTime         @db.Date
+  valid_from           DateTime         @db.Timestamptz(3)
+  checked_by_id        String           @db.Uuid
+  ended_at             DateTime?        @db.Timestamptz(3)
+  end_reason           String?
+  ended_by_id          String?          @db.Uuid
+  end_document_id      String?          @unique @db.Uuid
+  end_checked_by_id    String?          @db.Uuid
+  end_checked_at       DateTime?        @db.Timestamptz(3)
+  end_check_note       String?
+  source_operation_id  String           @unique @db.Uuid
+  created_at           DateTime         @default(now()) @db.Timestamptz(3)
+  revision_ref         ContractRevision @relation(fields: [revision_id, kind], references: [id, kind], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_revision")
+  operator_version_ref OperatorVersion? @relation(fields: [operator_version_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_operator")
+  teacher_ref          TeacherAccount?  @relation(fields: [teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_teacher")
+  representative_ref   Representative?  @relation(fields: [representative_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_representative")
+  student_ref          Student?         @relation(fields: [student_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_student")
+  end_document_ref     PrivateDocument? @relation("ContractEndDocument", fields: [end_document_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_end_document")
+  end_checked_by_ref   StaffAccount?    @relation("ContractEndChecker", fields: [end_checked_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_end_checker")
+  document_ref         PrivateDocument  @relation("ContractDocument", fields: [document_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_document")
+  checked_by_ref       StaffAccount     @relation("ContractChecker", fields: [checked_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_checker")
+  ended_by_ref         StaffAccount?    @relation("ContractEnder", fields: [ended_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_contract_ender")
+
+  @@index([revision_id, kind])
+  @@index([operator_version_id])
+  @@index([teacher_id])
+  @@index([representative_id])
+  @@index([student_id])
+  @@index([checked_by_id])
+  @@index([ended_by_id])
+  @@index([end_checked_by_id])
+  @@map("contracts")
+}
+
+model TermsAcceptance {
+  id                  String           @id @default(uuid()) @db.Uuid
+  revision_id         String           @db.Uuid
+  text_sha256         String?          @db.Char(64)
+  contract_id         String?          @unique @db.Uuid
+  teacher_id          String?          @db.Uuid
+  marks               String[]
+  accepted_at         DateTime         @db.Timestamptz(3)
+  recorded_by_id      String           @db.Uuid
+  source_operation_id String           @unique @db.Uuid
+  created_at          DateTime         @default(now()) @db.Timestamptz(3)
+  revision            ContractRevision @relation(fields: [revision_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_terms_acceptance_revision")
+  contract            Contract?        @relation(fields: [contract_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_terms_acceptance_contract")
+  teacher             TeacherAccount?  @relation(fields: [teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_terms_acceptance_teacher")
+  recorded_by         AuthAccount      @relation(fields: [recorded_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_terms_acceptance_recorder")
+
+  @@unique([teacher_id, revision_id])
+  @@index([revision_id])
+  @@index([recorded_by_id])
+  @@map("terms_acceptances")
+}
+
+model TeacherExecutorStatus {
+  id                  String         @id @default(uuid()) @db.Uuid
+  teacher_id          String         @db.Uuid
+  legal_form          String
+  activity            String
+  registration_number String? // PII
+  document_id         String?        @unique @db.Uuid
+  check_due_on        DateTime?      @db.Date
+  submitted_by_id     String         @db.Uuid
+  decision            String?
+  decided_by_id       String?        @db.Uuid
+  decided_at          DateTime?      @db.Timestamptz(3)
+  decision_reason     String?
+  valid_from          DateTime?      @db.Timestamptz(3)
+  valid_to            DateTime?      @db.Timestamptz(3)
+  source_operation_id String         @unique @db.Uuid
+  created_at          DateTime       @default(now()) @db.Timestamptz(3)
+  document_ref        PrivateDocument? @relation(fields: [document_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_executor_status_document")
+  teacher             TeacherAccount @relation(fields: [teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_executor_status_teacher")
+  submitted_by        AuthAccount    @relation(fields: [submitted_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_executor_status_author")
+  decided_by          StaffAccount?  @relation(fields: [decided_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_executor_status_decider")
+  admissions          TeacherAdmission[]
+
+  @@unique([teacher_id], map: "uq_executor_status_pending", where: raw("decision IS NULL"))
+  @@index([teacher_id, created_at])
+  @@index([submitted_by_id])
+  @@index([decided_by_id])
+  @@map("teacher_executor_statuses")
+}
+
+model TeacherRequisites {
+  id                  String         @id @default(uuid()) @db.Uuid
+  teacher_id          String         @db.Uuid
+  beneficiary_name    String // PII
+  account_number      String // PII
+  bank_name           String
+  teacher_confirmed_at DateTime?     @db.Timestamptz(3)
+  submitted_by_id     String         @db.Uuid
+  decision            String?
+  decided_by_id       String?        @db.Uuid
+  decided_at          DateTime?      @db.Timestamptz(3)
+  decision_reason     String?
+  valid_from          DateTime?      @db.Timestamptz(3)
+  valid_to            DateTime?      @db.Timestamptz(3)
+  source_operation_id String         @unique @db.Uuid
+  created_at          DateTime       @default(now()) @db.Timestamptz(3)
+  teacher             TeacherAccount @relation(fields: [teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_teacher_requisites_teacher")
+  submitted_by        AuthAccount    @relation(fields: [submitted_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_teacher_requisites_author")
+  decided_by          StaffAccount?  @relation(fields: [decided_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_teacher_requisites_decider")
+  admissions          TeacherAdmission[]
+
+  @@unique([teacher_id], map: "uq_teacher_requisites_pending", where: raw("decision IS NULL"))
+  @@index([teacher_id, created_at])
+  @@index([submitted_by_id])
+  @@index([decided_by_id])
+  @@map("teacher_requisites")
+}
+
+model TeacherCandidate {
+  id                  String                    @id @default(uuid()) @db.Uuid
+  full_name           String // PII
+  email               String // PII
+  phone               String? // PII
+  experience          String?
+  responsible_id      String                    @db.Uuid
+  decision            String?
+  decided_by_id       String?                   @db.Uuid
+  decided_at          DateTime?                 @db.Timestamptz(3)
+  decision_reason     String?
+  teacher_id          String?                   @unique @db.Uuid
+  source_operation_id String                    @unique @db.Uuid
+  created_at          DateTime                  @default(now()) @db.Timestamptz(3)
+  responsible         StaffAccount              @relation("CandidateResponsible", fields: [responsible_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_teacher_candidate_responsible")
+  decided_by          StaffAccount?             @relation("CandidateDecider", fields: [decided_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_teacher_candidate_decider")
+  teacher             TeacherAccount?           @relation(fields: [teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_teacher_candidate_teacher")
+  subjects            TeacherCandidateSubject[]
+  steps               TeacherCandidateStep[]
+
+  @@unique([email], map: "uq_teacher_candidate_open", where: raw("decision IS NULL"))
+  @@index([email])
+  @@index([responsible_id])
+  @@index([decided_by_id])
+  @@map("teacher_candidates")
+}
+
+model TeacherCandidateSubject {
+  candidate_id String           @db.Uuid
+  subject_id   String           @db.Uuid
+  candidate    TeacherCandidate @relation(fields: [candidate_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_candidate_subject_candidate")
+  subject      Subject          @relation(fields: [subject_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_candidate_subject_subject")
+
+  @@id([candidate_id, subject_id])
+  @@index([subject_id])
+  @@map("teacher_candidate_subjects")
+}
+
+model TeacherCandidateStep {
+  id                  String           @id @default(uuid()) @db.Uuid
+  candidate_id        String           @db.Uuid
+  step                String
+  passed              Boolean
+  note                String
+  held_at             DateTime         @db.Timestamptz(3)
+  recorded_by_id      String           @db.Uuid
+  source_operation_id String           @unique @db.Uuid
+  created_at          DateTime         @default(now()) @db.Timestamptz(3)
+  candidate           TeacherCandidate @relation(fields: [candidate_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_candidate_step_candidate")
+  recorded_by         StaffAccount     @relation(fields: [recorded_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_candidate_step_author")
+
+  @@index([candidate_id, created_at])
+  @@index([recorded_by_id])
+  @@map("teacher_candidate_steps")
+}
+
+model TeacherAdmission {
+  id                  String                @id @default(uuid()) @db.Uuid
+  teacher_id          String                @unique @db.Uuid
+  executor_status_id  String                @db.Uuid
+  requisites_id       String                @db.Uuid
+  contract_id         String                @db.Uuid
+  note                String?
+  admitted_by_id      String                @db.Uuid
+  admitted_at         DateTime              @db.Timestamptz(3)
+  source_operation_id String                @unique @db.Uuid
+  created_at          DateTime              @default(now()) @db.Timestamptz(3)
+  teacher             TeacherAccount        @relation(fields: [teacher_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_teacher_admission_teacher")
+  executor_status     TeacherExecutorStatus @relation(fields: [executor_status_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_teacher_admission_status")
+  requisites          TeacherRequisites     @relation(fields: [requisites_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_teacher_admission_requisites")
+  contract            Contract              @relation(fields: [contract_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_teacher_admission_contract")
+  admitted_by         StaffAccount          @relation(fields: [admitted_by_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "fk_teacher_admission_director")
+
+  @@index([executor_status_id])
+  @@index([requisites_id])
+  @@index([contract_id])
+  @@index([admitted_by_id])
+  @@map("teacher_admissions")
 }

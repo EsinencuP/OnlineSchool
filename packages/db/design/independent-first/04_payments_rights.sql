@@ -140,7 +140,7 @@ BEGIN
     RAISE EXCEPTION 'Verified receipt is immutable' USING ERRCODE='23514', CONSTRAINT='ck_verified_receipt_immutable';
   END IF;
   SELECT * INTO target FROM teacher_requisites WHERE id = NEW.requisites_id;
-  IF target.teacher_id <> NEW.executor_teacher_id OR target.verified_at IS NULL THEN
+  IF target.teacher_id <> NEW.executor_teacher_id OR target.valid_from IS NULL THEN
     RAISE EXCEPTION 'Verified requisites of this teacher required' USING ERRCODE='23514', CONSTRAINT='ck_receipt_requisites';
   END IF;
   IF NEW.verified_at IS NOT NULL THEN PERFORM assert_active_staff(NEW.verified_by_id, NEW.verified_at, ARRAY['MANAGER','DIRECTOR']); END IF;
