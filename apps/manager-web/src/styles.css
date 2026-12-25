@@ -1749,16 +1749,17 @@ tbody tr:focus-visible td {
   display: block;
 }
 
-/* subject illustrations: one aspect ratio (244x190), three sizes */
+/* Subject illustrations and square navigation glyphs */
 .subject-art {
   display: block;
-  aspect-ratio: 244 / 190;
+  aspect-ratio: 410 / 320;
   height: auto;
   object-fit: contain;
   flex: none;
 }
 .subject-art.xs {
-  width: 34px;
+  width: 24px;
+  aspect-ratio: 1;
 }
 .subject-art.sm {
   width: 56px;
@@ -1768,18 +1769,20 @@ tbody tr:focus-visible td {
 }
 .tile .subject-art.lg {
   position: absolute;
-  right: 10px;
-  top: 12px;
-  bottom: 12px;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
   height: auto;
-  width: 46%;
+  width: var(--subject-art-width);
   aspect-ratio: auto;
   object-fit: contain;
   object-position: right center;
   pointer-events: none;
 }
 .tile.has-art {
-  padding-right: 48%;
+  --subject-art-width: clamp(44px, min(42%, 100% - 150px), 152px);
+  padding-right: calc(var(--subject-art-width) + 24px);
+  overflow-wrap: anywhere;
 }
 
 /* KPI tiles: v1 tiles with a precise number, context and a link to records */

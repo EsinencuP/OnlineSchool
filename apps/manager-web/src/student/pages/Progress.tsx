@@ -1,7 +1,7 @@
 import { CircleCheck } from 'lucide-react';
 import { useState } from 'react';
 import { fmtDay } from '../../shared/format';
-import { SUBJECT_ICON } from '../../shared/subjects';
+import { SUBJECT_SYMBOL } from '../../shared/subjects';
 import { Badge, Bar } from '../../shared/ui';
 import { SKILL_STAGES, skillStatus } from '../labels';
 import { useStudent } from '../store';
@@ -36,7 +36,7 @@ export function StudentProgress() {
             aria-pressed={subject === s}
             onClick={() => setSubject(s)}
           >
-            <img src={SUBJECT_ICON[s]} alt="" className="subject-art xs" />
+            <img src={SUBJECT_SYMBOL[s]} alt="" className="subject-art xs" />
             {s}
           </button>
         ))}
