@@ -11,6 +11,7 @@ import { at } from '../finance/finance-common.js';
 import { FinanceAccess } from '../finance/finance-access.service.js';
 import { PeriodsService } from '../finance/periods.service.js';
 import {
+  commissioned,
   openPeriodDisputes,
   periodClosureBlockers,
   periodDisputesRevision,
@@ -212,7 +213,7 @@ export class DirectorPayrollService {
       SELECT
         (SELECT count(*) FROM lesson_occurrences l LEFT JOIN lesson_actual_outcomes o ON o.lesson_occurrence_id = l.id
           LEFT JOIN teacher_accruals a ON a.lesson_actual_outcome_id = o.id
-          WHERE l.status = 'CONDUCTED' AND (o.id IS NULL OR a.id IS NULL) ${lessonRange})::int AS unaccrued,
+          WHERE l.status = 'CONDUCTED' AND (o.id IS NULL OR (a.id IS NULL AND NOT ${commissioned})) ${lessonRange})::int AS unaccrued,
         (SELECT count(*) FROM lesson_occurrences l WHERE l.status = 'DISPUTED' ${lessonRange})::int AS disputed,
         (SELECT count(*) FROM payout_attempts pa WHERE pa.status IN ('PENDING','UNKNOWN') ${attemptRange})::int AS attempts,
         (SELECT count(*) FROM ledger_entries e WHERE e.published_at IS NULL
@@ -393,7 +394,7 @@ export class DirectorPayrollService {
         LEFT JOIN teacher_accounts t ON t.id = l.scheduled_teacher_id
         LEFT JOIN student_subject_enrollments en ON en.id = l.enrollment_id
         LEFT JOIN students s ON s.id = en.student_id
-        WHERE (l.status = 'DISPUTED' OR (l.status = 'CONDUCTED' AND (o.id IS NULL OR a.id IS NULL))) ${lessonRange}
+        WHERE (l.status = 'DISPUTED' OR (l.status = 'CONDUCTED' AND (o.id IS NULL OR (a.id IS NULL AND NOT ${commissioned})))) ${lessonRange}
         ORDER BY l.scheduled_at, l.id LIMIT ${CAP * 2}`);
       const attempts = await this.db.client.$queryRaw<
         {

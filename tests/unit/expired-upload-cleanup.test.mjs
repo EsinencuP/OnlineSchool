@@ -166,11 +166,17 @@ test('the storage adapter deletes canonical keys in the configured bucket only',
   try {
     await storage.deleteExpiredUpload(material);
     await storage.deleteExpiredUpload(file);
+    await storage.deleteExpiredUpload({ ...file, scope: 'documents' });
     expect(send.mock.calls.map(([command]) => command.input)).toEqual([
       { Bucket: bucket, Key: `materials/incoming/${material.fileId}` },
       { Bucket: bucket, Key: `homework/incoming/${file.fileId}` },
       { Bucket: bucket, Key: `homework/final/${file.fileId}` },
+      { Bucket: bucket, Key: `documents/incoming/${file.fileId}` },
+      { Bucket: bucket, Key: `documents/final/${file.fileId}` },
     ]);
+    await expect(
+      storage.deleteExpiredUpload({ ...file, scope: 'student-exports' }),
+    ).rejects.toMatchObject({ domain: { code: 'UPLOAD_CLEANUP_TARGET_INVALID' } });
     await expect(
       storage.deleteExpiredUpload({ ...file, bucket: 'other-bucket' }),
     ).rejects.toMatchObject({
@@ -181,7 +187,7 @@ test('the storage adapter deletes canonical keys in the configured bucket only',
     ).rejects.toMatchObject({
       domain: { code: 'UPLOAD_CLEANUP_TARGET_INVALID' },
     });
-    expect(send).toHaveBeenCalledTimes(3);
+    expect(send).toHaveBeenCalledTimes(5);
   } finally {
     storage.onModuleDestroy();
     send.mockRestore();

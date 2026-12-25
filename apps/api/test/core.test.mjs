@@ -54,6 +54,25 @@ test('serialization/deadlock retries stop at three total attempts', async () => 
     'INVALID_RETRY_LIMIT',
   );
 });
+test('a conflict found only at COMMIT is repeated too', async () => {
+  let attempts = 0;
+  const service = new TransactionService({
+    client: {
+      $transaction: async (fn) => {
+        attempts++;
+        const value = await fn({});
+        if (attempts === 1)
+          throw Object.assign(new Error('TransactionWriteConflict'), {
+            name: 'DriverAdapterError',
+            cause: { originalCode: '40001', kind: 'TransactionWriteConflict' },
+          });
+        return value;
+      },
+    },
+  });
+  assert.deepEqual(await service.runCritical(async () => 42), { ok: true, value: 42 });
+  assert.equal(attempts, 2);
+});
 test('domain failures are returned without retry or driver detail leakage', async () => {
   let attempts = 0;
   const service = new TransactionService({

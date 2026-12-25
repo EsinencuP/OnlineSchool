@@ -28,9 +28,16 @@
 
 | Действие | Руководитель | Менеджер | Преподаватель | Ученик |
 | --- | --- | --- | --- | --- |
+| Пригласить преподавателя или менеджера, отозвать приглашение, записать первый рабочий день | Да | — | — | — |
 | Проверить статус и реквизиты преподавателя | Да | Готовит | Подаёт свои | — |
+| Подтвердить, что взрослый — родитель или опекун ребёнка | Да | Свои, пока у ребёнка нет закрытой связи | — | — |
+| Закрыть или вернуть право взрослого действовать за ребёнка | Да | — | — | — |
 | Внести подписанный договор семьи | Да | Свои | Видит свои | — |
+| Внести согласие на данные ребёнка или его отзыв | Да | Свои | — | — |
+| Проверить последствия отзыва согласия | Да | — | — | — |
 | Внести договор преподавателя с оператором | Да | Готовит | Видит свой | — |
+| Завершить договор преподавателя с семьёй | Да | Свои | — | — |
+| Завершить договор с оператором, назвать оператора, опубликовать текст договора | Да | — | — | — |
 | Выдать семье реквизиты | Да | Свои | — | — |
 | Загрузить и открыть квитанцию | Да | Свои | Видит свои | — |
 | Подтвердить однозначную квитанцию и открыть занятия | Не требуется | Свои | — | — |
@@ -87,15 +94,16 @@
 
 <!-- operations:start -->
 
-Всего операций: 259.
+Всего операций: 337.
 
-### Вход, состояние и открытые операции: 24
+### Вход, состояние и открытые операции: 26
 
 | Операция | Кто | Новая модель |
 | --- | --- | --- |
 | `GET /api/health` | без входа | Остаётся |
 | `GET /api/health/worker` | без входа | Остаётся |
 | `GET /api/v1/auth/csrf` | без входа | Остаётся |
+| `POST /api/v1/auth/invitations/accept` | без входа | Остаётся |
 | `POST /api/v1/auth/recovery/complete` | без входа | Остаётся |
 | `POST /api/v1/auth/recovery/initiate` | руководитель, техоператор | Остаётся |
 | `DELETE /api/v1/auth/session` | без входа | Остаётся |
@@ -114,14 +122,22 @@
 | `GET /api/v1/platform/workspace/{section}/{id}` | руководитель, преподаватель | Остаётся |
 | `POST /api/v1/public/leads` | без входа | Остаётся |
 | `GET /api/v1/qa/components` | руководитель, менеджер, преподаватель, техоператор | Остаётся |
+| `POST /api/v1/qa/outbox/{id}/repeat` | руководитель, техоператор | Остаётся |
 | `POST /api/v1/qa/outbox/{id}/replay` | руководитель, техоператор | Остаётся |
 | `GET /api/v1/qa/queues` | руководитель, техоператор | Остаётся |
 | `GET /health` | без входа | Остаётся |
 
-### Кабинет руководителя: 43
+### Кабинет руководителя: 67
 
 | Операция | Кто | Новая модель |
 | --- | --- | --- |
+| `GET /api/v1/director/academy-hours` | руководитель | Остаётся |
+| `POST /api/v1/director/academy-hours` | руководитель | Остаётся |
+| `GET /api/v1/director/commission` | руководитель | Остаётся |
+| `POST /api/v1/director/commission/{id}/correct` | руководитель | Остаётся |
+| `GET /api/v1/director/consent-withdrawals` | руководитель | Остаётся |
+| `POST /api/v1/director/consent-withdrawals/{id}/check` | руководитель | Остаётся |
+| `POST /api/v1/director/contract-revisions` | руководитель | Остаётся |
 | `GET /api/v1/director/decisions` | руководитель | Остаётся |
 | `GET /api/v1/director/decisions/summary` | руководитель | Остаётся |
 | `GET /api/v1/director/decisions/{kind}/{id}` | руководитель | Остаётся |
@@ -129,9 +145,12 @@
 | `GET /api/v1/director/distribution-corrections` | руководитель | Остаётся |
 | `POST /api/v1/director/distribution-corrections/{id}/review` | руководитель | Остаётся |
 | `POST /api/v1/director/distributions/{id}/approve` | руководитель | Оставить только спорные случаи ([3.16](release/MASTER_DEVELOPMENT_PLAN.md#t3-16)) |
+| `GET /api/v1/director/document-templates` | руководитель | Остаётся |
+| `POST /api/v1/director/document-templates` | руководитель | Остаётся |
 | `GET /api/v1/director/escalations` | руководитель | Остаётся |
 | `GET /api/v1/director/escalations/{id}` | руководитель | Остаётся |
 | `POST /api/v1/director/escalations/{id}/accept` | руководитель | Остаётся |
+| `POST /api/v1/director/family-receipts/{id}/revoke` | руководитель | Остаётся |
 | `GET /api/v1/director/finance/unresolved` | руководитель | Остаётся |
 | `GET /api/v1/director/handovers` | руководитель | Остаётся |
 | `POST /api/v1/director/leads/{leadId}/manager` | руководитель | Остаётся |
@@ -142,6 +161,8 @@
 | `GET /api/v1/director/meet` | руководитель | Остаётся |
 | `POST /api/v1/director/meet/operations/{id}/close-without-space` | руководитель | Остаётся |
 | `POST /api/v1/director/meet/spaces/{id}/retire` | руководитель | Остаётся |
+| `GET /api/v1/director/operator-versions` | руководитель | Остаётся |
+| `POST /api/v1/director/operator-versions` | руководитель | Остаётся |
 | `POST /api/v1/director/payments/{id}/confirm` | руководитель | Оставить только спорные случаи ([3.16](release/MASTER_DEVELOPMENT_PLAN.md#t3-16)) |
 | `POST /api/v1/director/payments/{id}/reject` | руководитель | Оставить только спорные случаи ([3.16](release/MASTER_DEVELOPMENT_PLAN.md#t3-16)) |
 | `GET /api/v1/director/payroll/summary` | руководитель | Заменить ведомостью комиссии ([3.9](release/MASTER_DEVELOPMENT_PLAN.md#t3-9)) |
@@ -150,6 +171,7 @@
 | `POST /api/v1/director/periods` | руководитель | Закрывать месяц комиссии ([3.11](release/MASTER_DEVELOPMENT_PLAN.md#t3-11)) |
 | `POST /api/v1/director/periods/{id}/close` | руководитель | Закрывать месяц комиссии ([3.11](release/MASTER_DEVELOPMENT_PLAN.md#t3-11)) |
 | `GET /api/v1/director/periods/{id}/disputes` | руководитель | Закрывать месяц комиссии ([3.11](release/MASTER_DEVELOPMENT_PLAN.md#t3-11)) |
+| `POST /api/v1/director/purchases/{id}/half` | руководитель | Остаётся |
 | `GET /api/v1/director/refunds` | руководитель | Переводит преподаватель ([3.10](release/MASTER_DEVELOPMENT_PLAN.md#t3-10)) |
 | `POST /api/v1/director/requests/{id}/approve` | руководитель | Остаётся |
 | `POST /api/v1/director/requests/{id}/decline` | руководитель | Остаётся |
@@ -161,10 +183,21 @@
 | `POST /api/v1/director/sale-conditions/{id}/retire` | руководитель | Добавить категории и историю цен ([2.1](release/MASTER_DEVELOPMENT_PLAN.md#t2-1)) |
 | `POST /api/v1/director/schedule-exceptions/{id}/approve` | руководитель | Остаётся |
 | `GET /api/v1/director/staff` | руководитель | Остаётся |
+| `POST /api/v1/director/staff` | руководитель | Остаётся |
+| `POST /api/v1/director/staff/MANAGER/{id}/portfolio` | руководитель | Остаётся |
+| `POST /api/v1/director/staff/TEACHER/{id}/start` | руководитель | Остаётся |
 | `GET /api/v1/director/staff/{kind}/{id}` | руководитель | Остаётся |
+| `GET /api/v1/director/staff/{kind}/{id}/access` | руководитель | Остаётся |
 | `POST /api/v1/director/staff/{kind}/{id}/deactivate` | руководитель | Остаётся |
+| `POST /api/v1/director/staff/{kind}/{id}/invitation` | руководитель | Остаётся |
 | `POST /api/v1/director/staff/{kind}/{id}/reactivate` | руководитель | Остаётся |
 | `POST /api/v1/director/students/{studentId}/manager` | руководитель | Остаётся |
+| `POST /api/v1/director/subjects/{id}/state` | руководитель | Остаётся |
+| `POST /api/v1/director/teacher-candidates/{id}/decision` | руководитель | Остаётся |
+| `POST /api/v1/director/teachers/{id}/admission` | руководитель | Остаётся |
+| `POST /api/v1/director/teachers/{id}/executor-statuses/{statusId}/decision` | руководитель | Остаётся |
+| `POST /api/v1/director/teachers/{id}/points` | руководитель | Остаётся |
+| `POST /api/v1/director/teachers/{id}/requisites/{requisitesId}/decision` | руководитель | Остаётся |
 
 ### Кабинет менеджера: 63
 
@@ -234,7 +267,7 @@
 | `GET /api/v1/manager/teachers/{teacherId}/availability` | менеджер | Остаётся |
 | `POST /api/v1/manager/teaching-assignments/{assignmentId}/revoke` | менеджер | Остаётся |
 
-### Кабинет преподавателя: 46
+### Кабинет преподавателя: 55
 
 | Операция | Кто | Новая модель |
 | --- | --- | --- |
@@ -249,6 +282,9 @@
 | `POST /api/v1/teacher/checkpoints/{checkpointId}/complete` | преподаватель | Остаётся |
 | `POST /api/v1/teacher/checkpoints/{checkpointId}/report` | преподаватель | Остаётся |
 | `POST /api/v1/teacher/checkpoints/{checkpointId}/report/publish` | преподаватель | Остаётся |
+| `GET /api/v1/teacher/commission` | преподаватель | Остаётся |
+| `GET /api/v1/teacher/contracts` | преподаватель | Остаётся |
+| `GET /api/v1/teacher/contracts/{id}/document` | преподаватель | Остаётся |
 | `GET /api/v1/teacher/enrollments` | преподаватель | Остаётся |
 | `GET /api/v1/teacher/enrollments/{enrollmentId}/goals` | преподаватель | Остаётся |
 | `POST /api/v1/teacher/enrollments/{enrollmentId}/goals` | преподаватель | Остаётся |
@@ -278,6 +314,12 @@
 | `POST /api/v1/teacher/notifications/read` | преподаватель | Остаётся |
 | `POST /api/v1/teacher/notifications/read-all` | преподаватель | Остаётся |
 | `GET /api/v1/teacher/notifications/summary` | преподаватель | Остаётся |
+| `GET /api/v1/teacher/onboarding` | преподаватель | Остаётся |
+| `POST /api/v1/teacher/onboarding/executor-status` | преподаватель | Остаётся |
+| `POST /api/v1/teacher/onboarding/requisites` | преподаватель | Остаётся |
+| `POST /api/v1/teacher/onboarding/requisites/{requisitesId}/confirm` | преподаватель | Остаётся |
+| `POST /api/v1/teacher/onboarding/rules/{revisionId}/accept` | преподаватель | Остаётся |
+| `GET /api/v1/teacher/onboarding/rules/{revisionId}/document` | преподаватель | Остаётся |
 | `GET /api/v1/teacher/payroll` | преподаватель | Заменить ведомостью комиссии ([3.9](release/MASTER_DEVELOPMENT_PLAN.md#t3-9)) |
 | `GET /api/v1/teacher/profile` | преподаватель | Остаётся |
 | `PATCH /api/v1/teacher/profile` | преподаватель | Остаётся |
@@ -332,20 +374,42 @@
 | `GET /api/v1/student/subscription/ledger` | ученик | Остаётся |
 | `GET /api/v1/student/subscription/payments` | ученик | Остаётся |
 
-### Общие операции: 41
+### Общие операции: 84
 
 | Операция | Кто | Новая модель |
 | --- | --- | --- |
+| `GET /api/v1/academy` | руководитель, менеджер, преподаватель, ученик | Остаётся |
 | `POST /api/v1/accruals` | руководитель, менеджер | Закрыть: выплат преподавателю нет ([3.1](release/MASTER_DEVELOPMENT_PLAN.md#t3-1)) |
+| `POST /api/v1/contract-documents` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/contract-documents/{id}/confirm` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/contract-revisions` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/contracts` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/contracts` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/contracts/{id}/document` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/contracts/{id}/end` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/contracts/{id}/withdrawal-document` | руководитель, менеджер | Остаётся |
 | `GET /api/v1/dispute-resolutions/{taskId}` | руководитель | Остаётся |
 | `POST /api/v1/dispute-resolutions/{taskId}/approve` | руководитель | Остаётся |
 | `GET /api/v1/distribution-corrections/{id}` | руководитель, менеджер | Общая операция: закрыть, когда кабинеты перейдут на операции ролей ([3.15](release/MASTER_DEVELOPMENT_PLAN.md#t3-15)) |
 | `POST /api/v1/distributions/{id}/approve` | руководитель | Общая операция: закрыть, когда кабинеты перейдут на операции ролей ([3.15](release/MASTER_DEVELOPMENT_PLAN.md#t3-15)) |
 | `POST /api/v1/distributions/{id}/correction-proposals` | менеджер | Общая операция: закрыть, когда кабинеты перейдут на операции ролей ([3.15](release/MASTER_DEVELOPMENT_PLAN.md#t3-15)) |
+| `GET /api/v1/documents` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/documents` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/documents/{id}` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/documents/{id}/files/{locale}` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/enrollments` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/entitlements/adjust` | руководитель | Общая операция: закрыть, когда кабинеты перейдут на операции ролей ([3.15](release/MASTER_DEVELOPMENT_PLAN.md#t3-15)) |
 | `POST /api/v1/entitlements/consume` | руководитель, менеджер | Общая операция: закрыть, когда кабинеты перейдут на операции ролей ([3.15](release/MASTER_DEVELOPMENT_PLAN.md#t3-15)) |
 | `POST /api/v1/entitlements/grant` | руководитель, менеджер | Общая операция: закрыть, когда кабинеты перейдут на операции ролей ([3.15](release/MASTER_DEVELOPMENT_PLAN.md#t3-15)) |
+| `GET /api/v1/failed-mail` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/failed-mail/{id}/repeat` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/family-receipts` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/family-receipts/{id}/allocate` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/family-receipts/{id}/document` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/family-receipts/{id}/question` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/family-receipts/{id}/question/answer` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/family-receipts/{id}/question/escalate` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/family-receipts/{id}/verify` | руководитель, менеджер | Остаётся |
 | `GET /api/v1/files/{id}/access` | любой вошедший | Остаётся |
 | `POST /api/v1/households` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/households/{id}/members` | руководитель, менеджер | Остаётся |
@@ -365,6 +429,16 @@
 | `POST /api/v1/payouts/{id}/reconcile` | руководитель | Закрыть: выплат преподавателю нет ([3.1](release/MASTER_DEVELOPMENT_PLAN.md#t3-1)) |
 | `GET /api/v1/periods` | руководитель, менеджер | Закрывать месяц комиссии ([3.11](release/MASTER_DEVELOPMENT_PLAN.md#t3-11)) |
 | `POST /api/v1/periods/{id}/close` | руководитель | Закрывать месяц комиссии ([3.11](release/MASTER_DEVELOPMENT_PLAN.md#t3-11)) |
+| `GET /api/v1/pupil-subjects` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/pupil-subjects/{id}/finish` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/pupil-subjects/{id}/pause` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/pupil-subjects/{id}/return` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/purchases` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/purchases` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/purchases/{id}` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/purchases/{id}/close` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/purchases/{id}/receipts` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/purchases/{id}/rest-date` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/recurring-slots` | руководитель, менеджер | Добавить группу ([4.2](release/MASTER_DEVELOPMENT_PLAN.md#t4-2)) |
 | `PATCH /api/v1/recurring-slots/{id}` | руководитель, менеджер | Добавить группу ([4.2](release/MASTER_DEVELOPMENT_PLAN.md#t4-2)) |
 | `POST /api/v1/recurring-slots/{id}/generate` | руководитель, менеджер | Добавить группу ([4.2](release/MASTER_DEVELOPMENT_PLAN.md#t4-2)) |
@@ -372,8 +446,19 @@
 | `POST /api/v1/schedule-change-approvals/{id}/approve` | руководитель | Остаётся |
 | `POST /api/v1/schedule-requests` | преподаватель | Остаётся |
 | `POST /api/v1/students` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/students/{studentId}/representatives` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/students/{studentId}/representatives` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/students/{studentId}/representatives/{linkId}/revoke` | руководитель | Остаётся |
+| `GET /api/v1/subjects` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/subjects` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/subscriptions` | руководитель, менеджер | Общая операция: закрыть, когда кабинеты перейдут на операции ролей ([3.15](release/MASTER_DEVELOPMENT_PLAN.md#t3-15)) |
+| `GET /api/v1/teacher-candidates` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/teacher-candidates` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/teacher-candidates/{id}/steps` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/teachers/{id}/executor-statuses` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/teachers/{id}/executor-statuses/{statusId}/document` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/teachers/{id}/onboarding` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/teachers/{id}/requisites` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/teaching-assignments` | руководитель, менеджер | Остаётся |
 | `DELETE /api/v1/teaching-assignments/{id}` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/temporary-access` | руководитель | Общая операция: закрыть, когда кабинеты перейдут на операции ролей ([3.15](release/MASTER_DEVELOPMENT_PLAN.md#t3-15)) |

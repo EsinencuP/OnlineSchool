@@ -11,6 +11,8 @@ import {
   Min,
   Max,
 } from 'class-validator';
+import { OUTCOME_CAUSES } from '../../finance/commission/outcome-settlement.service.js';
+import type { OutcomeCause } from '../../finance/commission/outcome-settlement.service.js';
 import { STRICT_INPUT_DTO } from '../../../openapi/dto-validation.pipe.js';
 
 export const LESSON_DISPUTE_RESULTS = ['CONDUCTED', 'NOT_CONDUCTED'] as const;
@@ -57,6 +59,13 @@ export class ResolveLessonDisputeDto {
   @IsOptional()
   @IsUUID()
   temporaryAccessPermissionId?: string;
+  @ApiPropertyOptional({
+    enum: OUTCOME_CAUSES,
+    description: 'Why the lesson was not held; required for a lesson bought from the teacher',
+  })
+  @IsOptional()
+  @IsIn(OUTCOME_CAUSES)
+  cause?: OutcomeCause;
 }
 
 export class LessonDisputeDecisionDto {

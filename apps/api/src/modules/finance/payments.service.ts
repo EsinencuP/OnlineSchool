@@ -79,7 +79,12 @@ export class PaymentsService {
     this.confirmationState(receipt);
     await this.ledger.period(ctx.tx, now, undefined, lock);
   }
+  /** Money paid to a teacher is checked by its own command; the ledger of the operator never sees it. */
+  private ownMoney(receipt: PaymentReceipt): void {
+    if (receipt.executor_teacher_id) return fail(domainError('PAYMENT_GOES_TO_TEACHER', 409));
+  }
   private confirmationState(receipt: PaymentReceipt): void {
+    this.ownMoney(receipt);
     if (receipt.rejected_at) return fail(domainError('PAYMENT_NOT_PENDING', 409));
     if (receipt.confirmed_by_director_at)
       return fail(domainError('PAYMENT_ALREADY_CONFIRMED', 409));
@@ -194,6 +199,7 @@ export class PaymentsService {
     await ctx.tx
       .$queryRaw`SELECT id FROM subscriptions WHERE id=${distribution.subscription_id}::uuid FOR UPDATE`;
     const payment = await this.access.payment(ctx, distribution.payment_id);
+    this.ownMoney(payment);
     if (payment.rejected_at) return fail(domainError('PAYMENT_NOT_PENDING', 409));
     const { sub } = await this.access.subscription(ctx, distribution.subscription_id);
     if (distribution.approved_at) return fail(domainError('DISTRIBUTION_ALREADY_APPROVED', 409));
@@ -279,11 +285,17 @@ export class PaymentsService {
     }
     return { ...approved, ledgerEntryId: entry.id };
   }
-  async subscription(ctx: CriticalContext, body: unknown, preparedStartsAt?: Date) {
+  async subscription(
+    ctx: CriticalContext,
+    body: unknown,
+    preparedStartsAt?: Date,
+    executor?: { teacherId: string; contractId: string },
+  ) {
     const input = object(body, ['enrollmentId', 'saleConditionId']);
     const enrollmentId = uuid(input.enrollmentId);
     const enrollment = await ctx.tx.studentSubjectEnrollment.findUnique({
       where: { id: enrollmentId },
+      include: { subject_ref: { select: { category: true } } },
     });
     if (!enrollment) return fail(domainError('NOT_FOUND', 404));
     await this.access.student(ctx, enrollment.student_id);
@@ -301,6 +313,8 @@ export class PaymentsService {
     });
     if (!sale || sale.valid_from > now || (sale.valid_to && sale.valid_to <= now))
       return fail(domainError('SALE_CONDITION_INACTIVE', 422));
+    if (sale.category !== enrollment.subject_ref.category)
+      return fail(domainError('SALE_CATEGORY_MISMATCH', 422));
     if (!new Decimal(sale.lesson_unit_price).mul(sale.lesson_count).eq(sale.price))
       return fail(domainError('SALE_PRICE_ALLOCATION_REQUIRES_REVIEW', 422));
     return ctx.tx.subscription.create({
@@ -313,6 +327,13 @@ export class PaymentsService {
         original_paid_unit_price: sale.lesson_unit_price,
         currency: sale.currency,
         valid_from: preparedStartsAt ?? now,
+        ...(executor
+          ? {
+              executor_teacher_id: executor.teacherId,
+              contract_id: executor.contractId,
+              list_unit_price: sale.lesson_unit_price,
+            }
+          : {}),
         ...operation(ctx.operationId),
       },
     });

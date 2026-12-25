@@ -20,7 +20,11 @@ beforeAll(async () => {
           )
           .map((s) => ({ id: s.id, full_name: s.full_name })),
       );
-      client.subject = { findMany: jest.fn(async () => [{ id: subjectId, name: 'Mathematics' }]) };
+      client.subject = {
+        findMany: jest.fn(async () => [
+          { id: subjectId, name: 'Mathematics', category: 'SCHOOL_EDUCATION' },
+        ]),
+      };
       client.saleCondition = {
         findMany: jest.fn(async () => [
           {
@@ -30,6 +34,8 @@ beforeAll(async () => {
             price: new Prisma.Decimal('1234567.8912'),
             currency: 'MDL',
             lesson_count: 8,
+            category: 'SCHOOL_EDUCATION',
+            lesson_duration_min: 60,
           },
         ]),
       };
@@ -38,7 +44,7 @@ beforeAll(async () => {
           {
             id: enrollmentId,
             subject_id: subjectId,
-            subject_ref: { name: 'Mathematics' },
+            subject_ref: { name: 'Mathematics', category: 'SCHOOL_EDUCATION' },
             t03_teachingassignment_enrollment_id: [
               { teacher_ref: { id: randomUUID(), full_name: 'Assigned teacher' } },
             ],
@@ -68,7 +74,13 @@ test('named options preserve decimal precision and student portfolio boundary in
   const r = await f.api('get', `?studentId=${own.id}`);
   expect(r.status).toBe(200);
   expect(r.body.students).toEqual([{ id: own.id, label: own.full_name }]);
-  expect(r.body.plans[0].price).toBe('1234567.8912');
+  expect(r.body.plans[0]).toMatchObject({
+    price: '1234567.8912',
+    category: 'SCHOOL_EDUCATION',
+    lessonMinutes: 60,
+  });
+  expect(r.body.subjects[0].category).toBe('SCHOOL_EDUCATION');
+  expect(r.body.enrollments[0].category).toBe('SCHOOL_EDUCATION');
   expect(r.body.enrollments[0].teachers[0].label).toBe('Assigned teacher');
   const query = f.client.studentSubjectEnrollment.findMany.mock.calls[0][0];
   expect(query.where.student_id).toBe(own.id);

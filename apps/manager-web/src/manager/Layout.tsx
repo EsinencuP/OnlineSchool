@@ -1,4 +1,5 @@
 import { CalendarDays, ClipboardList, CreditCard, Filter, LayoutGrid, Users } from 'lucide-react';
+import { DemoReset, DemoSwitch } from '../shared/DemoTools';
 import { Shell } from '../shared/Shell';
 import { useManager } from './store';
 
@@ -19,7 +20,8 @@ export function ManagerLayout() {
       bell={{ count: overdue, to: '/manager/tasks', label: `Задачи: ${overdue} просрочено` }}
       toasts={toasts}
       dismiss={dismiss}
-      onReset={reset}
+      tools={<DemoSwitch role="manager" />}
+      sidebarExtra={<DemoReset onReset={reset} />}
       nav={[
         { group: 'Работа', to: '/manager', label: 'Обзор', icon: <LayoutGrid size={18} /> },
         {

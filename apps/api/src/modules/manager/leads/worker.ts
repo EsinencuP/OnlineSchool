@@ -32,11 +32,14 @@ export async function applyLeadEvent(
       const entry = distribution?.ledger_document?.t03_ledgerentry_document_id;
       if (
         !distribution?.approved_at ||
-        !distribution.payment_ref.confirmed_by_director_at ||
         distribution.payment_ref.purpose !== 'FIRST_PAYMENT' ||
-        !entry?.published_at ||
-        entry.published_at > now ||
-        entry.effective_at > now
+        // Money paid to a teacher is confirmed by the checked receipt; the older sales by the ledger.
+        (distribution.payment_ref.executor_teacher_id
+          ? !distribution.payment_ref.verified_at
+          : !distribution.payment_ref.confirmed_by_director_at ||
+            !entry?.published_at ||
+            entry.published_at > now ||
+            entry.effective_at > now)
       )
         return ok(undefined);
       studentId = distribution.subscription_ref.enrollment_ref.student_id;

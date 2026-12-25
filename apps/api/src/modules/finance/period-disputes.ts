@@ -68,6 +68,9 @@ export function periodDisputesRevision(periodId: string, disputes: PeriodDispute
     .digest('hex');
 }
 
+/** Lessons sold by a teacher owe a commission instead of an accrual. Uses the lesson alias `l`. */
+export const commissioned = Prisma.sql`EXISTS(SELECT 1 FROM commission_charges cc WHERE cc.lesson_occurrence_id=l.id)`;
+
 export async function periodClosureBlockers(tx: Prisma.TransactionClient, period: Bounds) {
   const [row] = await tx.$queryRaw<{ lessons: number; attempts: number; drafts: number }[]>(
     Prisma.sql`
@@ -77,7 +80,7 @@ export async function periodClosureBlockers(tx: Prisma.TransactionClient, period
         LEFT JOIN lesson_actual_outcomes o ON o.lesson_occurrence_id=l.id
         LEFT JOIN teacher_accruals a ON a.lesson_actual_outcome_id=o.id
         WHERE ${lessonRange(period)} AND (
-          (l.status='CONDUCTED' AND (o.id IS NULL OR a.id IS NULL)) OR
+          (l.status='CONDUCTED' AND (o.id IS NULL OR (a.id IS NULL AND NOT ${commissioned}))) OR
           (l.status='DISPUTED' AND NOT EXISTS(
             SELECT 1 FROM lesson_outcome_reports r WHERE ${matchingReport}
           )) OR EXISTS (

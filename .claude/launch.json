@@ -4,7 +4,15 @@
     {
       "name": "cabinets-web",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["apps/manager-web/node_modules/vite/bin/vite.js", "apps/manager-web", "--port", "5174", "--strictPort"],
+      "runtimeArgs": [
+        "apps/manager-web/node_modules/vite/bin/vite.js",
+        "apps/manager-web",
+        "--port",
+        "5174",
+        "--strictPort",
+        "--mode",
+        "demo"
+      ],
       "port": 5174
     }
   ]

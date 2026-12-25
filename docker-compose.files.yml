@@ -1,0 +1,128 @@
+# Private file storage and the malware scanner, on the same server as the API.
+# docker compose -f docker-compose.yml -f docker-compose.files.yml up -d --build --wait
+# The browser uploads straight to FILES_HOST, so the API uses the same address and certificate.
+x-files-client: &files-client
+  S3_ENDPOINT: https://${FILES_HOST:-files.localhost}:${FILES_PORT:-8443}
+  S3_REGION: us-east-1
+  S3_BUCKET: ${S3_BUCKET:-online-school-files}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Generate private .env first}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?Generate private .env first}
+  NODE_EXTRA_CA_CERTS: /run/files-tls/fullchain.pem
+
+services:
+  # Makes a certificate only for local use. With a real one in FILES_TLS_DIR it does nothing.
+  files-certificate:
+    image: alpine/openssl:latest
+    entrypoint: [sh, -c]
+    command:
+      - |
+        cd /tls && [ -f fullchain.pem ] || openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
+          -subj "/CN=$$FILES_HOST" -addext "subjectAltName=DNS:$$FILES_HOST" \
+          -keyout privkey.pem -out fullchain.pem
+        chmod 644 fullchain.pem
+    environment:
+      FILES_HOST: ${FILES_HOST:-files.localhost}
+    volumes: ['${FILES_TLS_DIR:-files_tls}:/tls']
+    network_mode: none
+
+  storage:
+    image: versity/versitygw:v1.12.0
+    restart: unless-stopped
+    environment:
+      ROOT_ACCESS_KEY: ${S3_ACCESS_KEY:?Generate private .env first}
+      ROOT_SECRET_KEY: ${S3_SECRET_KEY:?Generate private .env first}
+      VGW_BACKEND: posix
+      VGW_BACKEND_ARG: /data
+      VGW_ARGS: --port :7070 --health /_/health
+    volumes: ['files_data:/data']
+    networks: [files]
+
+  # The only door to the storage: TLS, the upload limit and the address of the cabinets.
+  files:
+    image: nginx:alpine
+    restart: unless-stopped
+    environment:
+      FILES_HOST: ${FILES_HOST:-files.localhost}
+      FILES_PORT: ${FILES_PORT:-8443}
+      CABINETS_ORIGIN: ${WEBAUTHN_ALLOWED_ORIGIN:-http://localhost}
+      NGINX_ENVSUBST_FILTER: ^(FILES_HOST|FILES_PORT|CABINETS_ORIGIN)$
+    ports: ['${FILES_BIND:-127.0.0.1}:${FILES_PORT:-8443}:${FILES_PORT:-8443}']
+    volumes:
+      - ./infra/files/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ${FILES_TLS_DIR:-files_tls}:/etc/nginx/tls:ro
+    depends_on:
+      files-certificate: { condition: service_completed_successfully }
+      storage: { condition: service_started }
+    healthcheck:
+      test:
+        [
+          CMD-SHELL,
+          'wget -q --no-check-certificate -O /dev/null https://127.0.0.1:$$FILES_PORT/_/health',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      files: {}
+      edge: { aliases: ['${FILES_HOST:-files.localhost}'] }
+
+  files-bucket:
+    image: online-school-api:local
+    pull_policy: never
+    working_dir: /workspace/apps/api
+    environment: *files-client
+    command: [node, /files/bucket.mjs]
+    volumes:
+      - ./infra/files:/files:ro
+      - ${FILES_TLS_DIR:-files_tls}:/run/files-tls:ro
+    depends_on:
+      files: { condition: service_healthy }
+    networks: [edge]
+
+  scanner:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    environment:
+      CLAMAV_NO_MILTERD: 'true'
+    volumes:
+      - ./infra/files/clamd.conf:/etc/clamav/clamd.conf:ro
+      - scanner_signatures:/var/lib/clamav
+      - scanner_socket:/run/clamav
+    # The check of the image asks port 3310, which stays closed here; this one asks the socket.
+    # The first start downloads the signatures.
+    healthcheck:
+      test: [CMD, clamdscan, --ping, '1']
+      interval: 10s
+      timeout: 10s
+      retries: 3
+      start_period: 6m
+    # Freshclam downloads the signatures; no port of the scanner is open anywhere.
+    networks: [updates]
+
+  api:
+    environment:
+      <<: *files-client
+      S3_SCAN_SOCKET_PATH: /run/clamav/clamd.sock
+    volumes:
+      - scanner_socket:/run/clamav
+      - ${FILES_TLS_DIR:-files_tls}:/run/files-tls:ro
+    depends_on:
+      files-bucket: { condition: service_completed_successfully }
+
+  worker:
+    environment:
+      <<: *files-client
+      S3_UPLOAD_CLEANUP_ENABLED: 'true'
+    volumes:
+      - ${FILES_TLS_DIR:-files_tls}:/run/files-tls:ro
+    depends_on:
+      files-bucket: { condition: service_completed_successfully }
+
+networks:
+  files: { internal: true }
+  updates: {}
+volumes:
+  files_data: {}
+  files_tls: {}
+  scanner_signatures: {}
+  scanner_socket: {}

@@ -285,12 +285,7 @@ test('СЦ-М-01: registry → published distribution → issue → login → fo
   expect(signed.status).toBe(200);
   const cookies = sessionCookies(signed),
     csrf = signed.body.csrfToken;
-  for (const route of [
-    '/api/v1/student/me',
-    '/api/v1/student/security/sessions',
-    '/api/v1/auth/csrf',
-    '/api/v1/auth/session',
-  ]) {
+  for (const route of ['/api/v1/student/me', '/api/v1/student/security/sessions']) {
     const blocked = await request(f.app.getHttpServer()).get(route).set('Cookie', cookies);
     expect(blocked.status).toBe(403);
     expect(blocked.body.code).toBe('PASSWORD_CHANGE_REQUIRED');

@@ -12,9 +12,9 @@ export type StudentActivationEvidence = {
 // Read-only payment gate. Full cumulative payment and each limited admission remain separate.
 export function studentActivationSql(studentId: string, now: Date): Prisma.Sql {
   return Prisma.sql`SELECT candidate.id AS subscription_id,facts.payment_id,facts.distribution_id,
-    CASE WHEN facts.paid>=candidate.full_price THEN NULL ELSE admission.id END AS admission_id,
-    CASE WHEN facts.paid>=candidate.full_price THEN 'FULL_PAYMENT' ELSE 'LIMITED_DIRECTOR_ADMISSION' END AS basis,
-    CASE WHEN facts.paid>=candidate.full_price THEN receipt.confirmed_by_director_id ELSE admission.approved_by_director_id END AS director_id
+    CASE WHEN (facts.paid>=candidate.full_price OR (candidate.executor_teacher_id IS NOT NULL AND rights_open(candidate.id,${now}))) THEN NULL ELSE admission.id END AS admission_id,
+    CASE WHEN (facts.paid>=candidate.full_price OR (candidate.executor_teacher_id IS NOT NULL AND rights_open(candidate.id,${now}))) THEN 'FULL_PAYMENT' ELSE 'LIMITED_DIRECTOR_ADMISSION' END AS basis,
+    CASE WHEN (facts.paid>=candidate.full_price OR (candidate.executor_teacher_id IS NOT NULL AND rights_open(candidate.id,${now}))) THEN coalesce(receipt.confirmed_by_director_id,receipt.verified_by_id) ELSE admission.approved_by_director_id END AS director_id
     FROM subscriptions candidate JOIN student_subject_enrollments enrollment ON enrollment.id=candidate.enrollment_id
     CROSS JOIN LATERAL (${subscriptionFacts(studentId, {}, now, { subscriptionIdExpression: Prisma.sql`candidate.id`, financialOnly: true })}
       SELECT sum(a.amount) AS paid,(array_agg(a.payment_id ORDER BY greatest(a.approved_at,a.confirmed_at),a.id))[1] AS payment_id,
@@ -27,6 +27,6 @@ export function studentActivationSql(studentId: string, now: Date): Prisma.Sql {
       AND t03_admission_slots_used(p.id,NULL,${now})<p.max_lessons
       ORDER BY p.approved_at DESC,p.id LIMIT 1) admission ON true
     WHERE enrollment.student_id=${studentId}::uuid
-      AND facts.paid>0 AND (facts.paid>=candidate.full_price OR admission.id IS NOT NULL)
-    ORDER BY (facts.paid>=candidate.full_price) DESC,candidate.valid_from DESC,candidate.id LIMIT 1`;
+      AND facts.paid>0 AND ((facts.paid>=candidate.full_price OR (candidate.executor_teacher_id IS NOT NULL AND rights_open(candidate.id,${now}))) OR admission.id IS NOT NULL)
+    ORDER BY ((facts.paid>=candidate.full_price OR (candidate.executor_teacher_id IS NOT NULL AND rights_open(candidate.id,${now})))) DESC,candidate.valid_from DESC,candidate.id LIMIT 1`;
 }

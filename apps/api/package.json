@@ -36,6 +36,14 @@
       "types": "./dist/serverless.d.ts",
       "import": "./dist/serverless.js"
     },
+    "./issued-documents": {
+      "types": "./dist/modules/documents/document-data.d.ts",
+      "import": "./dist/modules/documents/document-data.js"
+    },
+    "./finance-calendar": {
+      "types": "./dist/modules/finance/finance-calendar.module.d.ts",
+      "import": "./dist/modules/finance/finance-calendar.module.js"
+    },
     "./finance-expiry": {
       "types": "./dist/modules/finance/expiry.module.d.ts",
       "import": "./dist/modules/finance/expiry.module.js"

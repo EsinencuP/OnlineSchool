@@ -6,6 +6,14 @@ import { ok, SERVICE_NAMES } from '@online-school/shared';
 import { FinanceModule } from './modules/finance/finance.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { CrmModule } from './modules/crm/crm.module.js';
+import { ContractsModule } from './modules/contracts/contracts.module.js';
+import { AcademyModule } from './modules/academy/academy.module.js';
+import { MailModule } from './modules/mail/mail.module.js';
+import { OnboardingModule } from './modules/onboarding/onboarding.module.js';
+import { DocumentsModule } from './modules/documents/documents.module.js';
+import { SubjectsModule } from './modules/subjects/subjects.module.js';
+import { PurchasesModule } from './modules/purchases/purchases.module.js';
+import { CommissionModule } from './modules/finance/commission/commission.module.js';
 import { ScheduleModule } from './modules/schedule/schedule.module.js';
 import { EducationModule } from './modules/education/education.module.js';
 import { StorageModule } from './modules/storage/storage.module.js';
@@ -58,6 +66,14 @@ export class HealthController {
   imports: [
     CoreModule,
     ManagerModule,
+    ContractsModule,
+    OnboardingModule,
+    PurchasesModule,
+    SubjectsModule,
+    DocumentsModule,
+    CommissionModule,
+    AcademyModule,
+    MailModule,
     TeacherModule,
     DirectorModule,
     IdentityModule,

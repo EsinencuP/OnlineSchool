@@ -324,12 +324,12 @@ export function Schedule() {
         </section>
       </div>
 
-      {lesson && <LessonDrawer l={lesson} onClose={() => set({ lesson: null })} />}
+      {lesson && <LessonWindow l={lesson} onClose={() => set({ lesson: null })} />}
     </div>
   );
 }
 
-function LessonDrawer({ l, onClose }: { l: LessonView; onClose: () => void }) {
+function LessonWindow({ l, onClose }: { l: LessonView; onClose: () => void }) {
   const { state, run } = useManager();
   const [reason, setReason] = useState('');
   const future = l.startsAt > state.now;

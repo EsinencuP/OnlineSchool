@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma, SaleCondition } from '@online-school/db';
-import { ok } from '@online-school/shared';
+import { LESSON_MINUTES, MIN_PACKAGE_LESSONS, ok } from '@online-school/shared';
 import { domainError, fail, unwrap } from '../../core/errors/domain-error.js';
 import type { AccountContext, CriticalContext } from '../../core/http.js';
 import { TransactionService } from '../../core/transaction/transaction.service.js';
@@ -20,6 +20,8 @@ function view(row: SaleCondition, now: Date) {
     id: row.id,
     code: row.code,
     version: row.version,
+    category: row.category,
+    lessonMinutes: row.lesson_duration_min,
     lessonCount: row.lesson_count,
     durationDays: row.duration_days,
     priceBeforeDiscount: row.list_price.toFixed(4),
@@ -82,18 +84,26 @@ export class DirectorSaleConditionsService {
     staff: string,
     now: Date,
     reason: string,
+    from = now,
   ) {
-    if (!active(row, now) || row.valid_from >= now)
+    if (row.retired_by_id || (row.valid_to && row.valid_to <= now))
       return fail(domainError('SALE_CONDITION_NOT_RETIRABLE', 409));
     return tx.saleCondition.update({
       where: { id: row.id },
-      data: { valid_to: now, retired_by_id: staff, retirement_basis: reason },
+      data: {
+        // A price that has not started is withdrawn by an empty period: nothing was sold at it.
+        valid_to: row.valid_from < from ? from : new Date(+row.valid_from + 1),
+        retired_by_id: staff,
+        retirement_basis: reason,
+      },
     });
   }
 
   async publish(ctx: CriticalContext, dto: PublishSaleConditionDto) {
     const staff = await this.director(ctx);
     const basis = string(dto.basis, 5, 500);
+    if (dto.lessonCount < MIN_PACKAGE_LESSONS)
+      return fail(domainError('SALE_LESSON_COUNT_TOO_LOW', 422));
     const listPrice = money(dto.priceBeforeDiscount);
     const discount = new Decimal(dto.discount);
     const price = listPrice.sub(discount);
@@ -110,14 +120,23 @@ export class DirectorSaleConditionsService {
     });
     const latest = history[0]?.version ?? 0;
     if (dto.expectedVersion !== latest) return fail(domainError('SALE_VERSION_CHANGED', 409));
+    if (history.some((row) => row.category && row.category !== dto.category))
+      return fail(domainError('SALE_CATEGORY_IS_FINAL', 409));
     const current = history.filter((row) => active(row, now));
-    if (current.length > 1 || history.some((row) => row.valid_from > now))
+    if (current.length > 1 || history.some((row) => row.valid_from > now && !row.valid_to))
       return fail(domainError('SALE_HISTORY_REQUIRES_REVIEW', 409));
-    if (current[0]) await this.close(ctx.tx, current[0], staff, now, basis);
+    const requested = dto.validFrom ? new Date(dto.validFrom) : now;
+    if (requested < now) return fail(domainError('SETTING_DATE_IN_PAST', 422));
+    // After a withdrawn price the new one starts where the closed one ended.
+    const from = new Date(Math.max(+requested, ...history.map((row) => +(row.valid_to ?? 0))));
+    if (current[0] && !current[0].retired_by_id)
+      await this.close(ctx.tx, current[0], staff, now, basis, from);
     const created = await ctx.tx.saleCondition.create({
       data: {
         code: dto.code,
         version: latest + 1,
+        category: dto.category,
+        lesson_duration_min: LESSON_MINUTES[dto.category],
         lesson_count: dto.lessonCount,
         duration_days: dto.durationDays,
         list_price: listPrice,
@@ -125,7 +144,7 @@ export class DirectorSaleConditionsService {
         price,
         lesson_unit_price: unit,
         currency: 'MDL',
-        valid_from: now,
+        valid_from: from,
         published_by_id: staff,
         publication_basis: basis,
         source_operation_id: ctx.operationId,

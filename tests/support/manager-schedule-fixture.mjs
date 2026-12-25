@@ -51,7 +51,10 @@ export async function managerScheduleFixture(extension = {}) {
         const sql = parts.text ?? parts.join('?'),
           params = parts.text ? parts.values : values;
         let result;
-        if (sql.includes('AS price') && sql.includes('FROM allocations')) {
+        if (sql.includes(' AS open,') && sql.includes('rights_open(')) {
+          const id = params.find((x) => s().financial.has(x));
+          result = [{ open: !s().rightsUnpaid, remaining: subRemaining(id) }];
+        } else if (sql.includes('AS price') && sql.includes('FROM allocations')) {
           const id = params.find((x) => s().financial.has(x)),
             fin = s().financial.get(id);
           result = [

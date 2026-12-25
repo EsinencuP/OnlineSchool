@@ -17,7 +17,7 @@ export function directorAdmissionWindowSql(time: Date | Prisma.Sql): Prisma.Sql 
     AND NOT EXISTS (
       SELECT 1 FROM payment_distributions d JOIN payment_receipts r ON r.id=d.payment_id
       WHERE d.subscription_id=p.subscription_id AND d.approved_at>p.approved_at
-        AND d.approved_at<=${time} AND r.confirmed_by_director_at<=${time}
+        AND d.approved_at<=${time} AND coalesce(r.confirmed_by_director_at,r.verified_at)<=${time}
     )`;
 }
 

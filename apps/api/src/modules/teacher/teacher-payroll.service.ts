@@ -8,6 +8,7 @@ import { AppException, domainError } from '../../core/errors/domain-error.js';
 import type { DomainError } from '../../core/errors/domain-error.js';
 import type { AccountContext } from '../../core/http.js';
 import { Decimal } from '../finance/finance-common.js';
+import { commissioned } from '../finance/period-disputes.js';
 import type { TeacherContext } from './context/teacher-context.js';
 import type {
   PayrollReviewItemDto,
@@ -82,6 +83,7 @@ export class TeacherPayrollService {
         LEFT JOIN teacher_accruals a ON a.lesson_actual_outcome_id = o.id
         WHERE o.actual_teacher_id = ${ctx.teacherId}::uuid
           AND o.actual_started_at >= ${start}::timestamptz AND o.actual_started_at < ${end}::timestamptz
+          AND NOT ${commissioned}
           AND (a.id IS NOT NULL OR NOT EXISTS (
             SELECT 1 FROM lesson_outcome_dispute_decisions d WHERE d.outcome_id=o.id
           ))
@@ -110,7 +112,7 @@ export class TeacherPayrollService {
         LEFT JOIN teacher_accruals a ON a.lesson_actual_outcome_id=o.id
           WHERE l.kind='REGULAR'
             AND ((l.status='DISPUTED' AND d.id IS NULL AND r.reported_by_id=${ctx.teacherId}::uuid)
-            OR (o.actual_teacher_id=${ctx.teacherId}::uuid AND a.id IS NULL))
+            OR (o.actual_teacher_id=${ctx.teacherId}::uuid AND a.id IS NULL AND NOT ${commissioned}))
           AND coalesce(o.actual_started_at,l.scheduled_at)>=${start}::timestamptz
           AND coalesce(o.actual_started_at,l.scheduled_at)<${end}::timestamptz
         ORDER BY lesson_at DESC,l.id DESC LIMIT 500

@@ -1,5 +1,6 @@
 import type { OutboxEvent } from '@online-school/db';
 import { err, ok } from '@online-school/shared';
+import { DOCUMENT_TOPIC } from '@online-school/api/issued-documents';
 import type { Handler, Tx } from './contracts.js';
 import { UPLOAD_CLEANUP_TOPIC } from './expired-upload-cleanup.js';
 import { systemAudit } from './contracts.js';
@@ -222,7 +223,7 @@ function recordObservation(
   });
 }
 
-const observed: Handler = async (tx, event) => {
+export const observed: Handler = async (tx, event) => {
   await recordObservation(tx, event);
   return ok(undefined);
 };
@@ -243,7 +244,10 @@ export const AuditOutboxReplayHandler: Handler = async (tx, event) => {
   return ok(undefined);
 };
 
-export function createHandlers(uploadCleanup?: Handler): ReadonlyMap<string, Handler> {
+export function createHandlers(
+  uploadCleanup?: Handler,
+  documents?: Handler,
+): ReadonlyMap<string, Handler> {
   const handlers = new Map<string, Handler>([
     [OUTBOX_AUDIT_REPLAY_TOPIC, AuditOutboxReplayHandler],
     ['schedule.trial.outcome.v1', applyLeadEvent],
@@ -263,12 +267,22 @@ export function createHandlers(uploadCleanup?: Handler): ReadonlyMap<string, Han
     ['entitlement.granted.v1', EntitlementGrantedHandler],
   ]);
   // These existing Phase-0 events have no secondary business effect. Record receipt explicitly.
+  if (documents) handlers.set(DOCUMENT_TOPIC, documents);
   for (const topic of OBSERVED_TOPICS) if (!handlers.has(topic)) handlers.set(topic, observed);
   if (uploadCleanup) handlers.set(UPLOAD_CLEANUP_TOPIC, uploadCleanup);
   return handlers;
 }
 
 const OBSERVED_TOPICS = [
+  'commission.charged.v1',
+  'commission.adjusted.v1',
+  'purchase.created.v1',
+  'purchase.closed.v1',
+  'purchase.half-approved.v1',
+  'purchase.rest-date-moved.v1',
+  ...['registered', 'verified', 'allocated', 'questioned', 'escalated', 'answered', 'revoked'].map(
+    (name) => `purchase.receipt-${name}.v1`,
+  ),
   'director.meet.close-without-space.v1',
   'director.meet.retire-space.v1',
   'director.sale-condition.publish.v1',
