@@ -25,6 +25,8 @@ export type NotificationIntent = Omit<SystemNotificationEvent, 'templateCode'> &
   operationId?: string;
   actorId?: string;
   requestId?: string;
+  /** Time of the business fact; the database accepts some notices only with exactly this time. */
+  occurredAt?: Date;
 };
 const MAIL_ADDRESS = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 const same = (a: unknown, b: Record<string, string>) =>
@@ -294,7 +296,7 @@ export class NotificationOutboxPublisher {
               type: event.templateCode,
               event_key: sourceKey,
               payload: event.variables,
-              occurred_at: now,
+              occurred_at: event.occurredAt ?? now,
             },
           ],
         });

@@ -82,6 +82,7 @@ export class ManagerAccountsService {
             operationId: key,
             actorId: ctx.accountId,
             requestId: ctx.requestId,
+            occurredAt: issuedAt,
           }),
         );
       return ok({ ...issued, passwordAlreadyIssued: false });

@@ -922,3 +922,30 @@ test('a pupil goes to the archive only when nothing is open and comes back with 
   );
   await good('manager', ...subjectAct(home, 'return', reason));
 });
+
+test('the cabinet of a pupil opens after the first checked receipt', async () => {
+  const home = await family('Cabinet');
+  const account = [
+    'manager',
+    'POST',
+    `manager/students/${home.student}/account`,
+    { loginEmail: 'synthetic.cabinet@example.test' },
+  ];
+  await refused(409, 'FIRST_PAYMENT_NOT_CONFIRMED', ...account);
+  const receipt = await attach(await buy(home), home, '2800');
+  await refused(409, 'FIRST_PAYMENT_NOT_CONFIRMED', ...account);
+  await good('manager', 'POST', `family-receipts/${receipt.id}/verify`);
+  const issued = await good(...account);
+  assert.ok(issued.temporaryPassword);
+  assert.equal((await good('manager', 'GET', `manager/students/${home.student}`)).hasAccount, true);
+
+  // A pupil with a cabinet gets a notice about a freeze; the notice must not break the freeze.
+  const periods = await good('manager', 'GET', `manager/students/${home.student}/subscriptions`);
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  const frozen = await good('manager', 'POST', `manager/subscriptions/${periods[0].id}/freeze`, {
+    startsOn: day(1),
+    endsOn: day(6),
+    reason: 'ILLNESS',
+  });
+  assert.equal(frozen.id, periods[0].id);
+});

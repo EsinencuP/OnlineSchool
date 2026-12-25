@@ -408,7 +408,11 @@ function Account({ of }: { of: StudentCardDto }) {
   const [issued, setIssued] = useState<StudentAccountIssuedDto>();
   return (
     <Section title="Кабинет ученика">
-      <p>{of.hasAccount ? 'Ученик может входить в кабинет.' : 'Входа в кабинет ещё нет.'}</p>
+      <p>
+        {of.hasAccount
+          ? 'Ученик может входить в кабинет.'
+          : 'Входа в кабинет ещё нет. Его создают после первой проверенной оплаты.'}
+      </p>
       {of.hasAccount ? (
         <Act
           label="Новый временный пароль"

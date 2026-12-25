@@ -184,6 +184,7 @@ export class ManagerSubscriptionLifecycle {
         variables: { subscriptionId: root.id, operationId },
         dedupeKey: `manager-subscription:${operationId}`,
         operationId: key,
+        occurredAt: now,
         ...(actor ? { actorId: actor.accountId, requestId: actor.requestId } : {}),
       }),
     );

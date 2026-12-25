@@ -49,7 +49,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   EMAIL_ALREADY_USED: 'Этот адрес уже используется.',
   ENROLLMENT_INACTIVE: 'Учебное направление не активно.',
   FINANCIAL_PACKAGE_ALREADY_ATTACHED: 'Оплаченный пакет уже присоединён к абонементу.',
-  FIRST_PAYMENT_NOT_CONFIRMED: 'Сначала необходимо опубликованное распределение первой оплаты.',
+  FIRST_PAYMENT_NOT_CONFIRMED: 'Кабинет откроется после первой проверенной оплаты.',
   FORBIDDEN_ROLE: 'У этой роли нет доступа к кабинету менеджера.',
   FREEZE_HAS_LESSONS: 'В периоде заморозки есть уроки. Подтвердите их отмену отдельно.',
   FREEZE_LIMIT_EXCEEDED: 'Превышен лимит заморозки: 30 дней за раз, 60 всего.',

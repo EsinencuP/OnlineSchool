@@ -34,6 +34,7 @@ export const StudentAccountCreatedHandler: Handler = async (tx, event) => {
     variables: { accountId: payload.accountId, loginEmail: payload.loginEmail },
     dedupeKey: `account-created:${payload.accountId}`,
     operationId: event.source_operation_id,
+    occurredAt: event.created_at,
   });
   return queued.ok ? ok(undefined) : err({ code: queued.error.code });
 };
@@ -74,6 +75,7 @@ export const ManagerSubscriptionNoticeHandler: Handler = async (tx, event) => {
     variables: { subscriptionId: p.subscriptionId, operationId: p.operationId },
     dedupeKey: `manager-subscription:${p.operationId}`,
     operationId: event.source_operation_id,
+    occurredAt: event.created_at,
   });
   return queued.ok ? ok(undefined) : err({ code: queued.error.code });
 };
