@@ -1,0 +1,74 @@
+/* Only the director sees these: decisions, load of the team, rules of the academy. */
+@layer cabinet {
+  .load {
+    display: grid;
+    grid-template-columns: 2.4ch minmax(56px, 1fr);
+    align-items: center;
+    gap: 10px;
+    max-width: 190px;
+  }
+  @media (min-width: 761px) and (max-width: 1180px) {
+    .load {
+      grid-template-columns: 1fr;
+      gap: 5px;
+    }
+  }
+  .move-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+  .move-line > span {
+    display: grid;
+    gap: 2px;
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+  }
+  .move-line small {
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+  .move-line .to {
+    background: var(--yellow-tint);
+  }
+  .month::first-letter {
+    text-transform: uppercase;
+  }
+  .hours-week {
+    display: grid;
+    gap: 8px;
+  }
+  .hours-week li {
+    display: grid;
+    grid-template-columns: 3ch minmax(0, 1fr) 12ch;
+    align-items: center;
+    gap: 14px;
+  }
+  .hours-week li > :last-child {
+    text-align: right;
+  }
+  .hours-bar {
+    position: relative;
+    height: 22px;
+    border-radius: 9px;
+    background: var(--surface-3);
+    overflow: hidden;
+  }
+  .hours-bar i {
+    position: absolute;
+    inset-block: 0;
+    border-radius: 9px;
+    background: var(--violet-tile);
+  }
+  .paper-text {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 14px 18px;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    line-height: 1.5;
+  }
+}

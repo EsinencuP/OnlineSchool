@@ -77,8 +77,9 @@ export function commissionMonth(
   teacherId: string,
   month: string,
   now: Date,
+  /** A teacher who joined during the demo has no lessons and is not in the base world. */
+  name = byId(world.teachers, teacherId)?.name ?? notFound(),
 ): CommissionMonthDto {
-  const teacher = byId(world.teachers, teacherId) ?? notFound();
   const { corrections, reversed } = state(world);
   const conducted = world.lessons.filter(
     (x) => x.teacherId === teacherId && x.enrollmentId && x.status === 'CONDUCTED',
@@ -123,7 +124,7 @@ export function commissionMonth(
   const points = monthPoints(world, teacherId, month, now);
   return {
     month,
-    teacherName: teacher.name,
+    teacherName: name,
     points: points.known ? points.view : null,
     price: money(lines.reduce((sum, x) => sum + bani(x.price), 0)),
     charged: money(charged),

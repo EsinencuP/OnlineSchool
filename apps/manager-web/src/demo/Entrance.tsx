@@ -84,6 +84,18 @@ export function DemoBar() {
           </button>
         ))}
       </div>
+      <select
+        className="demo-select"
+        aria-label="Кабинет"
+        value={current}
+        onChange={(e) => enterAs(e.target.value as Role)}
+      >
+        {ROLES.map((x) => (
+          <option key={x.role} value={x.role}>
+            {x.name}
+          </option>
+        ))}
+      </select>
       <button type="button" className="demo-reset" onClick={resetDemo}>
         <RotateCcw size={14} /> <span>Сбросить</span>
       </button>

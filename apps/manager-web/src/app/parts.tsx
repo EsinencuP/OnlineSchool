@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { Check, Search } from 'lucide-react';
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { SchoolRequestOptions, ClientError } from '@online-school/api-contracts';
 import type { Result } from '@online-school/shared';
@@ -68,6 +68,31 @@ export function Facts({ of }: { of: [string, ReactNode][] }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Title, what is known about it, done or not, and whether the reader is the one who acts. */
+export type StepRow = readonly [title: ReactNode, note: string, done: boolean, mine?: boolean];
+
+/** A short way with a visible end: what is done, what to do now, what is still ahead. */
+export function StartSteps({ of }: { of: readonly StepRow[] }) {
+  const mine = of.some(([, , done, own]) => own && !done);
+  const first = of.findIndex(([, , done]) => !done);
+  return (
+    <ol className="start-steps">
+      {of.map(([title, note, done, own], i) => (
+        <li key={i} className={done ? 'done' : (mine ? own : i === first) ? 'next' : ''}>
+          <span className="start-mark" aria-hidden="true">
+            {done ? <Check size={17} /> : i + 1}
+          </span>
+          <span>
+            {title}
+            {note && <span className="row-sub">{note}</span>}
+            {done && !note && <span className="sr-only">, сделано</span>}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
 

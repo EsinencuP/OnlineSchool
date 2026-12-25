@@ -1,7 +1,5 @@
 import type {
   AssessSkillDto,
-  CommissionLineDto,
-  CommissionMonthDto,
   ContractDto,
   CreateGoalDto,
   IssueHomeworkDto,
@@ -28,7 +26,8 @@ import type {
   TeacherTodayLessonDto,
   UpdateGoalDto,
 } from '@online-school/api-contracts';
-import { bani, dayOf, isOpen, LESSON_PRICE, money, newTask, office, type Office } from './office';
+import { commissionMonth, monthOf } from './commission';
+import { dayOf, isOpen, newTask, office, type Office } from './office';
 import {
   cursorOf,
   demoFile,
@@ -974,85 +973,6 @@ function publishReport(call: Call) {
   return { id: x.report.id, status: 'PUBLISHED', publishedAt: x.report.publishedAt };
 }
 
-// ---- commission ----
-
-/** Full months of work with the academy in the month of the demo. */
-const MONTHS = 9;
-/**
- * Points are fixed on the first day of a month: one for two months of work (up to 6) and one for
- * two pupils with paid lessons (up to 4). The share is 200 + 5 for a point, the rest is the commission.
- */
-export function commissionMonth(world: World, month: string, now: Date): CommissionMonthDto {
-  const current = dayOf(now.toISOString()).slice(0, 7);
-  const index = (key: string) => Number(key.slice(0, 4)) * 12 + Number(key.slice(5, 7));
-  const back = index(current) - index(month);
-  const from = `${month}-01`;
-  const eligibleMonths = MONTHS - back;
-  const activeStudents = new Set(
-    mine(world)
-      .filter((x) => dayOf(x.since) <= from)
-      .map((x) => x.pupilId),
-  ).size;
-  const known = back >= 0 && back <= 3;
-  const tenurePoints = Math.min(6, Math.floor(eligibleMonths / 2));
-  const studentPoints = Math.min(4, Math.floor(activeStudents / 2));
-  const points = tenurePoints + studentPoints;
-  const share = 20_000 + 500 * points;
-  const lines: CommissionLineDto[] = mine(world)
-    .flatMap((x) =>
-      conducted(world, x.id).map((l, i) => {
-        const chargedAt = l.reports.at(-1)?.reportedAt ?? l.endsAt;
-        const kept = l.noShow ? 20_000 : share;
-        const amount = money(LESSON_PRICE - kept);
-        return {
-          id: part(l.id, 0xc),
-          chargedAt,
-          lessonAt: l.startsAt,
-          studentName: l.pupilName,
-          subjectName: subjectName(world, l.subjectId),
-          reason: l.noShow ? ('NO_SHOW' as const) : ('LESSON' as const),
-          rightNumber: i + 1,
-          price: money(LESSON_PRICE),
-          points: l.noShow ? 0 : points,
-          shareBasis: l.noShow ? ('FIXED_LATE_CANCELLATION' as const) : ('POINTS_LINEAR' as const),
-          share: money(kept),
-          charged: amount,
-          amount,
-          currency: 'MDL',
-          reversed: false,
-          corrections: [],
-        };
-      }),
-    )
-    .filter((x) => dayOf(x.chargedAt).startsWith(month))
-    .sort(newest((x) => x.chargedAt));
-  const sum = (key: 'price' | 'charged' | 'amount') =>
-    money(lines.reduce((total, x) => total + bani(x[key]), 0));
-  return {
-    month,
-    teacherName: byId(world.teachers, world.me.teacher)!.name,
-    points: known
-      ? {
-          version: 1,
-          eligibleMonths,
-          activeStudents,
-          tenurePoints,
-          studentPoints,
-          points,
-          share: money(share),
-          reason: null,
-          calculatedAt: `${from}T04:00:00.000Z`,
-        }
-      : null,
-    price: sum('price'),
-    charged: sum('charged'),
-    corrected: '0.00',
-    total: sum('amount'),
-    lines,
-    truncated: false,
-  };
-}
-
 // ---- notifications ----
 
 function notifications({ world, now }: Call): TeacherNotificationDto[] {
@@ -1406,7 +1326,7 @@ export const teacherRoutes: Routes = {
   'DELETE /teacher/materials/grants/:permissionId': revoke,
 
   'GET /teacher/commission': ({ world, query, now }) =>
-    commissionMonth(world, query.get('month') ?? dayOf(now.toISOString()).slice(0, 7), now),
+    commissionMonth(world, world.me.teacher, query.get('month') ?? monthOf(now), now),
 
   'GET /teacher/notifications': (call) => {
     const all = notifications(call);

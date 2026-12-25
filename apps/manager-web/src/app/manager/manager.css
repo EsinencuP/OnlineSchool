@@ -1,9 +1,5 @@
 /* What only the manager has: the line of the day, the road of a request, the choice of a time. */
 @layer cabinet {
-  .home-cols {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
-  }
-
   /* Lessons of the day on one line: passed ones are pale, the line shows the order. */
   .day-line {
     position: relative;
@@ -267,13 +263,6 @@
     justify-items: start;
     gap: 4px;
   }
-  .big {
-    font-family: var(--font-display);
-    font-size: var(--text-2xl);
-    font-weight: 600;
-    letter-spacing: -0.04em;
-    line-height: 1.2;
-  }
   .link-long {
     overflow-wrap: anywhere;
   }
@@ -306,15 +295,6 @@
   }
 
   @media (max-width: 1020px) {
-    .home-cols {
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-    }
-    .home-cols > .stack {
-      display: contents;
-    }
-    .home-cols > .stack:first-child > * {
-      grid-column: 1 / -1;
-    }
     .home-funnel {
       order: 1;
     }

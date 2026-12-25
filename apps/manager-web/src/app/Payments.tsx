@@ -5,7 +5,7 @@ import {
   type FamilyReceiptDto,
   type PurchaseDto,
 } from '@online-school/api-contracts';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../api/data';
 import { Segmented } from '../shared/analytics';
@@ -32,7 +32,14 @@ const useWaiting = (page = 1) =>
   useData(`purchases?open&${page}`, (o) => listPurchases({ scope: 'OPEN', page }, o));
 
 /** Question of the screen: which money to check now, and who has not paid yet. */
-export function Payments({ role }: { role: 'manager' | 'director' }) {
+export function Payments({
+  role,
+  tabs,
+}: {
+  role: 'manager' | 'director';
+  /** The director finds payments among other pages about money. */
+  tabs?: ReactNode;
+}) {
   const url = useUrl();
   const view = (url.get('view') || 'check') as View;
   const check = useReceipts('CHECKING');
@@ -43,9 +50,10 @@ export function Payments({ role }: { role: 'manager' | 'director' }) {
   return (
     <>
       <PageHead
-        title="Оплаты"
+        title={tabs ? 'Финансы' : 'Оплаты'}
         text="Семьи платят преподавателям. Здесь сверяют квитанции и открывают занятия."
       />
+      {tabs}
       <section className="card section">
         <Segmented<View>
           label="Раздел"
@@ -230,7 +238,7 @@ function Waiting({ open }: { open: (id: string) => void }) {
                       <td data-label="Осталось заплатить" className="num">
                         <b>{fmtMoney(x.due, x.currency)}</b>
                         {Number(x.paid) > 0 && (
-                          <span className="sub"> из {fmtMoney(x.price, x.currency)}</span>
+                          <span className="muted small"> из {fmtMoney(x.price, x.currency)}</span>
                         )}
                       </td>
                       <td data-label="Оформлена">{relative(x.createdAt, now)}</td>

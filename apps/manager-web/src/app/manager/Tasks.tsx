@@ -170,7 +170,9 @@ function Queue({ closed }: { closed: boolean }) {
                           <td data-label="Срок">
                             <span className={x.isOverdue ? 'neg' : ''}>
                               {closed ? fmtDateTime(x.dueAt) : relative(x.dueAt, now)}
-                              {!closed && <span className="sub"> {fmtDateTime(x.dueAt)}</span>}
+                              {!closed && (
+                                <span className="muted small"> {fmtDateTime(x.dueAt)}</span>
+                              )}
                             </span>
                           </td>
                           <td className="cell-act">
@@ -262,7 +264,10 @@ function Contacts() {
                       {x.lastContact ? (
                         <>
                           {label(CONTACT_RESULT, x.lastContact.result).text}
-                          <span className="sub"> {relative(x.lastContact.occurredAt, now)}</span>
+                          <span className="muted small">
+                            {' '}
+                            {relative(x.lastContact.occurredAt, now)}
+                          </span>
                         </>
                       ) : (
                         <span className="muted">ещё не говорили</span>

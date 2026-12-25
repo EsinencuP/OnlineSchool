@@ -64,11 +64,12 @@ export function KpiCard({
   to?: string;
   children?: ReactNode;
 }) {
+  const long = String(value).length + (unit?.length ?? 0) > 6;
   const body = (
     <>
       <TileShape color={color} />
       <span className="kpi-label">{label}</span>
-      <span className="kpi-value num">
+      <span className={`kpi-value num${long ? ' long' : ''}`}>
         {value}
         {unit && <small>{unit}</small>}
       </span>

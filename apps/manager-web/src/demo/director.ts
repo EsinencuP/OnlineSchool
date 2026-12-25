@@ -7,6 +7,8 @@ import type {
   OperatorVersionDto,
   PeriodDto,
   SaleConditionVersionDto,
+  LessonDisputeDecisionDto,
+  LessonDisputeReviewDto,
 } from '@online-school/api-contracts';
 import {
   commissionMonth,
@@ -36,7 +38,7 @@ import {
   without,
 } from './office';
 import { notFound, refuse, type Call, type Routes } from './server';
-import { staff, staffRoutes } from './staff';
+import { people, staff, staffRoutes } from './staff';
 import { byId, DAY, HOUR, nextId, schoolTime, slice, uid, type Lesson, type World } from './world';
 
 /** Decisions, commission, periods, rules of the academy and the work of the platform. */
@@ -55,7 +57,9 @@ interface DirectorSlice {
   hours: Omit<HoursVersionDto, 'status'>[];
   operators: Omit<OperatorVersionDto, 'status'>[];
   templates: DocumentTemplateDto[];
-  /** A letter that the platform could not finish by itself. */
+  /** Disputed lessons with a decision: the page still shows what was decided and why. */
+  reviews: Record<string, LessonDisputeReviewDto>;
+  /** A job that the platform could not finish by itself. */
   deadJob: { id: string; repeated: boolean };
 }
 const PERIODS = 4;
@@ -73,6 +77,7 @@ const own = (world: World) =>
     const at = (days: number, hour: number) => schoolTime(now, days, hour);
     const enrollment = world.enrollments.find((x) => x.pupilId === world.pupils[2]!.id)!;
     return {
+      reviews: {},
       periods: Array.from({ length: PERIODS }, (_, back) => ({
         id: uid(50, back + 1),
         startsAt: monthStart(now, back),
@@ -339,6 +344,25 @@ const disputedLessons = (world: World) => {
   office(world);
   return world.lessons.filter((x) => x.status === 'DISPUTED');
 };
+function disputeReview(world: World, lessonId: string): LessonDisputeReviewDto {
+  const x = disputedLessons(world).find((l) => l.id === lessonId);
+  const report = x?.reports.at(-1);
+  if (!x || !report) return refuse(404, 'LESSON_DISPUTE_NOT_FOUND');
+  return {
+    lessonId: x.id,
+    reportId: report.id,
+    studentId: x.pupilId,
+    teacherId: x.teacherId,
+    scheduledAt: x.startsAt,
+    scheduledEndAt: x.endsAt,
+    reportedAt: report.reportedAt,
+    reportNote: report.note,
+    actualStartedAt: report.actualStartedAt,
+    decision: null,
+    decisionEvidenceReference: null,
+    decisionReason: null,
+  };
+}
 const inside = (x: { startsAt: string; endsAt: string }, at: string) =>
   at >= x.startsAt && at < x.endsAt;
 function periodView({ world, now }: Call, x: DirectorSlice['periods'][number]): PeriodDto {
@@ -556,25 +580,8 @@ export const directorRoutes: Routes = {
       })),
     };
   },
-  'GET /director/lessons/:id/outcome-dispute': ({ world, params }) => {
-    const x = disputedLessons(world).find((l) => l.id === params.id);
-    const report = x?.reports.at(-1);
-    if (!x || !report) return refuse(404, 'LESSON_DISPUTE_NOT_FOUND');
-    return {
-      lessonId: x.id,
-      reportId: report.id,
-      studentId: x.pupilId,
-      teacherId: x.teacherId,
-      scheduledAt: x.startsAt,
-      scheduledEndAt: x.endsAt,
-      reportedAt: report.reportedAt,
-      reportNote: report.note,
-      actualStartedAt: report.actualStartedAt,
-      decision: null,
-      decisionEvidenceReference: null,
-      decisionReason: null,
-    };
-  },
+  'GET /director/lessons/:id/outcome-dispute': ({ world, params }) =>
+    own(world).reviews[params.id!] ?? disputeReview(world, params.id!),
   'POST /director/lessons/:id/outcome-dispute/resolve': (call) => {
     const { world, params, body, now } = call;
     const x = byId(world.lessons, params.id!) ?? refuse(404, 'LESSON_DISPUTE_NOT_FOUND');
@@ -584,6 +591,7 @@ export const directorRoutes: Routes = {
     const conducted = body.result === 'CONDUCTED';
     const startedAt = report.actualStartedAt ?? body.actualStartedAt ?? null;
     if (conducted && !startedAt) refuse(422, 'DOCUMENTED_LESSON_START_REQUIRED');
+    const review = disputeReview(world, x.id);
     x.status = conducted ? 'CONDUCTED' : 'CANCELLED';
     x.reports.push({
       id: nextId(world),
@@ -597,7 +605,7 @@ export const directorRoutes: Routes = {
     });
     const plan = x.enrollmentId && planOf(world, x.enrollmentId);
     if (conducted && plan) plan.remaining = Math.max(0, plan.remaining - 1);
-    return {
+    const decision: LessonDisputeDecisionDto = {
       id: nextId(world),
       lessonId: x.id,
       reportId: report.id,
@@ -609,10 +617,20 @@ export const directorRoutes: Routes = {
       decidedAt: now.toISOString(),
       requiresFinancialDecision: false,
     };
+    own(world).reviews[x.id] = {
+      ...review,
+      decision,
+      decisionEvidenceReference: body.evidenceReference,
+      decisionReason: body.reason,
+    };
+    return decision;
   },
 
-  'GET /director/commission': ({ world, query, now }) =>
-    commissionMonth(world, query.get('teacherId')!, query.get('month') ?? monthOf(now), now),
+  'GET /director/commission': ({ world, query, now }) => {
+    const teacher = byId(people(world), query.get('teacherId')!) ?? notFound();
+    const month = query.get('month') ?? monthOf(now);
+    return commissionMonth(world, teacher.id, month, now, teacher.name);
+  },
   'POST /director/commission/:id/correct': ({ world, params, body, now }) =>
     correctCommission(world, params.id!, body, now),
   'POST /director/teachers/:id/points': ({ world, params, body, now }) =>
@@ -858,9 +876,9 @@ export const directorRoutes: Routes = {
         : [
             {
               id: deadJob.id,
-              topic: 'notification.email',
+              topic: 'document.issue.v1',
               attempts: 5,
-              lastErrorCode: 'SMTP_TIMEOUT',
+              lastErrorCode: 'LEASE_EXPIRED',
               failedAt: iso(Date.parse(world.createdAt) - 3 * HOUR),
               replayStatus: null,
               repeatable: true,

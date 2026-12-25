@@ -15,7 +15,7 @@ import {
   type StudentCardDto,
   type StudentListItemDto,
 } from '@online-school/api-contracts';
-import { ArrowUp, ArrowUpDown, Check as Tick, Hourglass, Plus, TriangleAlert } from 'lucide-react';
+import { ArrowUp, ArrowUpDown, Hourglass, Plus, TriangleAlert } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useCommand } from '../../api/command';
@@ -26,7 +26,17 @@ import { dayName, useNow } from '../../shared/now';
 import { Avatar, Badge, Bar, Empty, Notice, Panel, SubjectSign } from '../../shared/ui';
 import { Act, Area, Form, Input } from '../form';
 import { ARCHIVE_BLOCKER, PUPIL_STATUS } from '../labels';
-import { copyText, Facts, Mark, openable, PageHead, SearchField, Section, useMore } from '../parts';
+import {
+  copyText,
+  Facts,
+  Mark,
+  openable,
+  PageHead,
+  SearchField,
+  Section,
+  StartSteps,
+  useMore,
+} from '../parts';
 import { PupilContracts } from '../pupil/Contracts';
 import { Representatives } from '../pupil/Family';
 import { PupilPeriods, PupilPurchases } from '../pupil/Purchase';
@@ -512,28 +522,21 @@ function PathToLessons({ id }: { id: string }) {
   ];
   const left = steps.filter(([, done]) => !done).length;
   if (!left) return null;
-  const next = steps.findIndex(([, done]) => !done);
   return (
     <Section title={`До первого урока: ${left} ${plural(left, 'шаг', 'шага', 'шагов')}`}>
-      <ol className="start-steps">
-        {steps.map(([text, done, tab], i) => (
-          <li key={text} className={done ? 'done' : i === next ? 'next' : ''}>
-            <span className="start-mark" aria-hidden="true">
-              {done ? <Tick size={17} /> : i + 1}
-            </span>
-            {done ? (
-              <span>
-                {text}
-                <span className="sr-only">, сделано</span>
-              </span>
-            ) : (
-              <button type="button" className="link" onClick={() => url.set({ tab })}>
-                {text}
-              </button>
-            )}
-          </li>
-        ))}
-      </ol>
+      <StartSteps
+        of={steps.map(([text, done, tab]) => [
+          done ? (
+            text
+          ) : (
+            <button type="button" className="link" onClick={() => url.set({ tab })}>
+              {text}
+            </button>
+          ),
+          '',
+          done,
+        ])}
+      />
     </Section>
   );
 }

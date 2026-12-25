@@ -101,6 +101,18 @@ export function Chart({
     return d;
   };
 
+  // The fill ends where the data ends, days ahead stay empty.
+  const firstOf = (s: ChartSeries) =>
+    Math.max(
+      0,
+      s.values.findIndex((v) => v !== null),
+    );
+  const lastOf = (s: ChartSeries) =>
+    Math.max(
+      0,
+      s.values.findLastIndex((v) => v !== null),
+    );
+
   const tipLeft = hover === null ? 0 : x(hover) > width - 190 ? x(hover) - 178 : x(hover) + 12;
 
   return (
@@ -174,7 +186,7 @@ export function Chart({
           .map((s) => (
             <path
               key={`a${s.key}`}
-              d={`${linePath(s)}L${x(n - 1)},${y(0)}L${x(0)},${y(0)}Z`}
+              d={`${linePath(s)}L${x(lastOf(s))},${y(0)}L${x(firstOf(s))},${y(0)}Z`}
               fill={s.color}
               opacity={0.16}
             />

@@ -10,7 +10,12 @@
     gap: 14px;
     align-content: start;
   }
+  .section > *,
+  main > * {
+    min-width: 0;
+  }
   .section > .btn,
+  .section > .link,
   .stack > .btn,
   .paper > .btn,
   .paper > .link {
@@ -53,6 +58,9 @@
   }
   .btn svg {
     flex: none;
+  }
+  .btn.back {
+    justify-self: start;
   }
   .btn-sm {
     min-height: var(--control-sm);
@@ -251,6 +259,7 @@
   .kpi {
     grid-template-rows: auto 1fr auto;
     min-height: 146px;
+    container-type: inline-size;
   }
   @media (max-width: 760px) {
     .kpis {
@@ -277,7 +286,7 @@
     font-weight: 600;
     letter-spacing: -0.05em;
     line-height: 1.1;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
   }
   .kpi-value small {
     margin-left: 6px;
@@ -285,6 +294,15 @@
     font-size: var(--text-md);
     font-weight: 600;
     letter-spacing: 0;
+  }
+  /* A word or a long sum shrinks with the tile instead of breaking. */
+  @container (max-width: 170px) {
+    .kpi-value.long {
+      font-size: min(var(--text-num), 17cqi);
+    }
+    .kpi-value.long small {
+      font-size: var(--text-xs);
+    }
   }
   .kpi-context {
     color: #26345c;
@@ -337,7 +355,7 @@
     font-weight: 600;
     line-height: 1.3;
   }
-  .row .row-sub {
+  .row-sub {
     display: block;
     color: var(--muted);
     font-size: var(--text-sm);
@@ -530,17 +548,17 @@
   }
 
   /* Choice controls */
+  /* Every choice stays in sight: a narrow screen gets a second row, not a hidden edge. */
   .segmented,
   .tabs {
     display: inline-flex;
+    flex-wrap: wrap;
     justify-self: start;
     max-width: 100%;
     gap: 4px;
     padding: 4px;
-    border-radius: var(--pill);
+    border-radius: 24px;
     background: var(--surface);
-    overflow-x: auto;
-    scrollbar-width: none;
   }
   .card .segmented,
   .card .tabs,
@@ -582,9 +600,23 @@
     font-size: 12.5px;
     opacity: 0.8;
   }
+  @media (max-width: 760px) {
+    .segmented > button,
+    .tabs > a,
+    .tabs > button {
+      padding-inline: 13px;
+    }
+    .toolbar > .grow {
+      display: none;
+    }
+    .toolbar > .filter-search {
+      flex: 1 1 100%;
+    }
+  }
   .toolbar {
     display: flex;
     flex-wrap: wrap;
+    min-width: 0;
     align-items: center;
     gap: 10px;
   }
@@ -765,6 +797,18 @@
     border-radius: var(--radius);
     background: var(--surface-2);
     text-align: left;
+  }
+  /* The form of the main action of a page is a card of its own. */
+  main > .act,
+  .page-head > .actions > .act {
+    flex: 1 1 100%;
+    padding: var(--pad);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  main > .act > form,
+  .page-head > .actions > .act > form {
+    max-width: 760px;
   }
   .secret {
     padding: 14px;
@@ -1001,5 +1045,47 @@
     .auth-side {
       display: none;
     }
+  }
+
+  /* What is left before a lesson, an admission or a closed month: done, next, later. */
+  .start-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: 10px;
+  }
+  .start-steps li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    line-height: 1.3;
+  }
+  .start-steps .link {
+    text-align: left;
+  }
+  .start-mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    background: var(--surface-3);
+    font-weight: 650;
+  }
+  .start-steps .done {
+    color: var(--muted);
+  }
+  .start-steps .done .start-mark {
+    background: var(--teal-tile);
+    color: var(--ink);
+  }
+  .start-steps .next {
+    background: var(--yellow-tint);
+  }
+  .start-steps .next .start-mark {
+    background: var(--yellow-tile);
   }
 }

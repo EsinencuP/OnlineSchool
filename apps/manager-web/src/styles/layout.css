@@ -232,6 +232,13 @@
     gap: 12px 20px;
     min-height: 48px;
   }
+  /* The main action of a page: a button of its own size, an open form is a card. */
+  main > .btn {
+    justify-self: start;
+  }
+  .page-head > .actions:has(> .act) {
+    flex: 1 1 100%;
+  }
   .page-head p {
     max-width: 66ch;
     margin-top: 6px;
@@ -273,6 +280,9 @@
   .cols-half {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   }
+  .cols-half.tops {
+    align-items: start;
+  }
   /* A record in a window: what to do on the left, what was said and done on the right. */
   .window-cols {
     display: grid;
@@ -304,6 +314,15 @@
   .line > span {
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+
+  /* The main number of a card. */
+  .big {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1.2;
   }
 
   .topline,

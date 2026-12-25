@@ -2,92 +2,105 @@ import {
   createTeacherCandidate,
   decideTeacherCandidate,
   inviteDirectorStaff,
-  listDirectorStaff,
   listSubjects,
-  listTeacherCandidates,
   recordCandidateStep,
   type CandidateDto,
+  type ManagerLoadDto,
   type StaffInvitationDto,
   type StaffItemDto,
+  type TeacherLoadDto,
 } from '@online-school/api-contracts';
-import { Search } from 'lucide-react';
+import { Circle, CircleCheck, CircleX } from 'lucide-react';
 import { useState } from 'react';
 import { useData } from '../../api/data';
 import { Segmented, SortTh, useSort } from '../../shared/analytics';
-import { fmtDay } from '../../shared/format';
-import { Avatar, Badge, Empty, Panel } from '../../shared/ui';
+import { fmtDateTime } from '../../shared/format';
+import { Avatar, Badge, Bar, Empty, Panel } from '../../shared/ui';
 import { Act, Area, Input, Select, type Values } from '../form';
-import { AVAILABILITY, CANDIDATE, CANDIDATE_STEP, label } from '../labels';
-import { copyText, Facts, openable, PageHead, Section } from '../parts';
+import { AVAILABILITY, CANDIDATE, CANDIDATE_STEP } from '../labels';
+import { copyText, Facts, Mark, openable, PageHead, SearchField, Section } from '../parts';
 import { Ready } from '../state';
 import { useUrl } from '../url';
+import {
+  managersOf,
+  paperWork,
+  passed,
+  stepResult,
+  STEPS,
+  teachersOf,
+  useCandidates,
+  useOnboarding,
+  useStaff,
+} from './data';
 import { StaffPanel } from './StaffPanel';
 
 type Tab = 'managers' | 'teachers' | 'candidates';
 
-/** Question of the screen: who works, with what load, and who is on the way in or out. */
+/** Question of the page: who works, with what load, and who is on the way in or out. */
 export function Team() {
   const url = useUrl();
   const tab = (url.get('tab') || 'managers') as Tab;
-  const staff = useData('director/staff', (o) => listDirectorStaff(undefined, o));
+  const staff = useStaff();
+  const candidates = useCandidates();
   const [invitation, setInvitation] = useState<StaffInvitationDto>();
   const match = (name: string) => name.toLowerCase().includes(url.get('q').trim().toLowerCase());
   const [kind, id] = url.get('person').split(':');
-  const close = () => url.set({ person: null });
-
+  const people = staff.data?.items ?? [];
+  const working = (all: StaffItemDto[]) => all.filter((x) => x.active).length;
   return (
-    <div className="stack">
+    <>
       <PageHead title="Команда" text="Нагрузка, доступ и путь от кандидата до работы.">
-        <InviteForm onInvited={setInvitation} />
+        {tab === 'managers' && <InviteForm onInvited={setInvitation} />}
+        {tab === 'candidates' && <CandidateForm />}
       </PageHead>
-      <div className="toolbar">
-        <Segmented<Tab>
-          label="Раздел"
-          value={tab}
-          onChange={(v) => url.set({ tab: v === 'managers' ? null : v, person: null })}
-          options={[
-            ['managers', 'Менеджеры'],
-            ['teachers', 'Преподаватели'],
-            ['candidates', 'Кандидаты'],
-          ]}
-        />
-        <span className="grow" />
-        <label className="filter-search">
-          <Search size={14} aria-hidden="true" />
-          <span className="sr-only">Поиск по имени</span>
-          <input
-            value={url.get('q')}
-            placeholder="Поиск по имени"
-            onChange={(e) => url.set({ q: e.target.value || null })}
+      <section className="card section">
+        <div className="toolbar">
+          <Segmented<Tab>
+            label="Раздел"
+            value={tab}
+            onChange={(v) => url.set({ tab: v === 'managers' ? null : v, person: null })}
+            options={[
+              ['managers', 'Менеджеры', staff.data && working(managersOf(people))],
+              ['teachers', 'Преподаватели', staff.data && working(teachersOf(people))],
+              [
+                'candidates',
+                'Кандидаты',
+                candidates.data?.items.filter((x) => x.status === 'OPEN').length,
+              ],
+            ]}
           />
-        </label>
-      </div>
-      {tab === 'candidates' ? (
-        <Candidates match={match} onInvited={setInvitation} />
-      ) : (
-        <Ready of={staff}>
-          {({ items }) => (
-            <People
-              kind={tab === 'managers' ? 'MANAGER' : 'TEACHER'}
-              rows={items.filter((x) => match(x.fullName))}
-              open={(x) => url.set({ person: `${x.kind}:${x.id}` })}
-            />
-          )}
-        </Ready>
-      )}
+          <span className="grow" />
+          <SearchField text="Поиск по имени" />
+        </div>
+        {tab === 'candidates' ? (
+          <Candidates match={match} onInvited={setInvitation} />
+        ) : (
+          <Ready of={staff}>
+            {({ items }) => {
+              const rows = items.filter((x) => match(x.fullName));
+              const open = (x: StaffItemDto) => url.set({ person: `${x.kind}:${x.id}` });
+              return tab === 'managers' ? (
+                <Managers rows={managersOf(rows)} open={open} />
+              ) : (
+                <Teachers rows={teachersOf(rows)} all={items} open={open} />
+              );
+            }}
+          </Ready>
+        )}
+      </section>
       {id && (kind === 'MANAGER' || kind === 'TEACHER') && (
         <StaffPanel
           kind={kind}
           id={id}
-          managers={(staff.data?.items ?? []).filter((x) => x.kind === 'MANAGER' && x.active)}
-          onClose={close}
+          managers={managersOf(people).filter((x) => x.active)}
+          onClose={() => url.set({ person: null })}
           onInvited={setInvitation}
         />
       )}
       {invitation && (
         <InvitationLink invitation={invitation} onClose={() => setInvitation(undefined)} />
       )}
-    </div>
+    </>
   );
 }
 
@@ -149,92 +162,210 @@ function InvitationLink({
   );
 }
 
-const COLUMNS = {
-  MANAGER: [
-    ['students', 'Ученики'],
-    ['leads', 'Заявки'],
-    ['openTasks', 'Открытые задачи'],
-    ['openEscalations', 'Не приняты вовремя'],
-  ],
-  TEACHER: [
-    ['activeStudents', 'Ученики'],
-    ['lessonsNext7Days', 'Уроки за 7 дней'],
-    ['futureLessons', 'Все будущие уроки'],
-  ],
-} as const;
-const load = (x: StaffItemDto, key: string): number =>
-  ({ ...x.managerLoad, ...x.teacherLoad })[key as 'students'] ?? 0;
+const Nobody = () => (
+  <Empty mood="search" title="Никого нет" text="Измените поиск или пригласите сотрудника." />
+);
 
-function People({
-  kind,
-  rows,
-  open,
-}: {
-  kind: 'MANAGER' | 'TEACHER';
-  rows: StaffItemDto[];
-  open: (x: StaffItemDto) => void;
-}) {
-  const columns = COLUMNS[kind];
-  const { sorted, sort, toggle } = useSort<StaffItemDto, string>(
-    rows.filter((x) => x.kind === kind),
-    { key: 'name', dir: 'asc' },
-    (x, key) => (key === 'name' ? x.fullName : load(x, key)),
-  );
-  if (!sorted.length)
-    return (
-      <section className="card">
-        <Empty title="Никого нет" text="Измените поиск или пригласите сотрудника." />
-      </section>
-    );
+/** A number with its bar: the longest bar in the column is the most loaded person. */
+function Load({ value, max, color }: { value: number; max: number; color: string }) {
   return (
-    <div className="table-wrap boxed">
-      <table>
+    <span className="load">
+      <b className="num">{value}</b>
+      <Bar value={value} max={max} color={color} />
+    </span>
+  );
+}
+
+type ManagerColumn = 'name' | keyof Omit<ManagerLoadDto, 'availability'>;
+const managerValue = (x: StaffItemDto, key: ManagerColumn) =>
+  key === 'name' ? x.fullName : (x.managerLoad?.[key] ?? 0);
+function Managers({ rows, open }: { rows: StaffItemDto[]; open: (x: StaffItemDto) => void }) {
+  const { sorted, sort, toggle } = useSort(
+    rows,
+    { key: 'name' as ManagerColumn, dir: 'asc' },
+    managerValue,
+  );
+  if (!rows.length) return <Nobody />;
+  const max = (key: ManagerColumn) => Math.max(...rows.map((x) => Number(managerValue(x, key))));
+  return (
+    <div className="table-wrap">
+      <table className="data cards">
         <thead>
           <tr>
             <SortTh k="name" sort={sort} onSort={toggle}>
-              {kind === 'MANAGER' ? 'Менеджер' : 'Преподаватель'}
+              Менеджер
             </SortTh>
-            <th scope="col">Состояние</th>
-            {columns.map(([key, title]) => (
-              <SortTh key={key} k={key} sort={sort} onSort={toggle} align="r">
-                {title}
-              </SortTh>
-            ))}
+            <SortTh k="students" sort={sort} onSort={toggle}>
+              Ученики
+            </SortTh>
+            <SortTh k="leads" sort={sort} onSort={toggle}>
+              Заявки
+            </SortTh>
+            <SortTh k="openTasks" sort={sort} onSort={toggle}>
+              Открытые задачи
+            </SortTh>
+            <SortTh k="openEscalations" sort={sort} onSort={toggle}>
+              Не взяты вовремя
+            </SortTh>
+            <th scope="col">Сейчас</th>
           </tr>
         </thead>
         <tbody>
-          {sorted.map((x) => {
-            const status = !x.active
-              ? { text: 'Отключён', tone: 'neutral' as const }
-              : x.managerLoad
-                ? label(AVAILABILITY, x.managerLoad.availability)
-                : { text: 'Работает', tone: 'teal' as const };
-            return (
-              <tr key={x.id} {...openable(() => open(x))}>
-                <td>
-                  <span className="cell-person">
-                    <Avatar name={x.fullName} />
-                    <b>{x.fullName}</b>
-                  </span>
-                </td>
-                <td>
-                  <Badge tone={status.tone}>{status.text}</Badge>
-                </td>
-                {columns.map(([key]) => (
-                  <td key={key} className="r num">
-                    {key === 'openEscalations' && load(x, key) ? (
-                      <span className="neg">{load(x, key)}</span>
-                    ) : (
-                      load(x, key)
-                    )}
-                  </td>
-                ))}
-              </tr>
-            );
-          })}
+          {sorted.map((x) => (
+            <tr key={x.id} {...openable(() => open(x))}>
+              <td className="cell-main">
+                <span className="cell-person">
+                  <Avatar name={x.fullName} />
+                  <b>{x.fullName}</b>
+                </span>
+              </td>
+              <td data-label="Ученики">
+                <Load
+                  value={x.managerLoad?.students ?? 0}
+                  max={max('students')}
+                  color="var(--blue)"
+                />
+              </td>
+              <td data-label="Заявки">
+                <Load value={x.managerLoad?.leads ?? 0} max={max('leads')} color="var(--yellow)" />
+              </td>
+              <td data-label="Открытые задачи">
+                <Load
+                  value={x.managerLoad?.openTasks ?? 0}
+                  max={max('openTasks')}
+                  color="var(--violet)"
+                />
+              </td>
+              <td data-label="Не взяты вовремя" className="num">
+                {x.managerLoad?.openEscalations ? (
+                  <Badge tone="coral">{x.managerLoad.openEscalations}</Badge>
+                ) : (
+                  <span className="muted">нет</span>
+                )}
+              </td>
+              <td className="cell-act">
+                {x.active && x.managerLoad ? (
+                  <Mark map={AVAILABILITY} code={x.managerLoad.availability} />
+                ) : (
+                  <Badge tone="neutral">Отключён</Badge>
+                )}
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+type TeacherColumn = 'name' | keyof TeacherLoadDto;
+const teacherValue = (x: StaffItemDto, key: TeacherColumn) =>
+  key === 'name' ? x.fullName : (x.teacherLoad?.[key] ?? 0);
+function Teachers({
+  rows,
+  all,
+  open,
+}: {
+  rows: StaffItemDto[];
+  all: StaffItemDto[];
+  open: (x: StaffItemDto) => void;
+}) {
+  const papers = useOnboarding(all);
+  const { sorted, sort, toggle } = useSort(
+    rows,
+    { key: 'name' as TeacherColumn, dir: 'asc' },
+    teacherValue,
+  );
+  if (!rows.length) return <Nobody />;
+  const max = (key: TeacherColumn) => Math.max(...rows.map((x) => Number(teacherValue(x, key))));
+  const state = (x: StaffItemDto) => {
+    if (!x.active) return <Badge tone="neutral">Отключён</Badge>;
+    const own = papers.data?.find((p) => p.id === x.id);
+    if (!own) return <span className="muted">—</span>;
+    const { check, admit } = paperWork(own);
+    if (check) return <Badge tone="yellow">Проверить документы</Badge>;
+    if (admit) return <Badge tone="blue">Можно допустить</Badge>;
+    return own.admitted ? (
+      <Badge tone="teal">Ведёт уроки</Badge>
+    ) : (
+      <Badge tone="neutral">Собирает документы</Badge>
+    );
+  };
+  return (
+    <div className="table-wrap">
+      <table className="data cards">
+        <thead>
+          <tr>
+            <SortTh k="name" sort={sort} onSort={toggle}>
+              Преподаватель
+            </SortTh>
+            <SortTh k="activeStudents" sort={sort} onSort={toggle}>
+              Ученики
+            </SortTh>
+            <SortTh k="lessonsNext7Days" sort={sort} onSort={toggle}>
+              Уроки на 7 дней
+            </SortTh>
+            <SortTh k="futureLessons" sort={sort} onSort={toggle}>
+              Все будущие уроки
+            </SortTh>
+            <th scope="col">Состояние</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map((x) => (
+            <tr key={x.id} {...openable(() => open(x))}>
+              <td className="cell-main">
+                <span className="cell-person">
+                  <Avatar name={x.fullName} />
+                  <b>{x.fullName}</b>
+                </span>
+              </td>
+              <td data-label="Ученики">
+                <Load
+                  value={x.teacherLoad?.activeStudents ?? 0}
+                  max={max('activeStudents')}
+                  color="var(--blue)"
+                />
+              </td>
+              <td data-label="Уроки на 7 дней">
+                <Load
+                  value={x.teacherLoad?.lessonsNext7Days ?? 0}
+                  max={max('lessonsNext7Days')}
+                  color="var(--teal)"
+                />
+              </td>
+              <td data-label="Все будущие уроки" className="num">
+                {x.teacherLoad?.futureLessons ?? 0}
+              </td>
+              <td className="cell-act">{state(x)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The three steps of a candidate: passed, failed or still ahead. */
+function StepMarks({ of }: { of: CandidateDto }) {
+  return (
+    <span className="line">
+      {STEPS.map((step) => {
+        const result = stepResult(of, step);
+        const [tone, word] = !result
+          ? (['neutral', 'впереди'] as const)
+          : result.passed
+            ? (['teal', 'пройден'] as const)
+            : (['coral', 'не пройден'] as const);
+        const Icon = !result ? Circle : result.passed ? CircleCheck : CircleX;
+        return (
+          <Badge key={step} tone={tone} icon={<Icon />}>
+            {CANDIDATE_STEP[step]}
+            <span className="sr-only">, {word}</span>
+          </Badge>
+        );
+      })}
+    </span>
   );
 }
 
@@ -245,50 +376,55 @@ function Candidates({
   match: (name: string) => boolean;
   onInvited: (x: StaffInvitationDto) => void;
 }) {
-  const list = useData('teacher-candidates', (o) => listTeacherCandidates(undefined, o));
+  const list = useCandidates();
   const url = useUrl();
   const opened = list.data?.items.find((x) => x.id === url.get('candidate'));
   return (
     <>
-      <CandidateForm />
       <Ready of={list}>
         {({ items }) => {
           const rows = items.filter((x) => match(x.fullName));
           return rows.length ? (
-            <div className="table-wrap boxed">
-              <table>
+            <div className="table-wrap">
+              <table className="data cards">
                 <thead>
                   <tr>
                     <th scope="col">Кандидат</th>
-                    <th scope="col">Предметы</th>
-                    <th scope="col">Пройдено</th>
-                    <th scope="col">Решение</th>
+                    <th scope="col">Шаги</th>
                     <th scope="col">Ведёт</th>
+                    <th scope="col">Решение</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((x) => (
                     <tr key={x.id} {...openable(() => url.set({ candidate: x.id }))}>
-                      <td>
-                        <b>{x.fullName}</b>
+                      <td className="cell-main">
+                        <span className="cell-person">
+                          <Avatar name={x.fullName} />
+                          <span>
+                            <b>{x.fullName}</b>
+                            <span className="sub">{x.subjects.map((s) => s.name).join(', ')}</span>
+                          </span>
+                        </span>
                       </td>
-                      <td>{x.subjects.map((s) => s.name).join(', ')}</td>
-                      <td className="num">{passed(x)} из 3</td>
-                      <td>
-                        <Badge tone={label(CANDIDATE, x.status).tone}>
-                          {label(CANDIDATE, x.status).text}
-                        </Badge>
+                      <td className="cell-wide">
+                        <StepMarks of={x} />
                       </td>
-                      <td>{x.responsibleName}</td>
+                      <td data-label="Ведёт">{x.responsibleName}</td>
+                      <td className="cell-act">
+                        <Mark map={CANDIDATE} code={x.status} />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : (
-            <section className="card">
-              <Empty title="Кандидатов нет" text="Добавьте человека, который хочет преподавать." />
-            </section>
+            <Empty
+              mood="search"
+              title="Кандидатов нет"
+              text="Добавьте человека, который хочет преподавать."
+            />
           );
         }}
       </Ready>
@@ -303,19 +439,13 @@ function Candidates({
   );
 }
 
-/** The last result of each step counts, like on the server. */
-const passed = (x: CandidateDto) =>
-  Object.keys(CANDIDATE_STEP).filter((step) => {
-    const all = x.steps.filter((s) => s.step === step);
-    return all.sort((a, b) => a.heldAt.localeCompare(b.heldAt)).at(-1)?.passed;
-  }).length;
-
 function CandidateForm() {
   const options = useData('subjects', (o) => listSubjects(o));
   return (
     <Act
       label="Добавить кандидата"
       button="Добавить"
+      look="btn-dark"
       run={(command, input, form) => {
         const body = {
           fullName: input.fullName ?? '',
@@ -357,115 +487,167 @@ export function CandidatePanel({
   onClose: () => void;
   onInvited?: (x: StaffInvitationDto) => void;
 }) {
-  const decide = (decision: 'ACCEPTED' | 'REJECTED', input: Values) => ({
+  const ready = passed(of) === STEPS.length;
+  return (
+    <Panel title={of.fullName} header={<Avatar name={of.fullName} />} onClose={onClose}>
+      <div className="window-cols">
+        <div className="stack">
+          <Section title={`Шаги: пройдено ${passed(of)} из ${STEPS.length}`}>
+            <StepMarks of={of} />
+            {of.steps.length > 0 && (
+              <ol className="history">
+                {of.steps.map((x) => (
+                  <li key={x.step + x.heldAt} className="history-item">
+                    <b>
+                      {CANDIDATE_STEP[x.step]}: {x.passed ? 'пройден' : 'не пройден'}
+                    </b>
+                    <span className="muted">{fmtDateTime(x.heldAt)}</span>
+                    <p>{x.note}</p>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {of.status === 'OPEN' && <StepForm of={of} />}
+          </Section>
+          {onInvited && of.status === 'OPEN' && (
+            <Section title="Решение руководителя">
+              {!ready && <p className="muted">Принять можно, когда пройдены все шаги.</p>}
+              <Verdict of={of} ready={ready} />
+            </Section>
+          )}
+          {onInvited && of.status === 'ACCEPTED' && !of.teacherId && (
+            <Section title="Кабинет преподавателя">
+              <TeacherInvite of={of} onInvited={onInvited} />
+            </Section>
+          )}
+        </div>
+        <Section title="О кандидате">
+          <span className="line">
+            <Mark map={CANDIDATE} code={of.status} />
+          </span>
+          <Facts
+            of={[
+              ['Предметы', of.subjects.map((x) => x.name).join(', ')],
+              ['Почта', of.email],
+              ['Телефон', of.phone],
+              ['Опыт', of.experience],
+              ['Ведёт', of.responsibleName],
+              ...(of.decidedAt
+                ? ([['Решение', of.decisionReason ?? fmtDateTime(of.decidedAt)]] as [
+                    string,
+                    string,
+                  ][])
+                : []),
+            ]}
+          />
+        </Section>
+      </div>
+    </Panel>
+  );
+}
+
+function StepForm({ of }: { of: CandidateDto }) {
+  const next = STEPS.find((step) => !stepResult(of, step)?.passed);
+  return (
+    <Act
+      label="Записать итог шага"
+      button="Записать"
+      run={(command, input) => {
+        const body = {
+          step: input.step as 'DOCUMENTS',
+          passed: input.passed === 'yes',
+          note: input.note ?? '',
+          heldAt: new Date(input.heldAt ?? '').toISOString(),
+        };
+        return command.run(body, (o) => recordCandidateStep(of.id, body, o), 'Итог записан');
+      }}
+    >
+      <div className="form-row">
+        <Select
+          name="step"
+          label="Шаг"
+          defaultValue={next}
+          options={Object.entries(CANDIDATE_STEP)}
+        />
+        <Select
+          name="passed"
+          label="Итог"
+          options={[
+            ['yes', 'Пройден'],
+            ['no', 'Не пройден'],
+          ]}
+        />
+      </div>
+      <Input name="heldAt" label="Когда прошёл" type="datetime-local" required />
+      <Area name="note" label="Вывод" required minLength={5} maxLength={1000} />
+    </Act>
+  );
+}
+
+function Verdict({ of, ready }: { of: CandidateDto; ready: boolean }) {
+  const body = (decision: 'ACCEPTED' | 'REJECTED', input: Values) => ({
     decision,
     ...(input.reason ? { reason: input.reason } : {}),
   });
   return (
-    <Panel title={of.fullName} onClose={onClose}>
-      <Section title="О кандидате">
-        <Facts
-          of={[
-            ['Почта', of.email],
-            ['Телефон', of.phone],
-            ['Предметы', of.subjects.map((x) => x.name).join(', ')],
-            ['Опыт', of.experience],
-            ['Решение', of.decisionReason],
-          ]}
-        />
-      </Section>
-      <Section title={`Шаги: пройдено ${passed(of)} из 3`}>
-        {of.steps.map((x) => (
-          <div key={x.step + x.heldAt} className="line">
-            <Badge tone={x.passed ? 'teal' : 'coral'}>{x.passed ? 'Пройден' : 'Не пройден'}</Badge>
-            <span>
-              <b>{CANDIDATE_STEP[x.step]}</b>, {fmtDay(x.heldAt)}. {x.note}
-            </span>
-          </div>
-        ))}
-        {of.status === 'OPEN' && (
-          <Act
-            label="Записать итог шага"
-            button="Записать"
-            run={(command, input) => {
-              const body = {
-                step: input.step as 'DOCUMENTS',
-                passed: input.passed === 'yes',
-                note: input.note ?? '',
-                heldAt: new Date(input.heldAt ?? '').toISOString(),
-              };
-              return command.run(body, (o) => recordCandidateStep(of.id, body, o), 'Итог записан');
-            }}
-          >
-            <Select name="step" label="Шаг" options={Object.entries(CANDIDATE_STEP)} />
-            <Select
-              name="passed"
-              label="Итог"
-              options={[
-                ['yes', 'Пройден'],
-                ['no', 'Не пройден'],
-              ]}
-            />
-            <Input name="heldAt" label="Когда прошёл" type="datetime-local" required />
-            <Area name="note" label="Вывод" required minLength={5} maxLength={1000} />
-          </Act>
-        )}
-      </Section>
-      {onInvited && of.status === 'OPEN' && (
-        <Section title="Решение руководителя">
-          <div className="form-actions">
-            <Act
-              label="Принять"
-              button="Принять кандидата"
-              look="btn-dark btn-sm"
-              run={(command, input) => {
-                const body = decide('ACCEPTED', input);
-                return command.run(body, (o) => decideTeacherCandidate(of.id, body, o), 'Принят');
-              }}
-            >
-              <Area name="reason" label="Комментарий" maxLength={500} />
-            </Act>
-            <Act
-              label="Отказать"
-              button="Отказать"
-              tone="btn-danger"
-              run={(command, input) => {
-                const body = decide('REJECTED', input);
-                return command.run(
-                  body,
-                  (o) => decideTeacherCandidate(of.id, body, o),
-                  'Отказ записан',
-                );
-              }}
-            >
-              <Area name="reason" label="Причина" required minLength={5} maxLength={500} />
-            </Act>
-          </div>
-        </Section>
-      )}
-      {onInvited && of.status === 'ACCEPTED' && !of.teacherId && (
-        <Section title="Кабинет преподавателя">
-          <Act
-            label="Пригласить в кабинет"
-            button="Создать приглашение"
-            look="btn-dark btn-sm"
-            run={async (command) => {
-              const body = {
-                kind: 'TEACHER' as const,
-                fullName: of.fullName,
-                email: of.email,
-                ...(of.phone ? { phone: of.phone } : {}),
-                candidateId: of.id,
-              };
-              const result = await command.run(body, (o) => inviteDirectorStaff(body, o));
-              if (result) onInvited(result);
-              return result;
-            }}
-          >
-            <p>Приглашение уйдёт на {of.email}. Дальше преподаватель сам заполнит документы.</p>
-          </Act>
-        </Section>
-      )}
-    </Panel>
+    <div className="steps">
+      <Act
+        label="Принять"
+        button="Принять кандидата"
+        look="btn-dark btn-sm"
+        disabled={!ready}
+        run={(command, input) => {
+          const next = body('ACCEPTED', input);
+          return command.run(
+            next,
+            (o) => decideTeacherCandidate(of.id, next, o),
+            'Кандидат принят',
+          );
+        }}
+      >
+        <Area name="reason" label="Комментарий" maxLength={500} />
+      </Act>
+      <Act
+        label="Отказать"
+        button="Отказать"
+        tone="btn-danger"
+        run={(command, input) => {
+          const next = body('REJECTED', input);
+          return command.run(next, (o) => decideTeacherCandidate(of.id, next, o), 'Отказ записан');
+        }}
+      >
+        <Area name="reason" label="Причина" required minLength={5} maxLength={500} />
+      </Act>
+    </div>
+  );
+}
+
+function TeacherInvite({
+  of,
+  onInvited,
+}: {
+  of: CandidateDto;
+  onInvited: (x: StaffInvitationDto) => void;
+}) {
+  return (
+    <Act
+      label="Пригласить в кабинет"
+      button="Создать приглашение"
+      look="btn-dark btn-sm"
+      run={async (command) => {
+        const body = {
+          kind: 'TEACHER' as const,
+          fullName: of.fullName,
+          email: of.email,
+          ...(of.phone ? { phone: of.phone } : {}),
+          candidateId: of.id,
+        };
+        const result = await command.run(body, (o) => inviteDirectorStaff(body, o));
+        if (result) onInvited(result);
+        return result;
+      }}
+    >
+      <p>Приглашение уйдёт на {of.email}. Дальше преподаватель сам заполнит документы.</p>
+    </Act>
   );
 }

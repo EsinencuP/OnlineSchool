@@ -21,8 +21,8 @@ import {
 } from '@online-school/api-contracts';
 import { useData } from '../../api/data';
 import { Segmented } from '../../shared/analytics';
-import { dayKey, fmtDay, fmtMoney } from '../../shared/format';
-import { Badge, Empty } from '../../shared/ui';
+import { dayKey, fmtDay, fmtMoney, plural } from '../../shared/format';
+import { Badge, Bar, Empty, Notice, SubjectSign } from '../../shared/ui';
 import { Act, Area, Input, Select } from '../form';
 import {
   CATEGORY,
@@ -52,9 +52,9 @@ export function Settings() {
   const url = useUrl();
   const tab = (url.get('tab') || 'prices') as Tab;
   return (
-    <div className="stack">
+    <>
       <PageHead
-        title="Настройки академии"
+        title="Настройки"
         text="Каждое изменение действует со своей даты. Проданное раньше остаётся на прежних условиях."
       />
       <div className="toolbar">
@@ -78,36 +78,37 @@ export function Settings() {
       {tab === 'operator' && <Operator />}
       {tab === 'texts' && <Texts />}
       {tab === 'papers' && <Papers />}
-    </div>
+    </>
   );
 }
 
 function Prices() {
   const list = useData('director/sale-conditions', (o) => listDirectorSaleConditions(undefined, o));
   return (
-    <Ready of={list}>
-      {({ items }) => {
-        const codes = [...new Set(items.map((x) => x.code))];
-        return (
-          <>
-            <PriceForm />
-            {codes.map((code) => (
-              <Price
-                key={code}
-                versions={items
-                  .filter((x) => x.code === code)
-                  .sort((a, b) => b.version - a.version)}
-              />
-            ))}
-            {!codes.length && (
-              <section className="card">
-                <Empty title="Цен пока нет" text="Добавьте первый пакет занятий." />
-              </section>
-            )}
-          </>
-        );
-      }}
-    </Ready>
+    <>
+      <PriceForm />
+      <Ready of={list}>
+        {({ items }) => {
+          const codes = [...new Set(items.map((x) => x.code))];
+          return codes.length ? (
+            <div className="cols-half tops">
+              {codes.map((code) => (
+                <Price
+                  key={code}
+                  versions={items
+                    .filter((x) => x.code === code)
+                    .sort((a, b) => b.version - a.version)}
+                />
+              ))}
+            </div>
+          ) : (
+            <section className="card">
+              <Empty title="Цен пока нет" text="Добавьте первый пакет занятий." />
+            </section>
+          );
+        }}
+      </Ready>
+    </>
   );
 }
 
@@ -176,7 +177,7 @@ function PriceForm({ last }: { last?: SaleConditionVersionDto }) {
           label="Действует с"
           type="date"
           min={dayKey(new Date().toISOString())}
-          hint="Пусто — с этой минуты"
+          hint="Не заполнено: с этой минуты"
         />
       </div>
       <Input name="basis" label="Основание" required minLength={5} maxLength={500} />
@@ -184,79 +185,79 @@ function PriceForm({ last }: { last?: SaleConditionVersionDto }) {
   );
 }
 
+const term = (x: { validFrom: string; validTo?: string | null }) =>
+  `с ${fmtDay(x.validFrom)}${x.validTo ? ` по ${fmtDay(x.validTo)}` : ''}`;
+
+/** One package: what a family pays now, what comes next and how the price changed before. */
 function Price({ versions }: { versions: SaleConditionVersionDto[] }) {
   const [last] = versions;
   if (!last) return null;
-  const scheduled = versions.some((x) => x.status === 'SCHEDULED' && !x.validTo);
+  const now = versions.find((x) => x.status === 'ACTIVE') ?? last;
+  const next = versions.find((x) => x.status === 'SCHEDULED' && !x.validTo);
+  const past = versions.filter((x) => x !== now && x !== next);
+  const retire = (x: SaleConditionVersionDto, text: string) => (
+    <Act
+      label={text}
+      tone="btn-danger"
+      run={(command, input) => {
+        const body = { basis: input.basis ?? '' };
+        return command.run(body, (o) => retireDirectorSaleCondition(x.id, body, o), 'Готово');
+      }}
+    >
+      <Input name="basis" label="Причина" required minLength={5} maxLength={500} />
+    </Act>
+  );
   return (
     <section className="card section">
-      <h3>
-        {last.code} <span className="muted">{CATEGORY[last.category ?? '']}</span>
-      </h3>
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Состояние</th>
-              <th scope="col">Действует</th>
-              <th scope="col" className="r">
-                Занятий
-              </th>
-              <th scope="col" className="r">
-                За занятие
-              </th>
-              <th scope="col" className="r">
-                Пакет
-              </th>
-              <th scope="col">Основание</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {versions.map((x) => (
-              <tr key={x.id}>
-                <td>
-                  <Badge tone={label(VERSION, x.status).tone}>
-                    {label(VERSION, x.status).text}
-                  </Badge>
-                </td>
-                <td className="num">
-                  с {fmtDay(x.validFrom)}
-                  {x.validTo ? ` по ${fmtDay(x.validTo)}` : ''}
-                </td>
-                <td className="r num">{x.lessonCount}</td>
-                <td className="r num">{fmtMoney(x.unitPrice, x.currency)}</td>
-                <td className="r num">
-                  <b>{fmtMoney(x.price, x.currency)}</b>
-                </td>
-                <td>{x.publicationBasis ?? '—'}</td>
-                <td className="r">
-                  {!x.validTo && (
-                    <Act
-                      label={x.status === 'SCHEDULED' ? 'Отменить' : 'Снять с продажи'}
-                      tone="btn-danger"
-                      run={(command, input) => {
-                        const body = { basis: input.basis ?? '' };
-                        return command.run(
-                          body,
-                          (o) => retireDirectorSaleCondition(x.id, body, o),
-                          'Готово',
-                        );
-                      }}
-                    >
-                      <Input name="basis" label="Причина" required minLength={5} maxLength={500} />
-                    </Act>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="card-head">
+        <h2>
+          {now.lessonCount} {plural(now.lessonCount, 'занятие', 'занятия', 'занятий')}
+        </h2>
+        <Badge tone={label(VERSION, now.status).tone}>{label(VERSION, now.status).text}</Badge>
       </div>
-      {scheduled ? (
-        <p className="muted">Новая цена уже назначена. Чтобы задать другую, сначала отмените её.</p>
-      ) : (
-        <PriceForm last={last} />
+      <p>
+        <b className="big num">{fmtMoney(now.price, now.currency)}</b>
+        <span className="row-sub">
+          {fmtMoney(now.unitPrice, now.currency)} за занятие
+          {now.durationDays !== null &&
+            `, срок ${now.durationDays} ${plural(now.durationDays, 'день', 'дня', 'дней')}`}
+        </span>
+      </p>
+      <Facts
+        of={[
+          ['Направление', CATEGORY[now.category ?? '']],
+          ['Код пакета', now.code],
+          ['Действует', term(now)],
+          ['Основание', now.publicationBasis],
+        ]}
+      />
+      {next && (
+        <Notice tone="blue">
+          С {fmtDay(next.validFrom)} цена {fmtMoney(next.price, next.currency)} за{' '}
+          {next.lessonCount} {plural(next.lessonCount, 'занятие', 'занятия', 'занятий')}. Чтобы
+          задать другую, сначала отмените эту.
+        </Notice>
+      )}
+      <div className="steps">
+        {next ? retire(next, 'Отменить новую цену') : <PriceForm last={last} />}
+        {!now.validTo && now !== next && retire(now, 'Снять с продажи')}
+      </div>
+      {past.length > 0 && (
+        <details className="more">
+          <summary>Прежние цены: {past.length}</summary>
+          <ol className="history">
+            {past.map((x) => (
+              <li key={x.id} className="history-item">
+                <b>
+                  {fmtMoney(x.price, x.currency)} за {x.lessonCount}{' '}
+                  {plural(x.lessonCount, 'занятие', 'занятия', 'занятий')}
+                </b>
+                <span className="muted">{term(x)}</span>
+                {x.publicationBasis && <p>{x.publicationBasis}</p>}
+              </li>
+            ))}
+          </ol>
+        </details>
       )}
     </section>
   );
@@ -292,52 +293,70 @@ function Subjects() {
       </Act>
       <Ready of={list}>
         {({ items }) => (
-          <div className="table-wrap boxed">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Предмет</th>
-                  <th scope="col">Направление</th>
-                  <th scope="col" className="r">
-                    Учатся сейчас
-                  </th>
-                  <th scope="col">Набор</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((x) => (
-                  <tr key={x.id}>
-                    <td>
-                      <b>{x.name}</b>
-                    </td>
-                    <td>{CATEGORY[x.category ?? ''] ?? 'Не указано'}</td>
-                    <td className="r num">{x.pupils}</td>
-                    <td>
-                      <Badge tone={x.closedAt ? 'neutral' : 'teal'}>
-                        {x.closedAt ? `Закрыт с ${fmtDay(x.closedAt)}` : 'Открыт'}
-                      </Badge>
-                    </td>
-                    <td className="r">
-                      <Act
-                        label={x.closedAt ? 'Открыть набор' : 'Закрыть набор'}
-                        run={(command) => {
-                          const body = { open: Boolean(x.closedAt) };
-                          return command.run(body, (o) => setSubjectState(x.id, body, o), 'Готово');
-                        }}
-                      >
-                        <p>
-                          {x.closedAt
-                            ? 'Предмет снова можно выбрать в новых заявках.'
-                            : 'Новых учеников не будет, нынешние продолжат заниматься.'}
-                        </p>
-                      </Act>
-                    </td>
+          <section className="card section">
+            <div className="table-wrap">
+              <table className="data cards">
+                <thead>
+                  <tr>
+                    <th scope="col">Предмет</th>
+                    <th scope="col">Направление</th>
+                    <th scope="col">Учатся сейчас</th>
+                    <th scope="col">Набор</th>
+                    <th scope="col">
+                      <span className="sr-only">Действие</span>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {items.map((x) => (
+                    <tr key={x.id}>
+                      <td className="cell-main">
+                        <span className="cell-person">
+                          <SubjectSign name={x.name} size={36} />
+                          <b>{x.name}</b>
+                        </span>
+                      </td>
+                      <td data-label="Направление">{CATEGORY[x.category ?? ''] ?? 'Не указано'}</td>
+                      <td data-label="Учатся сейчас">
+                        <span className="load">
+                          <b className="num">{x.pupils}</b>
+                          <Bar
+                            value={x.pupils}
+                            max={Math.max(1, ...items.map((i) => i.pupils))}
+                            color="var(--blue)"
+                          />
+                        </span>
+                      </td>
+                      <td data-label="Набор">
+                        <Badge tone={x.closedAt ? 'neutral' : 'teal'}>
+                          {x.closedAt ? `Закрыт с ${fmtDay(x.closedAt)}` : 'Открыт'}
+                        </Badge>
+                      </td>
+                      <td className="cell-wide r">
+                        <Act
+                          label={x.closedAt ? 'Открыть набор' : 'Закрыть набор'}
+                          run={(command) => {
+                            const body = { open: Boolean(x.closedAt) };
+                            return command.run(
+                              body,
+                              (o) => setSubjectState(x.id, body, o),
+                              x.closedAt ? 'Набор открыт' : 'Набор закрыт',
+                            );
+                          }}
+                        >
+                          <p>
+                            {x.closedAt
+                              ? 'Предмет снова можно выбрать в новых заявках.'
+                              : 'Новых учеников не будет, нынешние продолжат заниматься.'}
+                          </p>
+                        </Act>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         )}
       </Ready>
     </>
@@ -368,7 +387,7 @@ function Hours() {
                 return command.run(body, (o) => publishAcademyHours(body, o), 'Часы назначены');
               }}
             >
-              <p className="muted">Время Кишинёва. Пустые поля — выходной.</p>
+              <p className="muted">Время Кишинёва. Пустые поля означают выходной.</p>
               {DAYS.map((name, i) => {
                 const day = current?.days.find((x) => x.day === i + 1);
                 return (
@@ -383,17 +402,48 @@ function Hours() {
                   </div>
                 );
               })}
-              <Input name="validFrom" label="Действует с" type="date" hint="Пусто — сразу" />
+              <Input name="validFrom" label="Действует с" type="date" hint="Не заполнено: сразу" />
               <Input name="basis" label="Основание" required minLength={5} maxLength={500} />
             </Act>
-            {items.map((x) => (
-              <section className="card line" key={x.id}>
-                <Badge tone={label(VERSION, x.status).tone}>{label(VERSION, x.status).text}</Badge>
-                <span>
-                  <b>с {fmtDay(x.validFrom)}</b>: {hoursText(x.days)}. {x.basis}
-                </span>
+            {current && (
+              <section className="card section">
+                <div className="card-head">
+                  <h2>Часы работы академии</h2>
+                  <Badge tone={label(VERSION, current.status).tone}>
+                    {label(VERSION, current.status).text}
+                  </Badge>
+                </div>
+                <Week days={current.days} />
+                <Facts
+                  of={[
+                    ['Действует', term(current)],
+                    ['Основание', current.basis],
+                  ]}
+                />
               </section>
-            ))}
+            )}
+            {items.length > 1 && (
+              <section className="card section">
+                <h2>Другие версии</h2>
+                <ul className="rows">
+                  {items
+                    .filter((x) => x !== current)
+                    .map((x) => (
+                      <li key={x.id} className="row">
+                        <span className="grow">
+                          <b>{term(x)}</b>
+                          <span className="row-sub">
+                            {hoursText(x.days)}. {x.basis}
+                          </span>
+                        </span>
+                        <Badge tone={label(VERSION, x.status).tone}>
+                          {label(VERSION, x.status).text}
+                        </Badge>
+                      </li>
+                    ))}
+                </ul>
+              </section>
+            )}
             {!items.length && (
               <section className="card">
                 <Empty
@@ -406,6 +456,41 @@ function Hours() {
         );
       }}
     </Ready>
+  );
+}
+
+const DAY_START = 6;
+const part = (time: string) => {
+  const [h = 0, m = 0] = time.split(':').map(Number);
+  return ((h + m / 60 - DAY_START) / (24 - DAY_START)) * 100;
+};
+
+/** The same week as the contact card shows it, drawn on one scale from six in the morning. */
+function Week({ days }: { days: { day: number; opens: string; closes: string }[] }) {
+  return (
+    <ul className="hours-week">
+      {DAYS.map((name, i) => {
+        const day = days.find((x) => x.day === i + 1);
+        return (
+          <li key={name}>
+            <b>{name}</b>
+            <span className="hours-bar" aria-hidden="true">
+              {day && (
+                <i
+                  style={{
+                    left: `${Math.max(0, part(day.opens))}%`,
+                    right: `${100 - part(day.closes === '00:00' ? '24:00' : day.closes)}%`,
+                  }}
+                />
+              )}
+            </span>
+            <span className={day ? 'num' : 'muted'}>
+              {day ? `${day.opens}–${day.closes}` : 'выходной'}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -448,24 +533,21 @@ function Operator() {
                 <Input name="legalForm" label="Форма" required defaultValue={last?.legalForm} />
                 <Input name="number" label="IDNO" defaultValue={last?.registrationNumber ?? ''} />
               </div>
-              <Input name="validFrom" label="Действует с" type="date" hint="Пусто — сразу" />
+              <Input name="validFrom" label="Действует с" type="date" hint="Не заполнено: сразу" />
             </Act>
             {items.map((x) => (
               <section className="card section" key={x.id}>
-                <div className="line">
+                <div className="card-head">
+                  <h2>{x.legalName}</h2>
                   <Badge tone={label(VERSION, x.status).tone}>
                     {label(VERSION, x.status).text}
                   </Badge>
-                  <b>{x.legalName}</b>
                 </div>
                 <Facts
                   of={[
                     ['Форма', x.legalForm],
                     ['IDNO', x.registrationNumber],
-                    [
-                      'Действует',
-                      `с ${fmtDay(x.validFrom)}${x.validTo ? ` по ${fmtDay(x.validTo)}` : ''}`,
-                    ],
+                    ['Действует', term(x)],
                   ]}
                 />
               </section>
@@ -532,40 +614,46 @@ function Texts() {
       <Ready of={list}>
         {({ items }) =>
           items.length ? (
-            <div className="table-wrap boxed">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Документ</th>
-                    <th scope="col">Редакция</th>
-                    <th scope="col">Опубликована</th>
-                    <th scope="col" className="r">
-                      Отметок
-                    </th>
-                    <th scope="col">Состояние</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((x) => (
-                    <tr key={x.id}>
-                      <td>
-                        <b>{CONTRACT_KIND[x.kind]}</b>
-                      </td>
-                      <td>
-                        {x.revision}, {LOCALE[x.locale]}
-                      </td>
-                      <td className="num">{fmtDay(x.publishedAt)}</td>
-                      <td className="r num">{x.marks.length}</td>
-                      <td>
-                        <Badge tone={x.current ? 'teal' : 'neutral'}>
-                          {x.current ? 'Последняя' : 'Прежняя'}
-                        </Badge>
-                      </td>
+            <section className="card section">
+              <div className="table-wrap">
+                <table className="data cards">
+                  <thead>
+                    <tr>
+                      <th scope="col">Документ</th>
+                      <th scope="col">Редакция</th>
+                      <th scope="col">Опубликована</th>
+                      <th scope="col" className="r">
+                        Отметок
+                      </th>
+                      <th scope="col">Состояние</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {items.map((x) => (
+                      <tr key={x.id}>
+                        <td className="cell-main">
+                          <b>{CONTRACT_KIND[x.kind]}</b>
+                        </td>
+                        <td data-label="Редакция">
+                          {x.revision}, {LOCALE[x.locale]}
+                        </td>
+                        <td data-label="Опубликована" className="num">
+                          {fmtDay(x.publishedAt)}
+                        </td>
+                        <td data-label="Отметок" className="r num">
+                          {x.marks.length}
+                        </td>
+                        <td className="cell-act">
+                          <Badge tone={x.current ? 'teal' : 'neutral'}>
+                            {x.current ? 'Последняя' : 'Прежняя'}
+                          </Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
           ) : (
             <section className="card">
               <Empty title="Текстов пока нет" text="Опубликуйте редакцию, чтобы занести договор." />
@@ -586,9 +674,11 @@ function Papers() {
           <p className="muted">
             Имена, суммы и даты подставит система. Уже выданные документы сохраняют прежний текст.
           </p>
-          {items.map((x) => (
-            <Paper key={x.kind} of={x} />
-          ))}
+          <div className="cols-half">
+            {items.map((x) => (
+              <Paper key={x.kind} of={x} />
+            ))}
+          </div>
         </>
       )}
     </Ready>
@@ -618,19 +708,21 @@ function Paper({ of }: { of: DocumentTemplateDto }) {
   );
   return (
     <section className="card section">
-      <h3>{DOCUMENT_KIND[of.kind]}</h3>
-      <div className="line">
+      <div className="card-head">
+        <h2>{DOCUMENT_KIND[of.kind]}</h2>
         <Badge tone={of.version ? 'teal' : 'yellow'}>
           {of.version ? 'Действует' : 'Ждёт вашего утверждения'}
         </Badge>
-        <span className="muted">
-          {of.publishedAt
-            ? `редакция ${of.version}, ${of.publishedBy}, ${fmtDay(of.publishedAt)}`
-            : 'Менеджер не может выдать документ, пока текст не утверждён'}
-        </span>
       </div>
-      <p>{of.ru.intro}</p>
-      <p>{of.ru.note}</p>
+      <p className="muted">
+        {of.publishedAt
+          ? `Редакция ${of.version}, ${of.publishedBy}, ${fmtDay(of.publishedAt)}`
+          : 'Менеджер не может выдать документ, пока текст не утверждён.'}
+      </p>
+      <blockquote className="paper-text">
+        <p>{of.ru.intro}</p>
+        <p>{of.ru.note}</p>
+      </blockquote>
       <Facts
         of={[
           ...(of.kind === 'PAYMENT_DETAILS'
@@ -675,7 +767,7 @@ function Paper({ of }: { of: DocumentTemplateDto }) {
             type="number"
             min={1}
             defaultValue={of.retentionYears ?? ''}
-            hint="Срок назовёт бухгалтер. Пусто — без срока"
+            hint="Срок назовёт бухгалтер. Не заполнено: без срока"
           />
         </div>
       </Act>

@@ -168,7 +168,7 @@ export const staff = (world: World) =>
     };
   });
 
-const people = (world: World) => [
+export const people = (world: World) => [
   ...world.managers.map((x) => ({ kind: 'MANAGER' as const, id: x.id, name: x.name })),
   ...world.teachers.map((x) => ({ kind: 'TEACHER' as const, id: x.id, name: x.name })),
   ...staff(world).newcomers,

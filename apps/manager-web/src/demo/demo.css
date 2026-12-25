@@ -23,6 +23,19 @@
     overflow-x: auto;
     scrollbar-width: none;
   }
+  /* A phone has no room for four names, but the word "demo" must stay in sight. */
+  .demo-select {
+    display: none;
+    min-height: 32px;
+    margin-left: auto;
+    padding: 2px 10px;
+    border: 0;
+    border-radius: var(--pill);
+    background: #fff;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 600;
+  }
   .demo-bar button {
     display: inline-flex;
     align-items: center;
@@ -45,15 +58,15 @@
   }
   @media (max-width: 760px) {
     .demo-bar {
-      padding: 4px 10px;
+      gap: 6px;
+      padding: 4px 8px 4px 14px;
     }
-    .demo-bar b,
-    .demo-reset span {
+    .demo-reset span,
+    .demo-switch {
       display: none;
     }
-    .demo-switch {
-      margin: 0;
-      flex: 1;
+    .demo-select {
+      display: block;
     }
   }
 
