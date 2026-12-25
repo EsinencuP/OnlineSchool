@@ -25,11 +25,39 @@ Temporary register for the branch `next-gen/reset-2`. The final result lives in
 - [x] study, isolation, baseline
 - [x] foundation: styles, shared components, shell, synthetic API
 - [x] student (exemplar), manager; own accessibility and size checks
-- [ ] teacher (separate agent, only `app/teacher` and `demo/teacher.ts`)
-- [ ] director (agent after the teacher)
+- [ ] teacher: screens and demo written by an agent and committed, NOT accepted yet. The agent was stopped (usage limit)
+      while it worked on the review notes below; there is no final report from it
+- [ ] director: demo server and its tests are ready (`demo/{director,staff,commission}.ts`), the screens are still the old ones
 - [ ] two review rounds
 - [ ] agent documentation
 - [ ] full regression, comparison, report
+
+## Next steps
+
+Teacher, check before accepting: journal badge under the name and pages of 15-20 rows; commission lessons folded to 10;
+solid fill of past lessons in the schedule; the space before a comma in the hero; overlapping avatars and a control under
+24 px in materials; a legend for skill numbers in "Перед уроком"; what "До разбора" squares mean; no search on the pupils
+page. Then photos at three widths, the accessibility check, and `demo/teacher.ts` should take the commission from
+`demo/commission.ts` (its own copy knows nothing about the director's corrections).
+
+Director, screens to write (`src/app/director`, logic of the present ones is right, layout is old):
+
+- Navigation: Обзор, Решения (count), Команда, Финансы, Настройки, Работа системы. `/director/tasks` and
+  `/director/payments` redirect and keep the query (`Payments` links to `/${role}/payments?view=...`).
+- Обзор: one queue "Ждут вашего решения" (decisions, escalations, disputed lessons, receipts with `directorRequired`,
+  candidates with three passed steps, stopped jobs), oldest first; managers of the day; tiles for commission, pupils,
+  lessons of 7 days, requests; commission of the month against the previous one by day; commission by teacher.
+- Решения: the same queue with filters and a window per kind (facts, consequence, action). There is no command to decline
+  a schedule exception or a dispute. `PAYMENT`, `DISTRIBUTION`, `TEMPORARY_ACCESS` only as one honest line when not zero.
+- Финансы: Комиссия (month, teachers, lines, corrections, points), Оплаты (shared `Payments`), Периоды (blockers,
+  disputes, closing). Say plainly that received commission and debt are not recorded by the platform.
+- Команда, Настройки, Работа системы: keep every function and the labels used by `tests/e2e`; the heading "Главная" that
+  the scenario waits for becomes "Обзор".
+- Add Russian texts for `PERIOD_*`, `LESSON_DISPUTE_*`, `DOCUMENTED_LESSON_START_REQUIRED`, `INVALID_ACTUAL_INTERVAL`,
+  `REQUEST_NOT_PENDING`, `ESCALATION_CLOSED` to `src/api/error-messages.ts`: they show a general text now.
+
+After that: two rounds of fresh reviewers, agent documentation, full regression with e2e on the real API, comparison of
+scenarios, the rest of the report. Accessibility was not measured again after the fixes of `d736ac0`.
 
 ## Contradictions found (no business rule invented)
 
@@ -42,3 +70,7 @@ Temporary register for the branch `next-gen/reset-2`. The final result lives in
 - `POST /manager/requests` with `TEMPORARY_ACCESS` has no basis in current rules (a half payment replaced it); a refund request has no approved flow under "the teacher refunds". No screen; the owner decides.
 - The pupil card `balance` and `recentPayments` and the dashboard `pendingPayments` come from the old ledger; screens use family receipts instead.
 - `ManagerLessonDto` has no pupil name and no subject; names come from `/manager/options`, the subject is shown only for a trial.
+- The API has no received commission, disputed commission or debt, though the rules name four figures (accrued, disputed, transferred, debt).
+- Commission is served per teacher only; the total of the academy is a sum of requests.
+- No list of teachers whose papers wait for a decision: it takes one request per teacher.
+- `GET /director/refunds` has no names and counts from the old ledger; the Meet inventory and consent withdrawals have no screen.

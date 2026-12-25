@@ -25,6 +25,7 @@ import {
   newTask,
   office,
   receiptState,
+  type Change,
   type Lead,
   type Task,
 } from './office';
@@ -110,11 +111,54 @@ function lessonToChange(call: Call) {
     refuse(409, 'LESSON_IMMUTABLE_STATE');
   return x;
 }
+/** The director has agreed to exactly this change, or is asked about it now. */
+function agreed(
+  { world, now }: Call,
+  x: Lesson,
+  action: Change['action'],
+  to: { startsAt?: string; teacherId?: string; reason: string; taskId?: string },
+) {
+  const own = office(world);
+  const startsAt = to.startsAt ? iso(Date.parse(to.startsAt)) : null;
+  const same = own.changes.find(
+    (c) =>
+      c.lessonId === x.id &&
+      c.lessonStartsAt === x.startsAt &&
+      c.action === action &&
+      c.startsAt === startsAt &&
+      c.teacherId === (to.teacherId ?? null),
+  );
+  if (same?.approvedAt) return true;
+  if (!same)
+    own.changes.push({
+      id: nextId(world),
+      lessonId: x.id,
+      lessonStartsAt: x.startsAt,
+      action,
+      startsAt,
+      teacherId: to.teacherId ?? null,
+      reason: to.reason,
+      requestedBy: managerName(world, world.me.manager),
+      requestedAt: now.toISOString(),
+      taskId: to.taskId ?? null,
+      approvedAt: null,
+    });
+  return false;
+}
+const pendingChange = (world: World, lessonId: string) =>
+  office(world).changes.findLast((c) => c.lessonId === lessonId && !c.approvedAt)?.id ?? null;
 /** The pupil may move a lesson freely only a day ahead; a later request is an exception. */
 export function moveLesson(
   call: Call,
   x: Lesson,
-  to: { startsAt: string; teacherId?: string; byPupil: boolean; exception: boolean },
+  to: {
+    startsAt: string;
+    teacherId?: string;
+    byPupil: boolean;
+    exception: boolean;
+    reason: string;
+    taskId?: string;
+  },
 ) {
   const start = Date.parse(to.startsAt);
   const teacherId = to.teacherId ?? x.teacherId;
@@ -127,7 +171,7 @@ export function moveLesson(
   const length = Date.parse(x.endsAt) - Date.parse(x.startsAt);
   if (teacherBusy(call.world, teacherId, start, start + length, x.id)) refuse(409, 'SLOT_CONFLICT');
   // The director agrees to the exception first, the lesson keeps its time until then.
-  if (exception) return false;
+  if (exception && !agreed(call, x, 'RESCHEDULE', to)) return false;
   x.movedFrom = x.startsAt;
   x.startsAt = iso(start);
   x.endsAt = iso(start + length);
@@ -986,6 +1030,8 @@ export const managerRoutes: Routes = {
         teacherId: body.newTeacherId,
         byPupil: true,
         exception: Boolean(body.overrideLateRule),
+        reason: body.reason ?? x.text,
+        taskId: x.id,
       });
       if (moved) closeTask(x, 'RESOLVED', now, { note: body.reason ?? 'Урок перенесён.' });
       else {
@@ -1031,9 +1077,12 @@ export const managerRoutes: Routes = {
       teacherId: body.newTeacherId,
       byPupil: (body.initiator ?? 'STUDENT') === 'STUDENT',
       exception: Boolean(body.overrideLateRule),
+      reason: body.reason ?? '',
     });
     const view = lessonView(call, x);
-    return moved ? view : { ...view, pendingChangeId: nextId(call.world), requiresApproval: true };
+    return moved
+      ? view
+      : { ...view, pendingChangeId: pendingChange(call.world, x.id), requiresApproval: true };
   },
   'POST /manager/lessons/:lessonId/cancel': (call) => {
     const { body, now, world } = call;
@@ -1043,7 +1092,12 @@ export const managerRoutes: Routes = {
       x.kind === 'REGULAR' && Date.parse(x.startsAt) - now.getTime() < FREE_MOVE_HOURS * HOUR;
     if (byPupil && late && !body.chargeable) {
       if (!body.overrideLateRule) refuse(409, 'LATE_RULE_OVERRIDE_REQUIRED');
-      return { ...lessonView(call, x), pendingChangeId: nextId(world), requiresApproval: true };
+      if (!agreed(call, x, 'CANCEL', { reason: body.reason ?? '' }))
+        return {
+          ...lessonView(call, x),
+          pendingChangeId: pendingChange(world, x.id),
+          requiresApproval: true,
+        };
     }
     if (body.chargeable && !(byPupil && late)) refuse(409, 'CHARGEABLE_CANCELLATION_NOT_ALLOWED');
     x.status = 'CANCELLED';

@@ -49,7 +49,7 @@ export const planOf = (world: World, enrollmentId: string) =>
 const accountEnd = (world: World, teacherId: string) =>
   String(3104 + 11 * world.teachers.findIndex((x) => x.id === teacherId));
 
-function receiptView(call: Call, x: Receipt): FamilyReceiptDto {
+export function receiptView(call: Call, x: Receipt): FamilyReceiptDto {
   const { world } = call;
   const own = office(world);
   const state = receiptState(x);
@@ -700,8 +700,10 @@ export const familyRoutes: Routes = {
       id: x.id,
       code: x.code,
       name: x.name,
-      category: x.code === 'PYTHON' ? 'FUTURE_SKILLS' : 'SCHOOL_EDUCATION',
-      closedAt: null,
+      ...(office(world).subjectInfo[x.id] ?? {
+        category: x.code === 'PYTHON' ? 'FUTURE_SKILLS' : 'SCHOOL_EDUCATION',
+        closedAt: null,
+      }),
       pupils: new Set(world.enrollments.filter((e) => e.subjectId === x.id).map((e) => e.pupilId))
         .size,
     })),

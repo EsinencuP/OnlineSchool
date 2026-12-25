@@ -10,6 +10,7 @@ import type {
   ManagerTaskDto,
   PupilSubjectDto,
   RepresentativeLinkDto,
+  SubjectItemDto,
 } from '@online-school/api-contracts';
 import {
   byId,
@@ -129,6 +130,21 @@ export interface Assignment {
   since: string;
   until: string | null;
 }
+/** A late change of a lesson: the director agrees first, then the manager repeats it. */
+export interface Change {
+  id: string;
+  lessonId: string;
+  /** The lesson as it was when the director was asked: a later change makes the request stale. */
+  lessonStartsAt: string;
+  action: 'RESCHEDULE' | 'CANCEL';
+  startsAt: string | null;
+  teacherId: string | null;
+  reason: string;
+  requestedBy: string;
+  requestedAt: string;
+  taskId: string | null;
+  approvedAt: string | null;
+}
 export interface SaleCondition {
   id: string;
   code: string;
@@ -158,6 +174,9 @@ export interface Office {
   versions: Record<string, number>;
   availability: Record<string, ManagerAvailabilityDto>;
   sale: SaleCondition[];
+  changes: Change[];
+  /** What the director changed about subjects; a subject without a record is open for new pupils. */
+  subjectInfo: Record<string, { closedAt: string | null; category: SubjectItemDto['category'] }>;
   /** The undelivered letter was sent again. */
   mailRepeated: boolean;
 }
@@ -403,6 +422,14 @@ const LEADS: [
   ['Мирон Дабижа', 4, 'Елена Дабижа', 'ENGLISH', 'MESSENGER', 'LOST', 18 * 1440, null, null],
 ];
 
+/** Requests of the other managers: manager, name, class, parent, subject, source, stage, minutes ago. */
+const OTHER_LEADS: [number, string, number, string, string, Lead['source'], LeadStage, number][] = [
+  [1, 'Матей Рошка', 6, 'Диана Рошка', 'MATH', 'SITE', 'IN_PROGRESS', 2900],
+  [1, 'Злата Бырсан', 9, 'Олеся Бырсан', 'ROMANIAN', 'PHONE', 'NEW', 700],
+  [2, 'Богдан Гросу', 8, 'Ирина Гросу', 'IT', 'SITE', 'IN_PROGRESS', 4300],
+  [2, 'Эмилия Паскал', 5, 'Андрей Паскал', 'ENGLISH', 'REFERRAL', 'IN_PROGRESS', 5200],
+];
+
 function createOffice(world: World, now: Date): Office {
   const at = (days: number, hour: number, minute = 0) => schoolTime(now, days, hour, minute);
   const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
@@ -539,6 +566,33 @@ function createOffice(world: World, now: Date): Office {
     });
   }
 
+  OTHER_LEADS.forEach(([manager, name, grade, guardian, code, source, stage, minutes], i) =>
+    leads.push({
+      id: uid(9, 60 + i),
+      version: 1,
+      stage,
+      audience: 'CHILD',
+      name,
+      guardian,
+      phone: `+3736800${2300 + i}`,
+      email: null,
+      subjectId: subject(code),
+      grade,
+      source,
+      comment: null,
+      createdAt: ago(minutes),
+      stageChangedAt: ago(minutes / 2),
+      managerId: world.managers[manager]!.id,
+      pupilId: null,
+      trialLessonId: null,
+      feedback: null,
+      duplicate: false,
+      lostReason: null,
+      lostComment: null,
+      history: [{ from: null, to: 'NEW', at: ago(minutes), byManager: false }],
+    }),
+  );
+
   const tasks: Task[] = [];
   const add = (x: NewTask, createdMinutesAgo = 180) => {
     tasks.push(newTask(uid(18, tasks.length + 1), ago(createdMinutesAgo), x));
@@ -665,6 +719,36 @@ function createOffice(world: World, now: Date): Office {
     },
     900,
   );
+  // The family of the second manager argues about one lesson, the teacher about the next one.
+  const argued = world.lessons.filter(
+    (x) => x.pupilId === pupil(9).id && x.status === 'CONDUCTED' && !x.noShow,
+  );
+  const disputed = argued.at(-1);
+  if (disputed) {
+    disputed.status = 'DISPUTED';
+    Object.assign(disputed.reports.at(-1)!, {
+      result: 'DISPUTED',
+      note: 'Связь оборвалась на двадцатой минуте. Семья считает, что урока не было.',
+    });
+  }
+  add(
+    {
+      type: 'CHARGE_DISPUTE',
+      title: 'Спор по занятию',
+      managerId: second,
+      pupilId: pupil(9).id,
+      lessonId: argued.at(-2)?.id ?? null,
+      text: 'Преподаватель опоздал, занимались меньше получаса.',
+      dueAt: ago(-600),
+      status: 'IN_PROGRESS',
+      version: 3,
+      approval: 'AWAITING_DIRECTOR',
+      resolution: {
+        reason: 'Время входа в Meet подтверждает опоздание, предлагаю вернуть занятие.',
+      },
+    },
+    1500,
+  );
   for (const [i, days, type, title, text, note] of [
     [
       0,
@@ -707,6 +791,32 @@ function createOffice(world: World, now: Date): Office {
       },
       (days + 1) * 1440,
     );
+
+  // The nearest lesson of another family: too late to move it without the director.
+  const near = world.lessons.find(
+    (x) =>
+      x.kind === 'REGULAR' &&
+      x.status === 'SCHEDULED' &&
+      x.pupilId !== pupil(0).id &&
+      Date.parse(x.startsAt) > now.getTime() + 2 * HOUR,
+  );
+  const changes: Change[] = near
+    ? [
+        {
+          id: uid(41, 1),
+          lessonId: near.id,
+          lessonStartsAt: near.startsAt,
+          action: 'RESCHEDULE',
+          startsAt: at(3, 12),
+          teacherId: null,
+          reason: 'Ребёнок заболел сегодня утром, мама прислала справку.',
+          requestedBy: managerName(world, byId(world.pupils, near.pupilId)!.managerId),
+          requestedAt: ago(50),
+          taskId: null,
+          approvedAt: null,
+        },
+      ]
+    : [];
 
   const representatives: Representative[] = world.pupils.map((p, i) => ({
     id: uid(20, i + 1),
@@ -1005,6 +1115,8 @@ function createOffice(world: World, now: Date): Office {
       lessons,
       lessonPrice: LESSON_PRICE,
     })),
+    changes,
+    subjectInfo: {},
     mailRepeated: false,
   };
 }
