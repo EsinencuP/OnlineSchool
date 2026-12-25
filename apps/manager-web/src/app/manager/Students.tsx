@@ -228,7 +228,8 @@ function PupilRow({ of: x, open }: { of: StudentListItemDto; open: () => void })
       <td data-label="Задачи" className="num">
         {x.overdueTasksCount ? (
           <Badge tone="coral" icon={<TriangleAlert />}>
-            {x.overdueTasksCount} из {x.openTasksCount}
+            {x.overdueTasksCount}{' '}
+            {plural(x.overdueTasksCount, 'просрочена', 'просрочены', 'просрочено')}
           </Badge>
         ) : (
           x.openTasksCount || <span className="muted">нет</span>

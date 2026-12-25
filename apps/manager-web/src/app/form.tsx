@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useRef,
   useState,
   type FormEvent,
   type InputHTMLAttributes,
@@ -138,10 +139,14 @@ export const Check = ({
  */
 export function useSeen<V>(version: V, { error }: Command): [V, () => void] {
   const [seen, setSeen] = useState(version);
-  const refused = error?.status === 409;
+  // One refusal gives one new version: a change that comes later has to be refused again.
+  const handled = useRef(error);
   useEffect(() => {
-    if (refused) setSeen(version);
-  }, [refused, version]);
+    if (!error || error === handled.current || version === seen) return;
+    if (!/(VERSION_CONFLICT|VERSION_CHANGED|STAGE_CHANGED)$/.test(error.code)) return;
+    handled.current = error;
+    setSeen(version);
+  }, [error, version, seen]);
   return [seen, () => setSeen(version)];
 }
 

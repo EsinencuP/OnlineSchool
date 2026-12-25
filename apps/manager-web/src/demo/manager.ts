@@ -88,7 +88,8 @@ function lessonView(call: Call, x: Lesson): ManagerLessonDto {
     teacherName: teacherOf(world, x.teacherId).name,
     startsAt: x.startsAt,
     endsAt: x.endsAt,
-    status: x.status,
+    // A missed lesson is a lesson that did not take place, but it is charged.
+    status: x.noShow ? 'CANCELLED' : x.status,
     meetLink: x.meetLink,
     subscriptionId: x.enrollmentId ? (planOf(world, x.enrollmentId)?.id ?? null) : null,
     chargedLessons: x.kind === 'REGULAR' && x.status === 'CONDUCTED' ? 1 : 0,

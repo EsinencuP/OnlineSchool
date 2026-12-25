@@ -8,6 +8,7 @@ import {
   getDirectorEscalation,
   getDirectorLessonOutcomeDispute,
   handBackDirectorEscalation,
+  listPurchases,
   resolveDirectorLessonOutcomeDispute,
   type DecisionDetailDto,
   type EscalationDto,
@@ -24,10 +25,11 @@ import { useNow } from '../../shared/now';
 import { Avatar, Badge, Empty, Notice, Panel } from '../../shared/ui';
 import { Act, Area, Form, Input, Select } from '../form';
 import { ESCALATION, label, TASK_STATUS, TASK_TYPE } from '../labels';
+import { bani, fromBani } from '../commission';
 import { Facts, localInput, Mark, openable, PageHead, Section, useMore } from '../parts';
 import { ProblemNote, Ready } from '../state';
 import { useUrl } from '../url';
-import { useDirector, useEscalations } from './data';
+import { useDirector, useEscalations, useStaff } from './data';
 import { MoveClient } from './MoveClient';
 import { Queue, useWaiting, whyHere, type Group } from './queue';
 
@@ -400,19 +402,44 @@ function Reason({ of, kind }: { of: DecisionDetailDto; kind: Kind }) {
       />
     );
   }
+  return <Refund of={of} asked={asked} />;
+}
+
+/** The request has only the sums of the purchase; who teaches and what is left is in the purchase. */
+function Refund({ of, asked }: { of: DecisionDetailDto; asked: [string, ReactNode] }) {
+  const { studentId } = of;
+  const purchases = useData(studentId ? `purchases?of=${studentId}` : null, (o) =>
+    listPurchases({ studentId: studentId!, page: 1 }, o),
+  );
+  const bought = purchases.data?.items.find((x) => x.id === text(of, 'subscriptionId'));
   const price = text(of, 'subscriptionPrice');
   const paid = text(of, 'confirmedPaid');
   const lessons = count(of, 'lessonCount');
+  const money = (sum: string) => fmtMoney(sum, bought?.currency ?? 'MDL');
+  const many = (n: number) => `${n} ${plural(n, 'занятие', 'занятия', 'занятий')}`;
   return (
     <Facts
       of={[
         ['Почему', text(of, 'reason')],
-        [
-          'Покупка',
-          lessons &&
-            `${lessons} ${plural(lessons, 'занятие', 'занятия', 'занятий')}${price ? ` за ${fmtMoney(price, 'MDL')}` : ''}`,
-        ],
-        ['Подтверждено оплат', paid && fmtMoney(paid, 'MDL')],
+        ...(bought
+          ? ([
+              ['Вернёт деньги', bought.teacher.name],
+              ['Предмет', bought.subject.name],
+              [
+                'Не использовано',
+                `${many(bought.remaining)} из ${bought.opened}, по ${money(bought.lessonPrice)}`,
+              ],
+              [
+                'Их цена',
+                <span key="left">
+                  <b>{money(fromBani(bought.remaining * bani(bought.lessonPrice)))}</b>{' '}
+                  <span className="muted">до расчёта менеджера</span>
+                </span>,
+              ],
+            ] as [string, ReactNode][])
+          : []),
+        ['Покупка', lessons && `${many(lessons)}${price ? ` за ${money(price)}` : ''}`],
+        ['Подтверждено оплат', paid && money(paid)],
         asked,
       ]}
     />
@@ -529,6 +556,7 @@ function LessonWindow({ id, onClose }: { id: string; onClose: () => void }) {
   const waiting = useWaiting()
     .jobs.find((x) => x.id === id)
     ?.title.split(':')[0];
+  const staff = useStaff().data?.items;
   // The answer takes the lesson out of the queue, the window keeps its name.
   const [opened] = useState(waiting);
   const name = waiting ?? opened;
@@ -544,6 +572,7 @@ function LessonWindow({ id, onClose }: { id: string; onClose: () => void }) {
                     'По расписанию',
                     `${fmtDateTime(x.scheduledAt)}, ${Math.round((Date.parse(x.scheduledEndAt) - Date.parse(x.scheduledAt)) / 60_000)} минут`,
                   ],
+                  ['Преподаватель', staff?.find((s) => s.id === x.teacherId)?.fullName],
                   ['Преподаватель начал', x.actualStartedAt && fmtDateTime(x.actualStartedAt)],
                   ['Возражение', x.reportNote],
                   ['Записано', fmtDateTime(x.reportedAt)],
@@ -585,12 +614,13 @@ function Decided({ of }: { of: LessonDisputeReviewDto }) {
 
 function Resolve({ of }: { of: LessonDisputeReviewDto }) {
   const command = useCommand();
-  const [result, setResult] = useState<ResolveLessonDisputeDto['result']>('CONDUCTED');
+  // Nothing is chosen in advance: the answer costs money to one of the sides.
+  const [result, setResult] = useState<ResolveLessonDisputeDto['result'] | ''>('');
   const conducted = result === 'CONDUCTED';
   const planned = Math.round((Date.parse(of.scheduledEndAt) - Date.parse(of.scheduledAt)) / 60_000);
   return (
     <>
-      <Segmented<ResolveLessonDisputeDto['result']>
+      <Segmented<ResolveLessonDisputeDto['result'] | ''>
         label="Что было на самом деле"
         value={result}
         onChange={setResult}
@@ -599,77 +629,91 @@ function Resolve({ of }: { of: LessonDisputeReviewDto }) {
           ['NOT_CONDUCTED', 'Урока не было'],
         ]}
       />
-      <p>
-        {conducted
-          ? 'Занятие спишется, преподавателю начислится комиссия.'
-          : 'Занятие останется у семьи, комиссии не будет.'}
-      </p>
-      <Form
-        key={result}
-        command={command}
-        button={conducted ? 'Записать: состоялся' : 'Записать: не было'}
-        submit={(input) => {
-          const body: ResolveLessonDisputeDto = {
-            reportId: of.reportId,
-            result,
-            evidenceReference: input.evidence ?? '',
-            reason: input.reason ?? '',
-            ...(conducted
-              ? {
-                  durationMin: Number(input.duration),
-                  ...(input.startedAt
-                    ? { actualStartedAt: new Date(input.startedAt).toISOString() }
-                    : {}),
-                }
-              : { cause: input.cause as 'OTHER' }),
-          };
-          return command.run(
-            body,
-            (o) => resolveDirectorLessonOutcomeDispute(of.lessonId, body, o),
-            'Решение записано',
-          );
-        }}
-      >
-        {conducted ? (
-          <div className="form-row">
-            {!of.actualStartedAt && (
-              <Input
-                name="startedAt"
-                label="Когда начался"
-                type="datetime-local"
-                defaultValue={localInput(new Date(of.scheduledAt))}
-                required
-              />
-            )}
-            <Input
-              name="duration"
-              label="Сколько минут шёл"
-              type="number"
-              min={1}
-              max={480}
-              defaultValue={planned}
-              required
-            />
-          </div>
-        ) : (
-          <Select
-            name="cause"
-            label="Из-за чего"
-            options={[
-              ['TEACHER_FAULT', 'По вине преподавателя'],
-              ['OTHER', 'Другая причина'],
-            ]}
-          />
-        )}
-        <Input
-          name="evidence"
-          label="На чём основано решение"
-          hint="Например: запись комнаты Meet, переписка от 24 декабря"
-          required
-          maxLength={200}
-        />
-        <Area name="reason" label="Объяснение" required minLength={5} maxLength={500} />
-      </Form>
+      {result ? (
+        answer(result)
+      ) : (
+        <p className="muted">
+          Сначала выберите, что было. От этого зависит, спишется ли занятие у семьи.
+        </p>
+      )}
     </>
   );
+  function answer(result: ResolveLessonDisputeDto['result']) {
+    return (
+      <>
+        <p>
+          {conducted
+            ? 'Занятие спишется у семьи, преподаватель будет должен за него комиссию.'
+            : 'Занятие останется у семьи.'}
+        </p>
+        <Form
+          key={result}
+          command={command}
+          button={conducted ? 'Записать: состоялся' : 'Записать: не было'}
+          submit={(input) => {
+            const body: ResolveLessonDisputeDto = {
+              reportId: of.reportId,
+              result,
+              evidenceReference: input.evidence ?? '',
+              reason: input.reason ?? '',
+              ...(conducted
+                ? {
+                    durationMin: Number(input.duration),
+                    ...(input.startedAt
+                      ? { actualStartedAt: new Date(input.startedAt).toISOString() }
+                      : {}),
+                  }
+                : { cause: input.cause as 'OTHER' }),
+            };
+            return command.run(
+              body,
+              (o) => resolveDirectorLessonOutcomeDispute(of.lessonId, body, o),
+              'Решение записано',
+            );
+          }}
+        >
+          {conducted ? (
+            <div className="form-row">
+              {!of.actualStartedAt && (
+                <Input
+                  name="startedAt"
+                  label="Когда начался"
+                  type="datetime-local"
+                  hint="Исправьте, если начался не по расписанию"
+                  defaultValue={localInput(new Date(of.scheduledAt))}
+                  required
+                />
+              )}
+              <Input
+                name="duration"
+                label="Сколько минут шёл"
+                type="number"
+                min={1}
+                max={480}
+                hint={`По расписанию ${planned}`}
+                required
+              />
+            </div>
+          ) : (
+            <Select
+              name="cause"
+              label="Из-за чего"
+              options={[
+                ['TEACHER_FAULT', 'По вине преподавателя'],
+                ['OTHER', 'Другая причина'],
+              ]}
+            />
+          )}
+          <Input
+            name="evidence"
+            label="На чём основано решение"
+            hint="Например: запись комнаты Meet, переписка от 24 декабря"
+            required
+            maxLength={200}
+          />
+          <Area name="reason" label="Объяснение" required minLength={5} maxLength={500} />
+        </Form>
+      </>
+    );
+  }
 }

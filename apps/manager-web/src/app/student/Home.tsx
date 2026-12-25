@@ -12,7 +12,8 @@ import {
   relative,
 } from '../../shared/format';
 import { subjectArt } from '../../shared/subjects';
-import { Empty } from '../../shared/ui';
+import { dayName, useNow } from '../../shared/now';
+import { Empty, SubjectSign } from '../../shared/ui';
 import { addDays } from '../../shared/WeekGrid';
 import { hoursText } from '../labels';
 import { Ready } from '../state';
@@ -26,8 +27,9 @@ import {
   useSkillMaps,
   useSubjects,
   useUpcoming,
+  usePlanned,
 } from './data';
-import { dayName, HomeworkBadge, Join, LevelStrip, LevelSteps, SubjectSign, useNow } from './parts';
+import { HomeworkBadge, Join, LevelStrip, LevelSteps } from './parts';
 
 /** Questions of the page: when is the lesson, how to join, what to do before it, where am I now. */
 export function StudentHome({ me }: { me: StudentMeResponseDto | undefined }) {
@@ -242,6 +244,7 @@ function Week({ now }: { now: string }) {
 
 function Subjects() {
   const subjects = useSubjects();
+  const planned = usePlanned();
   return (
     <Ready of={subjects} rows={1}>
       {({ items }) =>
@@ -264,12 +267,17 @@ function Subjects() {
                       <span className="kpi-value">{left ?? '—'}</span>
                       {left === null
                         ? 'период не открыт'
-                        : `${plural(left, 'урок', 'урока', 'уроков')} впереди`}
+                        : `${plural(left, 'урок', 'урока', 'уроков')} осталось`}
                     </span>
                     <span className="small">
                       {x.displayStatus === 'FROZEN' && plan?.frozenUntil
                         ? `пауза до ${fmtDate(plan.frozenUntil)}`
-                        : plan?.validUntil && `до ${fmtDate(plan.validUntil)}`}
+                        : [
+                            left && planned(x.subjectName),
+                            plan?.validUntil && `до ${fmtDate(plan.validUntil)}`,
+                          ]
+                            .filter(Boolean)
+                            .join(', ')}
                     </span>
                     <img src={icon} alt="" />
                   </Link>

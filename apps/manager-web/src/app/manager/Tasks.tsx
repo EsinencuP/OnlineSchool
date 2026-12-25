@@ -17,13 +17,15 @@ import { Segmented } from '../../shared/analytics';
 import { dayKey, fmtDate, fmtDateTime, fmtMoney, relative } from '../../shared/format';
 import { useNow } from '../../shared/now';
 import { Avatar, Badge, Empty, Notice, Panel } from '../../shared/ui';
+import { addDays } from '../../shared/WeekGrid';
 import { Act, Area, Check, Input } from '../form';
 import { APPROVAL, CONTACT_RESULT, label, TASK_STATUS, TASK_TYPE } from '../labels';
 import { Facts, Mark, openable, PageHead, Section, useMore } from '../parts';
 import { ProblemNote, Ready } from '../state';
 import { query, useUrl } from '../url';
-import { ContactLog } from './ContactLog';
+import { CallFamily, CallOnDemand, ContactLog } from './ContactLog';
 import { escalated, taskLink, taskText, urgent, useSchedule, type TaskFilter } from './data';
+import { lessonState } from './Lesson';
 import { pickedTime, TimePick } from './TimePick';
 
 type View = 'open' | 'contacts' | 'closed';
@@ -233,6 +235,7 @@ function Contacts() {
                   <th scope="col">О чём</th>
                   <th scope="col">Срок</th>
                   <th scope="col">Последний разговор</th>
+                  <th scope="col">Телефон</th>
                 </tr>
               </thead>
               <tbody>
@@ -273,6 +276,18 @@ function Contacts() {
                         <span className="muted">ещё не говорили</span>
                       )}
                     </td>
+                    <td
+                      className="cell-act"
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    >
+                      <CallOnDemand
+                        name={x.subjectName}
+                        {...(x.subjectKind === 'LEAD'
+                          ? { leadId: x.subjectId }
+                          : { studentId: x.subjectId })}
+                      />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -305,6 +320,12 @@ function TaskWindow({ id, onClose }: { id: string; onClose: () => void }) {
                   </span>
                 </span>
                 <Payload of={x} />
+                {!isClosed(x) &&
+                  (x.leadId ? (
+                    <CallFamily leadId={x.leadId} />
+                  ) : (
+                    x.studentId && <CallFamily studentId={x.studentId} />
+                  ))}
                 <Link
                   className="link"
                   to={
@@ -369,17 +390,48 @@ function Payload({ of }: { of: ManagerTaskDetailDto }) {
         ]}
       />
     );
-  if (p.kind === 'CHARGE_DISPUTE')
-    return (
+  if (p.kind === 'CHARGE_DISPUTE') return <Disputed of={of} payload={p} />;
+  return <p>{taskText(of)}</p>;
+}
+
+/** The task knows only the number of the lesson; its day and teacher are in the schedule. */
+function Disputed({
+  of,
+  payload: p,
+}: {
+  of: ManagerTaskDetailDto;
+  payload: Extract<ManagerTaskDto['payload'], { kind: 'CHARGE_DISPUTE' }>;
+}) {
+  const until = dayKey(of.createdAt);
+  const lessons = useSchedule(addDays(until, -29), until);
+  const lesson = lessons.data?.find((x) => x.lessonId === p.lessonId);
+  const unknown = lessons.data ? 'раньше последних 30 дней' : '…';
+  return (
+    <>
       <Facts
         of={[
+          ['Урок', lesson ? fmtDateTime(lesson.startsAt) : unknown],
+          ...(lesson
+            ? ([
+                ['Преподаватель', lesson.teacherName],
+                ['Отмечен как', lessonState(lesson, lesson.endsAt).text.toLowerCase()],
+              ] as [string, string][])
+            : []),
           ['Что не так', p.studentComment],
           ['Списано занятий', p.chargedLessons],
           ['На сумму', p.chargedAmount && p.currency && fmtMoney(p.chargedAmount, p.currency)],
         ]}
       />
-    );
-  return <p>{taskText(of)}</p>;
+      {lesson && (
+        <Link
+          className="link"
+          to={`/manager/schedule?day=${dayKey(lesson.startsAt)}&lesson=${lesson.lessonId}`}
+        >
+          Открыть урок в расписании
+        </Link>
+      )}
+    </>
+  );
 }
 
 function Decision({ of }: { of: ManagerTaskDetailDto }) {

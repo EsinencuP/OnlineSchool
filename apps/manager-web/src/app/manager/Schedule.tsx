@@ -14,6 +14,7 @@ import { dayName, useNow } from '../../shared/now';
 import { Empty, type Tone } from '../../shared/ui';
 import {
   addDays,
+  dayColumns,
   dayLabel,
   WeekGrid,
   weekDays,
@@ -30,7 +31,7 @@ import { LessonState, lessonState, LessonWindow, NewLesson, noLink } from './Les
 const LEGEND: [string, Tone][] = [
   ['Назначен', 'blue'],
   ['Нет ссылки', 'yellow'],
-  ['Проведён или идёт', 'teal'],
+  ['Идёт или проведён', 'teal'],
   ['Ждёт итога', 'violet'],
   ['Спор', 'coral'],
 ];
@@ -252,6 +253,8 @@ function Week({
 }) {
   const work = useHours(teacher ? [teacher] : [], days[0]!, days[6]!);
   const windows = work.data?.[0]?.windows;
+  // Several teachers work at the same hour: on a scale of hours their lessons would be slivers.
+  if (!teacher) return <WeekList items={items} days={days} now={now} name={name} open={open} />;
   return (
     <WeekGrid
       days={days}
@@ -260,6 +263,57 @@ function Week({
       items={items.map((x) => gridItem(x, now, name(x), surname(x.teacherName)))}
       {...(windows ? { shade: (i: number) => hours(windows, days[i]!) } : {})}
     />
+  );
+}
+
+/** What needs a look is written on the card, an ordinary lesson has only its colour. */
+const USUAL = ['Назначен', 'Проведён', 'Идёт'];
+/** The week of the whole portfolio: lessons of a day one under another, every name is readable. */
+function WeekList({
+  items,
+  days,
+  now,
+  name,
+  open,
+}: {
+  items: ManagerLessonDto[];
+  days: string[];
+  now: string;
+  name: Name;
+  open: (id: string) => void;
+}) {
+  const today = dayKey(now);
+  return (
+    <ol className="week-list">
+      {dayColumns(days).map(({ day, head, label: title }) => {
+        const own = items
+          .filter((x) => dayKey(x.startsAt) === day)
+          .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+        return (
+          <li key={day} aria-label={title}>
+            <div className={`week-day-head${day === today ? ' today' : ''}`}>{head}</div>
+            {own.map((x) => {
+              const { text, tone } = lessonState(x, now);
+              return (
+                <button
+                  key={x.lessonId}
+                  type="button"
+                  className={`week-card tone-${tone}${x.kind === 'TRIAL' ? ' trial' : ''}`}
+                  aria-label={`${fmtTime(x.startsAt)}, ${name(x)}, ${x.teacherName}: ${text.toLowerCase()}`}
+                  onClick={() => open(x.lessonId)}
+                >
+                  <b className="num">{fmtTime(x.startsAt)}</b>
+                  <span className="week-name">{name(x)}</span>
+                  <span>{surname(x.teacherName)}</span>
+                  {!USUAL.includes(text) && <strong>{text}</strong>}
+                </button>
+              );
+            })}
+            {!own.length && <span className="muted small">нет уроков</span>}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

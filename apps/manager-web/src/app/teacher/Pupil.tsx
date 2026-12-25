@@ -90,8 +90,8 @@ function Overview({ of }: { of: TeacherEnrollmentDto }) {
             <h3>Навыки</h3>
             <SkillStrip of={x.skills} legend />
             <div className="line">
+              <span className="small">Следующий разбор</span>
               <ToReview left={x.lessonsToNextReview} />
-              <span className="small">уроков до следующего разбора</span>
             </div>
             <button type="button" className="btn btn-ghost" onClick={() => set({ tab: 'skills' })}>
               Оценить навыки
@@ -110,17 +110,29 @@ function Waiting({ of }: { of: TeacherStudentOverviewDto }) {
   const { set } = useUrl();
   const { homework } = of;
   const rows = [
-    { n: homework.awaitingReview, text: 'ждут вашей проверки', tone: 'coral' },
+    {
+      n: homework.awaitingReview,
+      text: `${plural(homework.awaitingReview, 'ждёт', 'ждут', 'ждут')} вашей проверки`,
+      tone: 'coral',
+    },
     { n: homework.needsRevision, text: 'на доработке', tone: 'yellow' },
-    { n: homework.notSubmitted, text: 'не сданы', tone: 'blue' },
-    { n: homework.reviewed, text: 'приняты', tone: 'teal' },
+    {
+      n: homework.notSubmitted,
+      text: plural(homework.notSubmitted, 'не сдано', 'не сданы', 'не сдано'),
+      tone: 'blue',
+    },
+    {
+      n: homework.reviewed,
+      text: plural(homework.reviewed, 'принято', 'приняты', 'принято'),
+      tone: 'teal',
+    },
   ];
   return (
     <section className="record-block">
       <h3>Задания</h3>
       <ul className="tally">
         {rows.map((x) => (
-          <li key={x.text} className={`tone-${x.tone}${x.n ? '' : ' none'}`}>
+          <li key={x.tone} className={`tone-${x.tone}${x.n ? '' : ' none'}`}>
             <b className="num">{x.n}</b> {x.text}
           </li>
         ))}

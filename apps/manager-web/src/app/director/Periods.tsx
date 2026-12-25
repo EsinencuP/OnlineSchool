@@ -4,17 +4,17 @@ import {
   getDirectorPeriodDisputes,
   type PeriodDto,
 } from '@online-school/api-contracts';
-import { CircleCheck, Hourglass, Lock, TriangleAlert } from 'lucide-react';
+import { Hourglass, ListChecks, Lock, TriangleAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useData } from '../../api/data';
 import { dayKey, fmtDate, fmtDateTime, plural } from '../../shared/format';
 import { useNow } from '../../shared/now';
 import { Badge, Empty } from '../../shared/ui';
-import { monthName, shiftMonth } from '../commission';
+import { bani, fromBani, lei, monthName, shiftMonth } from '../commission';
 import { Act, Check, Select } from '../form';
 import { PageHead, StartSteps } from '../parts';
 import { Ready } from '../state';
-import { useUnresolved, usePeriods } from './data';
+import { teachersOf, useAcademyCommission, usePeriods, useStaff, useUnresolved } from './data';
 import { FinanceTabs } from './FinanceTabs';
 
 const monthOf = (x: PeriodDto) => dayKey(x.startsAt).slice(0, 7);
@@ -84,7 +84,7 @@ function OpenPeriod({ of }: { of: PeriodDto }) {
     ? (['blue', <Hourglass key="i" />, ahead ? 'Ещё не начался' : 'Идёт'] as const)
     : of.blockers
       ? (['coral', <TriangleAlert key="i" />, 'Закрыть пока нельзя'] as const)
-      : (['teal', <CircleCheck key="i" />, 'Можно закрывать'] as const);
+      : (['yellow', <ListChecks key="i" />, 'Осталась сверка'] as const);
   return (
     <section className="card section">
       <div className="card-head">
@@ -110,6 +110,11 @@ function Closing({ of }: { of: PeriodDto }) {
     getDirectorPeriodDisputes(of.id, undefined, o),
   );
   const lessons = useUnresolved(of.id).data?.items.filter((x) => x.kind === 'UNACCRUED_LESSON');
+  const month = monthOf(of);
+  const staff = useStaff();
+  const commission = useAcademyCommission(month, staff.data && teachersOf(staff.data.items));
+  const owed = commission.data?.filter((x) => bani(x.total));
+  const sum = owed && lei(fromBani(owed.reduce((all, x) => all + bani(x.total), 0)));
   return (
     <Ready of={disputes} rows={2}>
       {({ total, revision }) => (
@@ -123,7 +128,13 @@ function Closing({ of }: { of: PeriodDto }) {
                 true,
               ],
               ['Споры', total ? `Открытых: ${total}` : 'Открытых споров нет', !total, true],
-              ['Комиссия', 'Сверьте суммы преподавателей', false],
+              [
+                'Комиссия',
+                owed
+                  ? `${sum} у ${owed.length} ${plural(owed.length, 'преподавателя', 'преподавателей', 'преподавателей')}. Сверьте суммы`
+                  : 'Сверьте суммы преподавателей',
+                false,
+              ],
             ]}
           />
           {of.blockers > 0 && Boolean(lessons?.length) && (
@@ -141,10 +152,13 @@ function Closing({ of }: { of: PeriodDto }) {
             </ul>
           )}
           <div className="steps">
+            <Link className="btn btn-dark btn-sm" to={`/director/finance?month=${month}`}>
+              Сверить комиссию
+            </Link>
             <Act
               label="Закрыть месяц"
               button="Закрыть"
-              look="btn-dark btn-sm"
+              tone="btn-danger"
               disabled={of.blockers > 0}
               run={(command) => {
                 const body = total && revision ? { disputesRevision: revision } : {};
@@ -159,6 +173,15 @@ function Closing({ of }: { of: PeriodDto }) {
                 Открыть месяц снова нельзя. Если потом найдётся ошибка, исправление запишется в
                 текущий месяц.
               </p>
+              <Check
+                key={sum}
+                label={
+                  sum
+                    ? `Суммы преподавателей сверены, комиссия за ${monthName(month)}: ${sum}`
+                    : 'Суммы преподавателей сверены'
+                }
+                required
+              />
               {total > 0 && (
                 <Check
                   key={revision}
@@ -167,9 +190,6 @@ function Closing({ of }: { of: PeriodDto }) {
                 />
               )}
             </Act>
-            <Link className="btn btn-ghost btn-sm" to={`/director/finance?month=${monthOf(of)}`}>
-              Сверить комиссию
-            </Link>
             {total > 0 && (
               <Link className="btn btn-ghost btn-sm" to="/director/decisions">
                 Разобрать споры

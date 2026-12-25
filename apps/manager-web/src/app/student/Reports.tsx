@@ -4,11 +4,10 @@ import { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useCommand } from '../../api/command';
 import { fmtDate, plural } from '../../shared/format';
-import { Badge, Empty } from '../../shared/ui';
+import { Badge, Empty, SubjectSign } from '../../shared/ui';
 import { PageHead } from '../parts';
 import { Ready } from '../state';
 import { useReports } from './data';
-import { SubjectSign } from './parts';
 
 export function PathTabs() {
   const fresh = useReports().data?.items.filter((x) => x.isNew).length;

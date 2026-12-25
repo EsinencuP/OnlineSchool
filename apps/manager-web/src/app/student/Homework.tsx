@@ -14,12 +14,13 @@ import { write } from '../../api/client';
 import { createCommand, useCommand } from '../../api/command';
 import { Segmented } from '../../shared/analytics';
 import { fmtDateTime, fmtTime } from '../../shared/format';
-import { Empty, Notice, Panel, type Mood } from '../../shared/ui';
+import { useNow } from '../../shared/now';
+import { Empty, Notice, Panel, SubjectSign, type Mood } from '../../shared/ui';
 import { openFile, PageHead } from '../parts';
 import { ProblemNote, Ready } from '../state';
 import { Files, type PickedFile } from '../upload';
 import { byDue, needsWork, useHomework } from './data';
-import { HomeworkBadge, SubjectSign, useNow } from './parts';
+import { HomeworkBadge } from './parts';
 
 type View = 'todo' | 'waiting' | 'done';
 const IN: Record<View, (x: HomeworkItemDto) => boolean> = {

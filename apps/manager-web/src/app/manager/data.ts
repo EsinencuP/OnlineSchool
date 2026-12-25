@@ -69,6 +69,12 @@ export const urgent = (x: ManagerTaskDto) =>
 export const taskLink = (x: ManagerTaskDto) =>
   x.leadId ? `/manager/leads?lead=${x.leadId}` : `/manager/tasks?task=${x.taskId}`;
 
+/** Zero from the server also means that nobody applied, so it is said in words. */
+export const conversionText = (bp: number) =>
+  bp
+    ? `За 30 дней учениками стали ${(bp / 100).toLocaleString('ru-RU', { maximumFractionDigits: 1 })}% заявок.`
+    : 'За 30 дней новых учеников из заявок нет.';
+
 /** Search of the whole cabinet: pupils and requests of the portfolio by name or phone. */
 export const findRecords: Finder = async (search, signal) => {
   const [pupils, leads] = await Promise.all([

@@ -66,7 +66,7 @@ export const fromBani = (sum: number) => (sum / 100).toFixed(2);
 
 const REASON: Record<CommissionLineDto['reason'], { text: string; tone: Tone } | null> = {
   LESSON: null,
-  NO_SHOW: { text: 'Неявка', tone: 'yellow' },
+  NO_SHOW: { text: 'Ученик не пришёл', tone: 'yellow' },
   LATE_CANCELLATION: { text: 'Поздняя отмена', tone: 'yellow' },
   TEACHER_FAULT: { text: 'По вине преподавателя', tone: 'coral' },
 };

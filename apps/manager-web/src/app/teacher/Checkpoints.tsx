@@ -12,7 +12,7 @@ import { ArrowRight, CircleCheck, FileText, Send, Sprout } from 'lucide-react';
 import { useState } from 'react';
 import { useCommand } from '../../api/command';
 import { useData } from '../../api/data';
-import { fmtDate, fmtDay, plural } from '../../shared/format';
+import { dayKey, fmtDate, fmtDay, plural } from '../../shared/format';
 import { useNow } from '../../shared/now';
 import { Avatar, Badge, Empty, Panel } from '../../shared/ui';
 import { Area, Form, Input } from '../form';
@@ -20,7 +20,7 @@ import { PageHead } from '../parts';
 import { ProblemNote, Ready } from '../state';
 import { useUrl } from '../url';
 import { useCheckpoints, useJournal, useMe, useSkills } from './data';
-import { dayWord, useShown } from './parts';
+import { useShown } from './parts';
 import { SkillsEditor } from './Skills';
 
 const KIND = {
@@ -103,6 +103,9 @@ function Finished({ of, open }: { of: TeacherCheckpointItemDto[]; open: (id: str
 
 function Tile({ of, now, open }: { of: TeacherCheckpointItemDto; now: string; open: () => void }) {
   const { name, tone, Icon } = KIND[of.type];
+  const days = Math.round(
+    (Date.parse(dayKey(now)) - Date.parse(dayKey(of.triggeredAt))) / 86_400_000,
+  );
   return (
     <button type="button" className={`tile report-tile tone-${tone}`} onClick={open}>
       <span className="report-kind">
@@ -115,8 +118,9 @@ function Tile({ of, now, open }: { of: TeacherCheckpointItemDto; now: string; op
       </span>
       <span className="report-foot">
         <span>
-          Ждёт с{' '}
-          {dayWord(of.triggeredAt, now) === 'сегодня' ? 'сегодняшнего дня' : fmtDay(of.triggeredAt)}
+          {days > 0
+            ? `Ждёт ${days} ${plural(days, 'день', 'дня', 'дней')}, с ${fmtDay(of.triggeredAt)}`
+            : 'Появился сегодня'}
         </span>
         <ArrowRight size={20} aria-hidden="true" />
       </span>

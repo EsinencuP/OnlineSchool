@@ -3,6 +3,7 @@ import {
   answerFamilyReceipt,
   escalateFamilyReceipt,
   getFamilyReceiptDocumentUrl,
+  listFamilyReceipts,
   listPurchases,
   questionFamilyReceipt,
   revokeFamilyReceipt,
@@ -10,11 +11,13 @@ import {
   type FamilyReceiptDto,
   type OpenQuestionDto,
 } from '@online-school/api-contracts';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useCommand } from '../../api/command';
 import { useData } from '../../api/data';
 import { fmtDate, fmtMoney, plural } from '../../shared/format';
 import { Notice } from '../../shared/ui';
-import { Act, Area, Input, Select } from '../form';
+import { Act, Area, Check, Input, Select } from '../form';
 import { options, RECEIPT_QUESTION, RECEIPT_STATE } from '../labels';
 import { Facts, Mark, openFile } from '../parts';
 import { ProblemNote } from '../state';
@@ -22,6 +25,7 @@ import { ProblemNote } from '../state';
 /** One transfer of the family: what the receipt says, whom it went to and what to decide. */
 export function Receipt({ of, director }: { of: FamilyReceiptDto; director?: boolean }) {
   const command = useCommand();
+  const [seen, setSeen] = useState(false);
   const { id, state } = of;
   const open = of.questions.find((q) => !q.resolvedAt);
   const canAnswer = open && (director || !open.directorRequired);
@@ -52,13 +56,7 @@ export function Receipt({ of, director }: { of: FamilyReceiptDto; director?: boo
             : []),
         ]}
       />
-      {of.similar > 0 && state === 'CHECKING' && (
-        <Notice tone="yellow">
-          Есть {of.similar}{' '}
-          {plural(of.similar, 'похожий перевод', 'похожих перевода', 'похожих переводов')} на ту же
-          сумму. Сверьте дату и номер операции: это может быть повтор.
-        </Notice>
-      )}
+      {of.similar > 0 && state === 'CHECKING' && <Similar of={of} director={director} />}
       {of.revocation && (
         <Notice tone="coral">
           Отозвана {fmtDate(of.revocation.revokedAt)}: {of.revocation.reason}. Закрыто занятий:{' '}
@@ -83,22 +81,30 @@ export function Receipt({ of, director }: { of: FamilyReceiptDto; director?: boo
       <div className="steps">
         <button
           type="button"
-          className={`btn btn-sm${state === 'CHECKING' ? '' : ' btn-ghost'}`}
-          onClick={() => void openFile((o) => getFamilyReceiptDocumentUrl(id, o))}
+          className={`btn btn-sm ${state === 'CHECKING' && !seen ? 'btn-dark' : 'btn-ghost'}`}
+          onClick={() => {
+            setSeen(true);
+            void openFile((o) => getFamilyReceiptDocumentUrl(id, o));
+          }}
         >
           Открыть квитанцию
         </button>
         {state === 'CHECKING' && (
-          <button
-            type="button"
-            className="btn btn-dark btn-sm"
-            disabled={command.busy}
-            onClick={() =>
-              void command.run(id, (o) => verifyFamilyReceipt(id, o), 'Оплата проверена')
-            }
+          <Act
+            label="Всё сходится"
+            button="Подтвердить оплату"
+            look={seen ? 'btn-dark btn-sm' : 'btn-ghost btn-sm'}
+            run={(cmd) => cmd.run(id, (o) => verifyFamilyReceipt(id, o), 'Оплата проверена')}
           >
-            Всё сходится
-          </button>
+            <p>
+              Если покупка оплачена полностью, занятия откроются сразу. Отозвать проверку сможет
+              только руководитель.
+            </p>
+            <Check label="В квитанции те же сумма, получатель, счёт и дата" required />
+            {of.similar > 0 && (
+              <Check label="Это отдельный перевод, а не повтор уже внесённого" required />
+            )}
+          </Act>
         )}
         {(state === 'CHECKING' || state === 'VERIFIED') && (
           <Act
@@ -188,6 +194,42 @@ export function Receipt({ of, director }: { of: FamilyReceiptDto; director?: boo
       </div>
       <ProblemNote error={command.error} />
     </article>
+  );
+}
+
+const NEAR = 3 * 86_400_000;
+/** The server only counts such transfers; the ones this person may see are found and named here. */
+function Similar({ of, director }: { of: FamilyReceiptDto; director?: boolean | undefined }) {
+  const checked = useData('family-receipts?VERIFIED&1', (o) =>
+    listFamilyReceipts({ state: 'VERIFIED', page: 1 }, o),
+  );
+  const checking = useData('family-receipts?CHECKING&1', (o) =>
+    listFamilyReceipts({ state: 'CHECKING', page: 1 }, o),
+  );
+  const found = [...(checking.data?.items ?? []), ...(checked.data?.items ?? [])].filter(
+    (x) =>
+      x.id !== of.id &&
+      x.teacher.id === of.teacher.id &&
+      x.amount === of.amount &&
+      Math.abs(Date.parse(x.paidOn) - Date.parse(of.paidOn)) <= NEAR,
+  );
+  const page = director ? '/director/finance/payments' : '/manager/payments';
+  return (
+    <Notice tone="yellow">
+      <p>
+        Этому преподавателю за три дня внесли ещё {of.similar}{' '}
+        {plural(of.similar, 'перевод', 'перевода', 'переводов')} на ту же сумму. Если платила та же
+        семья, сверьте номер операции: это может быть повтор.
+      </p>
+      {found.map((x) => (
+        <p key={x.id}>
+          <Link className="link" to={`${page}?purchase=${x.allocations[0]?.purchaseId ?? ''}`}>
+            {x.student.name}
+          </Link>
+          , {fmtDate(x.paidOn)}, операция {x.bankOperationRef ?? 'без номера'}
+        </p>
+      ))}
+    </Notice>
   );
 }
 

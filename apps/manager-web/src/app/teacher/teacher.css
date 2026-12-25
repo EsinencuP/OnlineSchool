@@ -72,8 +72,8 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 16px;
-    min-height: 300px;
-    padding: 30px 32px;
+    min-height: 236px;
+    padding: 26px 32px;
     overflow: hidden;
     border-radius: var(--radius-lg);
     background-color: var(--tone-tile);

@@ -46,6 +46,7 @@ import {
   useOpenTasks,
   usePupilName,
   useSchedule,
+  conversionText,
 } from './data';
 import { LessonState, noLink } from './Lesson';
 
@@ -313,10 +314,7 @@ function Funnel({ of }: { of: ManagerDashboardDto['leads'] }) {
         })}
       </ol>
       <p>
-        <b className="num">
-          {(of.conversion30dBp / 100).toLocaleString('ru-RU', { maximumFractionDigits: 1 })}%
-        </b>{' '}
-        заявок за 30 дней стали учениками. Пробных уроков сегодня:{' '}
+        {conversionText(of.conversion30dBp)} Пробных уроков сегодня:{' '}
         <b className="num">{of.trialsToday}</b>.
       </p>
     </section>

@@ -5,7 +5,7 @@ import {
   type LessonCardDto,
   type LessonHistoryItemDto,
 } from '@online-school/api-contracts';
-import { CalendarClock, CircleCheck, CircleSlash, MessageSquareWarning, UserX } from 'lucide-react';
+import { CalendarClock, CircleCheck, CircleSlash, UserX } from 'lucide-react';
 import { useState } from 'react';
 import { useCommand } from '../../api/command';
 import { useData } from '../../api/data';
@@ -14,13 +14,14 @@ import { dayKey, fmtDay, fmtTime, fmtWeekday, plural } from '../../shared/format
 import { MiniCalendar } from '../../shared/MiniCalendar';
 import { monthLabel } from '../../shared/MonthGrid';
 import { subjectArt } from '../../shared/subjects';
-import { Badge, Empty, Panel } from '../../shared/ui';
+import { dayName, useNow } from '../../shared/now';
+import { Badge, Empty, Panel, SubjectSign } from '../../shared/ui';
 import { addDays } from '../../shared/WeekGrid';
 import { Area, Form, Input } from '../form';
 import { PageHead } from '../parts';
 import { Ready } from '../state';
 import { useUpcoming } from './data';
-import { dayName, Join, SubjectSign, useNow } from './parts';
+import { Join } from './parts';
 
 const groups = <T,>(items: T[], key: (x: T) => string) => {
   const map = new Map<string, T[]>();
@@ -95,7 +96,14 @@ export function StudentLessons() {
           )}
           {view === 'ahead' ? (
             <Ready of={upcoming} rows={5}>
-              {({ items }) => <Ahead of={items.filter(shown)} now={now} day={day} />}
+              {({ items }) => (
+                <Ahead
+                  of={items.filter(shown)}
+                  next={items.find((x) => x.status === 'SCHEDULED')}
+                  now={now}
+                  day={day}
+                />
+              )}
             </Ready>
           ) : (
             <Ready of={history} rows={5}>
@@ -123,7 +131,18 @@ export function StudentLessons() {
   );
 }
 
-function Ahead({ of, now, day }: { of: LessonCardDto[]; now: string; day: string | undefined }) {
+function Ahead({
+  of,
+  next,
+  now,
+  day,
+}: {
+  of: LessonCardDto[];
+  /** The nearest lesson of all subjects, also when a filter hides it. */
+  next: LessonCardDto | undefined;
+  now: string;
+  day: string | undefined;
+}) {
   const [moving, setMoving] = useState<LessonCardDto>();
   const [asked, setAsked] = useState<string[]>([]);
   if (!of.length)
@@ -136,7 +155,6 @@ function Ahead({ of, now, day }: { of: LessonCardDto[]; now: string; day: string
         />
       </section>
     );
-  const next = of.find((x) => x.status === 'SCHEDULED');
   return (
     <>
       {groups(of, (x) => dayKey(x.scheduledAt)).map(([key, items]) => (
@@ -159,8 +177,7 @@ function Ahead({ of, now, day }: { of: LessonCardDto[]; now: string; day: string
                   )}
                 </div>
                 {x === next && <Join lesson={x} now={now} />}
-                {x !== next &&
-                  x.canRequestReschedule &&
+                {x.canRequestReschedule &&
                   (asked.includes(x.lessonId) ? (
                     <Badge tone="teal" icon={<CircleCheck />}>
                       Просьба у менеджера
@@ -290,12 +307,11 @@ function Past({ of }: { of: LessonHistoryItemDto[] }) {
                   {x.canDispute && (
                     <button
                       type="button"
-                      className="icon-btn"
-                      title="Урок отмечен неверно"
+                      className="link small wrong-btn"
                       aria-label={`Урок ${fmtDay(x.scheduledAt)} отмечен неверно`}
                       onClick={() => setWrong(x)}
                     >
-                      <MessageSquareWarning size={18} />
+                      Отмечен неверно?
                     </button>
                   )}
                 </li>

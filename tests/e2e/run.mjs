@@ -21,6 +21,25 @@ const person = async (name, options, steps) => {
   }
 };
 const heading = (page, name) => page.getByRole('heading', { name }).first().waitFor();
+/** Every page of a cabinet opens on the real API: loaded, without a refusal, not wider than the screen. */
+const everyPage = (origin, role, paths) => [
+  `every page of the ${role} opens`,
+  async (page) => {
+    for (const path of ['', ...paths]) {
+      const at = `/${role}${path && `/${path}`}`;
+      await page.goto(origin + at);
+      await page.locator('main h1').first().waitFor();
+      await page.locator('main .skeleton').first().waitFor({ state: 'detached' });
+      assert.equal(new URL(page.url()).pathname, at, `${at} sends to another page`);
+      const problem = page.locator('main [role="alert"]');
+      if (await problem.count()) assert.fail(`${at}: ${await problem.first().innerText()}`);
+      const [wide, screen] = await page.evaluate(
+        '[document.documentElement.scrollWidth, document.documentElement.clientWidth]',
+      );
+      assert.ok(wide <= screen, `${at} is wider than the screen: ${wide} of ${screen}`);
+    }
+  },
+];
 
 try {
   const { origin, people } = stand;
@@ -30,7 +49,7 @@ try {
         'the director creates a key and opens the cabinet',
         async (page) => {
           await signIn(page, origin, people.director, { key: 'first' });
-          await heading(page, 'Главная');
+          await heading(page, 'Обзор');
         },
       ],
       [
@@ -42,9 +61,19 @@ try {
           await page.getByLabel('до', { exact: true }).first().fill('20:00');
           await page.getByLabel('Основание').fill('Решение руководителя');
           await page.getByRole('button', { name: 'Назначить' }).click();
-          await page.getByText('Пн 09:00–20:00').waitFor();
+          const monday = page.locator('.hours-week li', { hasText: 'Пн' });
+          await monday.getByText('09:00–20:00').waitFor();
         },
       ],
+      everyPage(origin, 'director', [
+        'decisions',
+        'team',
+        'finance',
+        'finance/payments',
+        'finance/periods',
+        'settings',
+        'system',
+      ]),
     ]),
     person('manager', {}, [
       [
@@ -63,12 +92,14 @@ try {
           await heading(page, 'Сегодня');
         },
       ],
+      everyPage(origin, 'manager', ['tasks', 'leads', 'schedule', 'students', 'payments']),
     ]),
     person('teacher', {}, [
       [
         'the teacher sends an account for payments',
         async (page) => {
           await signIn(page, origin, people.teacher, { key: 'first' });
+          await page.getByRole('link', { name: /Документы/ }).click();
           await heading(page, 'Мои документы');
           await page.getByRole('button', { name: /Указать счёт|Сменить счёт/ }).click();
           await page.getByLabel('Получатель').fill('Тестовый преподаватель');
@@ -78,6 +109,18 @@ try {
           await page.getByText('Отправлено на проверку').waitFor();
         },
       ],
+      everyPage(origin, 'teacher', [
+        'schedule',
+        'journal',
+        'students',
+        'homework',
+        'checkpoints',
+        'materials',
+        'commission',
+        'papers',
+        'notifications',
+        'profile',
+      ]),
     ]),
     person('student', { viewport: { width: 375, height: 812 } }, [
       [
@@ -92,6 +135,16 @@ try {
           assert.ok(wide <= 375, `the page is wider than the phone: ${wide}`);
         },
       ],
+      everyPage(origin, 'student', [
+        'lessons',
+        'homework',
+        'path',
+        'reports',
+        'materials',
+        'plan',
+        'notifications',
+        'profile',
+      ]),
     ]),
   ]);
   if (browser.problems.length) failed.push(`errors in the browser: ${browser.problems.join('; ')}`);

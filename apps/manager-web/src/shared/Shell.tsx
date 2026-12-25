@@ -102,7 +102,14 @@ export function Shell({
 
   const tabs = nav.filter((x) => x.tab);
   const rest = nav.filter((x) => !x.tab);
-  const waiting = rest.reduce((sum, x) => sum + (x.urgent ? (x.count ?? 0) : 0), 0);
+  // Work behind "Ещё" is never silent: the number is there, red only when something is late.
+  const waiting = {
+    to: '',
+    label: 'Ещё',
+    icon: null,
+    count: rest.reduce((sum, x) => sum + (x.count ?? 0), 0),
+    urgent: rest.some((x) => x.urgent && x.count),
+  };
   let group: string | undefined;
 
   const bellLink = (className: string) =>
@@ -223,7 +230,7 @@ export function Shell({
         >
           <Ellipsis size={20} />
           Ещё
-          {waiting > 0 && <span className="count">{waiting}</span>}
+          <Count item={waiting} />
         </button>
       </nav>
 

@@ -162,7 +162,7 @@ export function TeacherSchedule() {
                   </span>
                 )}
                 <span>
-                  <i style={{ background: 'var(--teal-tile)' }} /> Прошёл
+                  <i style={{ background: 'var(--teal-tile)' }} /> Проведён
                 </span>
                 <span>
                   <i className="key-alert" /> Нужен результат

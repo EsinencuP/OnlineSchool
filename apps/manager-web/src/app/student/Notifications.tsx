@@ -18,10 +18,10 @@ import { useNavigate } from 'react-router-dom';
 import { useCommand } from '../../api/command';
 import { useData } from '../../api/data';
 import { relative } from '../../shared/format';
+import { useNow } from '../../shared/now';
 import { Empty, type Tone } from '../../shared/ui';
 import { PageHead } from '../parts';
 import { Ready } from '../state';
-import { useNow } from './parts';
 
 /** Where a message leads and how it looks, by the beginning of its type. */
 const LOOK: [prefix: string, Icon: LucideIcon, tone: Tone, to: string][] = [

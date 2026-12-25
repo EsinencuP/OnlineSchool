@@ -23,7 +23,7 @@ function Paper({
       <div className="line">
         <Badge tone={label(PAPER, of.state).tone}>{label(PAPER, of.state).text}</Badge>
         <span className="muted">
-          {fmtDate(of.submittedAt)}, {of.submittedBy.fullName}
+          отправлено {fmtDate(of.submittedAt)}, {of.submittedBy.fullName}
           {of.submittedBy.teacher ? '' : ' (сотрудник академии)'}
         </span>
       </div>

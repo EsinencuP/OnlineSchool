@@ -35,6 +35,22 @@ const JOB: Record<string, string> = {
   'manager.subscription.expired.v1': 'Окончание абонемента',
 };
 
+/** Why it stopped and what helps. The code stays beside for the person who looks after the server. */
+const CAUSE: Record<string, string> = {
+  LEASE_EXPIRED: 'Обработчик не успел закончить. Обычно помогает повтор.',
+  ATTEMPTS_EXHAUSTED: 'Не получилось с нескольких попыток. Повторите позже.',
+  EMAIL_NOT_CONFIGURED: 'Почта платформы не настроена. Повтор не поможет.',
+  EMAIL_DELIVERY_UNAVAILABLE: 'Почтовый сервис не отвечал. Повторите позже.',
+  MEET_PROVIDER_NOT_CONFIGURED: 'Google Meet не подключён. Повтор не поможет.',
+  MEET_SPACE_NOT_FOUND: 'Комнаты Google Meet больше нет.',
+  MEET_GRANT_OR_ASSIGNMENT_UNAVAILABLE:
+    'Преподаватель не дал доступ к Google или уже не ведёт ученика.',
+  DOCUMENT_NOT_FOUND: 'Документа больше нет.',
+  DOCUMENT_SEAL_BROKEN: 'Документ изменился после подписи. Повтор не поможет.',
+  NOTIFICATION_NOT_FOUND: 'Уведомления больше нет.',
+  UPLOAD_CLEANUP_STORAGE_UNAVAILABLE: 'Хранилище файлов не отвечало. Повторите позже.',
+};
+
 const minutes = (seconds: number | null) => {
   if (seconds === null) return 'очередь пуста';
   const value = Math.floor(seconds / 60);
@@ -61,8 +77,8 @@ export function System() {
           <>
             <div className="kpis">
               <KpiCard
-                label="Обработчик заданий"
-                value={parts.data ? (alive ? 'Работает' : 'Остановлен') : '—'}
+                label="Фоновая работа"
+                value={parts.data ? (alive ? 'Идёт' : 'Стоит') : '—'}
                 context={
                   parts.data?.workerLastSeenAt
                     ? `отвечал ${fmtDateTime(parts.data.workerLastSeenAt)}`
@@ -78,7 +94,7 @@ export function System() {
                 color="blue"
               />
               <KpiCard
-                label="Задания остановились"
+                label="Остановилось"
                 value={x.outbox.dead}
                 context={x.outbox.dead ? 'повторите из списка ниже' : 'всё выполнено'}
                 tone={x.outbox.dead ? 'problem' : 'neutral'}
@@ -93,13 +109,13 @@ export function System() {
               />
             </div>
             <section className="card section">
-              <h2>Остановившиеся задания</h2>
+              <h2>Что остановилось</h2>
               {x.latestDead.length ? (
                 <div className="table-wrap">
                   <table className="data cards">
                     <thead>
                       <tr>
-                        <th scope="col">Задание</th>
+                        <th scope="col">Что не выполнено</th>
                         <th scope="col">Попыток</th>
                         <th scope="col">Остановилось</th>
                         <th scope="col">
@@ -115,7 +131,7 @@ export function System() {
                   </table>
                 </div>
               ) : (
-                <Empty title="Остановившихся заданий нет" text="Платформа всё выполняет сама." />
+                <Empty title="Ничего не остановилось" text="Платформа всё выполняет сама." />
               )}
             </section>
           </>
@@ -131,7 +147,10 @@ function Job({ job }: { job: DeadOutboxStatus }) {
     <tr>
       <td className="cell-main">
         <b>{JOB[job.topic] ?? job.topic}</b>
-        <span className="sub">Код ошибки: {job.lastErrorCode ?? 'не записан'}</span>
+        <span className="sub">
+          {CAUSE[job.lastErrorCode ?? ''] ?? 'Причина известна только по коду.'}
+        </span>
+        <span className="sub">Код для поддержки: {job.lastErrorCode ?? 'не записан'}</span>
       </td>
       <td data-label="Попыток" className="num">
         {job.attempts}
@@ -147,7 +166,7 @@ function Job({ job }: { job: DeadOutboxStatus }) {
               command.run(
                 { id: job.id },
                 (o) => repeatFailedJob(job.id, o),
-                'Задание вернулось в очередь',
+                'Повтор поставлен в очередь',
               )
             }
           />

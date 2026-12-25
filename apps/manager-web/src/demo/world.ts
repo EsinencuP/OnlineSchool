@@ -582,7 +582,7 @@ export function createWorld(now: Date): World {
     startsAt: soon,
     status: 'SCHEDULED',
     meetLink: 'https://meet.google.com/demo-2k-1',
-  }).movedFrom = at(-1, 15);
+  }).movedFrom = at(-1, 12);
   add({
     kind: 'TRIAL',
     enrollmentId: null,

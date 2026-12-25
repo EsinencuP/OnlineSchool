@@ -29,7 +29,8 @@ import { label, LEAD_SOURCE, LEAD_STAGE, LOST_REASON, options, TRIAL_OUTCOME } f
 import { Facts, Mark, PageHead, SearchField, Section, useMore } from '../parts';
 import { Ready } from '../state';
 import { query, useUrl } from '../url';
-import { ContactLog } from './ContactLog';
+import { CallFamily, ContactLog } from './ContactLog';
+import { conversionText } from './data';
 import { Slots, startsIn } from './TimePick';
 
 const OPEN = ['NEW', 'IN_PROGRESS', 'TRIAL', 'AWAITING_PAYMENT'] as const;
@@ -51,9 +52,7 @@ export function Leads() {
         title="Заявки"
         {...(x
           ? {
-              text: `Сегодня пришло ${x.createdToday}, пробных уроков ${x.trialsToday}. За 30 дней учениками стали ${(
-                x.conversion30dBp / 100
-              ).toLocaleString('ru-RU', { maximumFractionDigits: 1 })}% заявок.`,
+              text: `Сегодня пришло ${x.createdToday}, пробных уроков ${x.trialsToday}. ${conversionText(x.conversion30dBp)}`,
             }
           : {})}
       >
@@ -231,7 +230,34 @@ function LeadWindow({ id, onClose }: { id: string; onClose: () => void }) {
                 {x.lostComment && `. ${x.lostComment}`}
               </Notice>
             ) : (
-              <Road stage={x.stage} />
+              <>
+                <Road stage={x.stage} />
+                <div className="line">
+                  {x.nextActionAt && (
+                    <Badge
+                      tone={x.isOverdue ? 'coral' : 'blue'}
+                      icon={x.isOverdue ? <TriangleAlert /> : <Clock />}
+                    >
+                      {x.isOverdue ? 'Пора связаться, срок был' : 'Связаться'}{' '}
+                      {relative(x.nextActionAt, now())}
+                    </Badge>
+                  )}
+                  {x.stage !== 'CONVERTED' && <CallFamily leadId={x.leadId} />}
+                </div>
+              </>
+            )}
+            {x.possibleDuplicateAtIntake && (
+              <Notice tone="violet">
+                Похоже на повтор: такой телефон или почта уже были.{' '}
+                {(x.phone ?? x.email) && (
+                  <Link
+                    className="link"
+                    to={`/manager/leads?q=${encodeURIComponent(x.phone ?? x.email!)}`}
+                  >
+                    Найти похожие заявки
+                  </Link>
+                )}
+              </Notice>
             )}
             <div className="window-cols">
               <div className="stack">
@@ -301,12 +327,6 @@ function Contact({ lead }: { lead: LeadDto }) {
       <Facts
         of={[
           ['Предмет', lead.subjectName],
-          ...(lead.possibleDuplicateAtIntake
-            ? ([['Проверьте', 'похоже на повтор: такой телефон или почта уже есть']] as [
-                string,
-                string,
-              ][])
-            : []),
           ['Класс', lead.audience === 'ADULT' ? 'взрослый ученик' : lead.grade],
           ['Родитель', lead.guardianName],
           [

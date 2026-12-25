@@ -5,9 +5,6 @@ import { dayName } from '../../shared/now';
 import { Badge } from '../../shared/ui';
 import { LEVEL_ORDER, LEVELS, type Level } from './data';
 
-export { dayName, useNow } from '../../shared/now';
-export { SubjectSign } from '../../shared/ui';
-
 /** Short form for a badge: "сегодня", "завтра" or "до вс, 27 дек". */
 const dueDay = (iso: string, now: string) => {
   const name = dayName(iso, now);
@@ -54,7 +51,7 @@ export function HomeworkBadge({ of, now }: { of: HomeworkItemDto; now: string })
     );
   return of.status === 'NEEDS_REVISION' ? (
     <Badge tone="coral" icon={<PenLine />}>
-      Доработать
+      {of.dueAt ? `Доработать ${dueDay(of.dueAt, now)}` : 'Доработать'}
     </Badge>
   ) : (
     <Badge tone="blue" icon={<Clock />}>

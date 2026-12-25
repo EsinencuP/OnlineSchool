@@ -85,7 +85,7 @@ function Pupil({ of, now }: { of: TeacherEnrollmentDto; now: string }) {
       <td data-label="Навыки" className="pupil-skills">
         {x ? <SkillStrip of={x.skills} /> : wait}
       </td>
-      <td data-label="Уроки до разбора">{x ? <ToReview left={x.lessonsToNextReview} /> : wait}</td>
+      <td data-label="Разбор навыков">{x ? <ToReview left={x.lessonsToNextReview} /> : wait}</td>
       <td data-label="Ждёт вас">
         {x ? (
           x.homework.awaitingReview || x.pendingCheckpoints ? (

@@ -331,7 +331,7 @@
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
   }
-  button.cal-day:hover {
+  button.cal-day:not([aria-pressed='true']):hover {
     background: var(--surface-3);
   }
   .cal-day.out {

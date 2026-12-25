@@ -13,6 +13,16 @@ import type { Tone } from '../../shared/ui';
 /** Requests shared by several pages: one key means one answer for the whole cabinet. */
 export const useUpcoming = () =>
   useData('student/lessons/upcoming', (o) => getStudentUpcomingLessons(o));
+/** Paid lessons and lessons with a time are different things: the pupil sees how many have a time. */
+export function usePlanned() {
+  const { data } = useUpcoming();
+  return (subjectName: string) => {
+    // The rest of a long list is on the next page, so the count would be too small.
+    if (!data || data.items.length < data.total) return null;
+    const n = data.items.filter((x) => x.subjectName === subjectName).length;
+    return n ? `в расписании ${n}` : 'время ещё не назначено';
+  };
+}
 export const useHomework = () =>
   useData('student/homework', (o) => getStudentHomework({ pageSize: 100 }, o));
 export const useSkillMaps = () => useData('student/skills', (o) => getStudentSkillMaps({}, o));

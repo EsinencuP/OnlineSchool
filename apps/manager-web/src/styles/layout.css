@@ -473,12 +473,16 @@
       min-width: 19px;
       padding: 0 5px;
       border-radius: var(--pill);
-      background: #d42a4e;
-      color: #fff;
+      background: #fff;
+      color: var(--ink);
       font-size: 12px;
       font-weight: 700;
       line-height: 19px;
       text-align: center;
+    }
+    .tab-link .count.urgent {
+      background: #d42a4e;
+      color: #fff;
     }
     .more-list {
       display: grid;
@@ -492,8 +496,9 @@
     .more-list .nav-link:hover {
       background: var(--surface-2);
     }
-    .more-list .nav-link .count {
-      background: #d42a4e;
+    .more-list .nav-link .count:not(.urgent) {
+      background: var(--surface-3);
+      color: var(--ink);
     }
   }
 }

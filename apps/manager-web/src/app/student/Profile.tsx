@@ -12,12 +12,12 @@ import { useState } from 'react';
 import { useCommand } from '../../api/command';
 import { useData } from '../../api/data';
 import { fmtDateTime, relative } from '../../shared/format';
+import { useNow } from '../../shared/now';
 import { Avatar, Badge } from '../../shared/ui';
 import { Act, Form, Input } from '../form';
 import { PageHead } from '../parts';
 import { Ready } from '../state';
 import { Help } from './Home';
-import { useNow } from './parts';
 
 const secret = (form: HTMLFormElement, name: string) => String(new FormData(form).get(name) ?? '');
 

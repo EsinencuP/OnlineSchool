@@ -1,9 +1,13 @@
 import {
+  getManagerLead,
+  getManagerStudentCard,
   listManagerContacts,
   recordManagerContact,
   type ContactDto,
   type RecordContactDto,
 } from '@online-school/api-contracts';
+import { Phone } from 'lucide-react';
+import { useState } from 'react';
 import type { Command } from '../../api/command';
 import { useData } from '../../api/data';
 import { fmtDateTime } from '../../shared/format';
@@ -14,6 +18,62 @@ import { localInput, Section, useMore } from '../parts';
 import { Ready } from '../state';
 
 type Subject = Pick<RecordContactDto, 'leadId' | 'studentId' | 'teacherId'>;
+
+/** A number that can be called at once. */
+export const Call = ({ phone, who }: { phone: string; who?: string | null | undefined }) => (
+  <a className="btn btn-sm call" href={`tel:${phone.replace(/[^+\d]/g, '')}`}>
+    <Phone size={16} aria-hidden="true" />
+    {who && `${who}, `}
+    <span className="num">{phone}</span>
+  </a>
+);
+
+/** Lists hide the numbers of families, so a number is asked for one person at a time. */
+export function CallFamily({ studentId, leadId }: Pick<Subject, 'studentId' | 'leadId'>) {
+  const pupil = useData(studentId ? `manager/students/${studentId}` : null, (o) =>
+    getManagerStudentCard(studentId!, o),
+  );
+  const lead = useData(leadId ? `manager/leads/${leadId}` : null, (o) =>
+    getManagerLead(leadId!, o),
+  );
+  if (pupil.error ?? lead.error)
+    return <span className="muted">{(pupil.error ?? lead.error)!.message}</span>;
+  if (!pupil.data && !lead.data) return <span className="muted">Ищем телефон…</span>;
+  const numbers: [string | null, string | null][] = pupil.data
+    ? [
+        [pupil.data.contacts.guardianName, pupil.data.contacts.guardianPhone],
+        [pupil.data.fullName, pupil.data.contacts.phone],
+      ]
+    : [[lead.data!.guardianName ?? lead.data!.contactName, lead.data!.phone]];
+  const known = numbers.filter(
+    ([, phone], i) => phone && numbers.findIndex((x) => x[1] === phone) === i,
+  );
+  return (
+    <span className="line">
+      {known.map(([who, phone]) => (
+        <Call key={phone} who={who} phone={phone!} />
+      ))}
+      {!known.length && <span className="muted">Телефона нет в карточке</span>}
+    </span>
+  );
+}
+export function CallOnDemand({
+  name,
+  ...about
+}: Parameters<typeof CallFamily>[0] & { name: string }) {
+  const [shown, setShown] = useState(false);
+  if (shown) return <CallFamily {...about} />;
+  return (
+    <button
+      type="button"
+      className="btn btn-sm"
+      aria-label={`Показать телефон: ${name}`}
+      onClick={() => setShown(true)}
+    >
+      <Phone size={16} aria-hidden="true" /> Телефон
+    </button>
+  );
+}
 
 /** Who was called, what was agreed and what comes next. A mistake is corrected by a new record. */
 export function ContactLog({ about, taskId }: { about: Subject; taskId?: string }) {

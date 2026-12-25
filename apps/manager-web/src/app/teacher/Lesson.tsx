@@ -330,7 +330,7 @@ function useDone(of: TeacherLessonCardDto, enrollment: TeacherEnrollmentDto | un
 type Kind = 'CONDUCTED' | 'NO_SHOW' | 'NOT_CONDUCTED' | 'DISPUTED';
 const KINDS: Record<Kind, { name: string; note: string; hint: string; text?: string }> = {
   CONDUCTED: {
-    name: 'Прошёл',
+    name: 'Проведён',
     note: 'Что прошли на уроке',
     hint: 'Эта запись подставится в оценку навыков и поможет в отчёте.',
   },

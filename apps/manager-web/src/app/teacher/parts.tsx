@@ -21,7 +21,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
-import { dayKey, fmtDay, fmtTime, fmtWeekday } from '../../shared/format';
+import { dayKey, fmtDay, fmtTime, fmtWeekday, plural } from '../../shared/format';
 import { Badge, type Tone } from '../../shared/ui';
 import { label, type Label } from '../labels';
 import type { useUpload } from '../upload';
@@ -163,7 +163,9 @@ export function ToReview({ left }: { left: number }) {
       {[0, 1, 2, 3].map((i) => (
         <i key={i} className={i < done ? 'on' : ''} />
       ))}
-      <span className="num">{done} из 4</span>
+      <span className="num">
+        через {left} {plural(left, 'урок', 'урока', 'уроков')}
+      </span>
     </span>
   );
 }

@@ -509,13 +509,6 @@
     .lesson-row {
       gap: 10px 12px;
     }
-    .move-btn {
-      width: var(--control);
-      height: var(--control);
-      padding: 0;
-      gap: 0;
-      font-size: 0;
-    }
     .past-row {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
@@ -530,8 +523,9 @@
       grid-column: 2;
       justify-self: start;
     }
-    .past-row .icon-btn {
-      grid-area: 2 / 3;
+    .past-row .wrong-btn {
+      grid-column: 2 / -1;
+      justify-self: start;
     }
   }
 

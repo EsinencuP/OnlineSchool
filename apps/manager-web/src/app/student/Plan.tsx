@@ -12,7 +12,7 @@ import { subjectArt } from '../../shared/subjects';
 import { Badge, Empty, Notice } from '../../shared/ui';
 import { PageHead } from '../parts';
 import { Ready } from '../state';
-import { useSubjects } from './data';
+import { usePlanned, useSubjects } from './data';
 
 export function StudentPlan() {
   const subjects = useSubjects();
@@ -71,6 +71,7 @@ const LEDGER = {
 
 function Period({ of }: { of: StudentSubjectDto }) {
   const id = of.subscriptions[0]?.subscriptionId;
+  const planned = usePlanned()(of.subjectName);
   const scope = id ? { subscriptionId: id } : {};
   const plan = useData(id ? `student/plan/${id}` : null, (o) => getStudentSubscription(scope, o));
   const ledger = useData(id ? `student/ledger/${id}` : null, (o) =>
@@ -101,8 +102,9 @@ function Period({ of }: { of: StudentSubjectDto }) {
                 <span className="next-main">
                   {x.lessonsRemaining === null
                     ? 'Нет данных'
-                    : `${x.lessonsRemaining} ${plural(x.lessonsRemaining, 'урок', 'урока', 'уроков')} впереди`}
+                    : `${x.lessonsRemaining} ${plural(x.lessonsRemaining, 'урок', 'урока', 'уроков')} осталось`}
                 </span>
+                {!!x.lessonsRemaining && planned && <span className="next-in">{planned}</span>}
               </p>
               {x.lessonsTotal !== null && x.lessonsRemaining !== null && (
                 <div

@@ -228,7 +228,9 @@ function dispute(world: World, x: Task): Decision {
 }
 function refund(world: World, x: RefundRequest): Decision {
   const enrollment = byId(world.enrollments, x.enrollmentId)!;
-  const plan = planOf(world, x.enrollmentId)!;
+  const bought = office(world).purchases.findLast(
+    (p) => p.enrollmentId === x.enrollmentId && p.opened,
+  )!;
   return {
     kind: 'REFUND_REQUEST',
     id: x.id,
@@ -241,10 +243,10 @@ function refund(world: World, x: RefundRequest): Decision {
     blockedBy: null,
     facts: {
       reason: x.reason,
-      subscriptionId: plan.id,
-      subscriptionPrice: money(plan.total * LESSON_PRICE),
-      lessonCount: plan.total,
-      confirmedPaid: money(plan.total * LESSON_PRICE),
+      subscriptionId: bought.id,
+      subscriptionPrice: money(priceOf(bought)),
+      lessonCount: bought.lessons,
+      confirmedPaid: money(paidFor(office(world), bought)),
       shortfall: '0.00',
       proposedLessons: null,
       proposedUntil: null,
