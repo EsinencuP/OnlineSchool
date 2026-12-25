@@ -23,9 +23,10 @@ Temporary register for the branch `next-gen/reset-2`. The final result lives in
 ## Progress
 
 - [x] study, isolation, baseline
-- [ ] foundation: styles, shared components, shell, synthetic API
-- [ ] student, teacher
-- [ ] manager, director
+- [x] foundation: styles, shared components, shell, synthetic API
+- [x] student (exemplar), manager; own accessibility and size checks
+- [ ] teacher (separate agent, only `app/teacher` and `demo/teacher.ts`)
+- [ ] director (agent after the teacher)
 - [ ] two review rounds
 - [ ] agent documentation
 - [ ] full regression, comparison, report
@@ -36,3 +37,8 @@ Temporary register for the branch `next-gen/reset-2`. The final result lives in
 - Demo cabinets of teacher and director show payouts to teachers; the approved model has a commission owed by the teacher.
 - Demo goals show a percentage; the API has only "achieved / not achieved", there is no source for a percentage.
 - `docs/release/UI_UX_COMPLETION_PLAN.md` calls the look of three cabinets approved and frozen; the owner's reset brief overrides it.
+- Files sent by a pupil have no download address for the pupil in the API.
+- `payment` / `distribution` decisions, payroll and payouts in the director and teacher API belong to the former money model; no screen shows them.
+- `POST /manager/requests` with `TEMPORARY_ACCESS` has no basis in current rules (a half payment replaced it); a refund request has no approved flow under "the teacher refunds". No screen; the owner decides.
+- The pupil card `balance` and `recentPayments` and the dashboard `pendingPayments` come from the old ledger; screens use family receipts instead.
+- `ManagerLessonDto` has no pupil name and no subject; names come from `/manager/options`, the subject is shown only for a trial.
