@@ -579,3 +579,132 @@ test('the calendar opens months ahead, counts points once and recalls the second
   );
   assert.equal(await open('2027-02-28T21:59:59Z'), null);
 });
+
+const subjectAct = (home, action, body) => [
+  'POST',
+  `pupil-subjects/${home.enrollment}/${action}`,
+  body,
+];
+/** A booked lesson of the coming days. */
+const booked = (home, days) =>
+  client.lessonOccurrence.create({
+    data: {
+      enrollment_id: home.enrollment,
+      teaching_assignment_id: home.assignments[teacher],
+      scheduled_teacher_id: teacher,
+      original_scheduled_at: new Date(Date.now() + days * DAY),
+      scheduled_at: new Date(Date.now() + days * DAY),
+      scheduled_end_at: new Date(Date.now() + days * DAY + HOUR),
+      source_operation_id: randomUUID(),
+    },
+  });
+
+test('a pause cancels booked lessons only with consent and keeps the paid ones', async () => {
+  const home = await family('pause');
+  const sale = await buy(home);
+  await pay(sale, home, '2800');
+  const row = await booked(home, 200);
+  const reason = 'The family travels';
+  await refused(409, 'SUBJECT_HAS_LESSONS', 'manager', ...subjectAct(home, 'pause', { reason }));
+  await refused(
+    422,
+    'RETURN_DATE_INVALID',
+    'manager',
+    ...subjectAct(home, 'pause', { reason, returnOn: day(Date.now()) }),
+  );
+  await refused(403, undefined, 'manager2', ...subjectAct(home, 'pause', { reason }));
+  const returnOn = day(Date.now() + 14 * DAY);
+  const body = { reason, returnOn, cancelLessons: true };
+  // Two managers press the button at once: one pause, one line in the journal.
+  const answers = await Promise.all(
+    [1, 2].map(() => call('manager', ...subjectAct(home, 'pause', body))),
+  );
+  assert.deepEqual(answers.map((a) => a.status).sort(), [200, 409]);
+  const paused = answers.find((a) => a.status === 200).body;
+  assert.deepEqual(
+    [paused.state, paused.remainingLessons, paused.bookedLessons, paused.teachers.length],
+    ['PAUSED', 8, 0, 1],
+  );
+  assert.deepEqual(
+    paused.history.map((e) => [e.kind, e.reason, e.returnOn, e.cancelledLessons]),
+    [['PAUSED', reason, returnOn, 1]],
+  );
+  const { rows } = await pool.query(
+    `SELECT l.status,(SELECT count(*)::int FROM entitlement_consumptions c WHERE c.lesson_occurrence_id=l.id) AS used
+      FROM lesson_occurrences l WHERE id=$1`,
+    [row.id],
+  );
+  assert.deepEqual(rows[0], { status: 'CANCELLED', used: 0 });
+  await assert.rejects(booked(home, 201), /ck_lesson_subject_active|paused or finished/);
+  const task = await client.crmTask.findFirstOrThrow({ where: { student_id: home.student } });
+  assert.equal(day(task.due_at), returnOn);
+  const back = await good('manager', ...subjectAct(home, 'return', { reason: 'Back from travel' }));
+  assert.deepEqual([back.state, back.history.length, back.remainingLessons], ['ACTIVE', 2, 8]);
+  await booked(home, 202);
+});
+
+test('a finished subject says what happens to paid lessons and returns with its history', async () => {
+  const home = await family('finish');
+  const waiting = await buy(home);
+  const reason = 'The pupil chose another subject';
+  await refused(
+    409,
+    'SUBJECT_HAS_OPEN_PURCHASE',
+    'manager',
+    ...subjectAct(home, 'finish', { reason }),
+  );
+  await pay(waiting, home, '2800');
+  await age(waiting);
+  await hold(home);
+  await refused(
+    409,
+    'SUBJECT_HAS_PAID_LESSONS',
+    'manager',
+    ...subjectAct(home, 'finish', { reason }),
+  );
+  const ended = await good(
+    'manager',
+    ...subjectAct(home, 'finish', { reason, remainder: 'REFUND' }),
+  );
+  assert.deepEqual(
+    [ended.state, ended.teachers, ended.remainingLessons, ended.history[0].remainder],
+    ['ENDED', [], 7, 'REFUND'],
+  );
+  assert.equal(
+    await client.crmTask.count({
+      where: { student_id: home.student, idempotency_key: { startsWith: 'subject-refund:' } },
+    }),
+    1,
+  );
+  await refused(
+    409,
+    'SUBJECT_ALREADY_FINISHED',
+    'manager',
+    ...subjectAct(home, 'finish', { reason }),
+  );
+  const { subject_id: subjectId } = await client.studentSubjectEnrollment.findUniqueOrThrow({
+    where: { id: home.enrollment },
+  });
+  // A second record of the same subject would lose the lessons and the skills.
+  const assign = ['manager', 'POST', `manager/students/${home.student}/teaching-assignments`];
+  const body = { subjectId, teacherId: teacher, basis: 'Synthetic assignment' };
+  await refused(409, 'SUBJECT_RETURN_REQUIRED', ...assign, body);
+  const back = await good(
+    'manager',
+    ...subjectAct(home, 'return', { reason: 'The pupil is back' }),
+  );
+  assert.deepEqual([back.state, back.endedAt, back.remainingLessons], ['ACTIVE', null, 7]);
+  assert.deepEqual(
+    back.history.map((e) => e.kind),
+    ['RETURNED', 'FINISHED'],
+  );
+  const again = await call(...assign, body);
+  assert.equal(again.status, 201);
+  const list = await good('manager', 'GET', `pupil-subjects?studentId=${home.student}`);
+  assert.deepEqual(
+    list.items.map((i) => [i.state, i.teachers.length]),
+    [['ACTIVE', 1]],
+  );
+  await refused(403, undefined, 'manager2', 'GET', `pupil-subjects?studentId=${home.student}`);
+  await assert.rejects(pool.query('DELETE FROM subject_events'), /immutable|permission/);
+});

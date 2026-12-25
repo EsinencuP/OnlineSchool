@@ -3153,6 +3153,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pupil-subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Subjects of one pupil with teachers, paid lessons left and the journal */
+        get: operations["listPupilSubjects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pupil-subjects/{id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End the subject and its teacher assignments */
+        post: operations["finishPupilSubject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pupil-subjects/{id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop lessons for a while; the paid term is not extended, that is what a freeze does */
+        post: operations["pausePupilSubject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pupil-subjects/{id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Continue a paused or finished subject */
+        post: operations["returnPupilSubject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchases": {
         parameters: {
             query?: never;
@@ -6689,6 +6757,16 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        FinishSubjectDto: {
+            reason: string;
+            /** @default false */
+            cancelLessons: boolean;
+            /**
+             * @description Required when paid lessons are left. KEEP: they wait for a return until they expire; REFUND: a refund task opens
+             * @enum {string}
+             */
+            remainder?: "KEEP" | "REFUND";
+        };
         FreezeManagerSubscriptionDto: {
             /**
              * Format: date
@@ -7901,6 +7979,19 @@ export interface components {
             registered: true;
             mfa_completed: boolean;
         };
+        PauseSubjectDto: {
+            reason: string;
+            /**
+             * Format: date
+             * @description Expected return: the manager gets a task on this day
+             */
+            returnOn?: string;
+            /**
+             * @description Without it a subject with booked lessons is refused and nothing changes
+             * @default false
+             */
+            cancelLessons: boolean;
+        };
         PaymentBriefDto: {
             /** Format: uuid */
             id: string;
@@ -8430,6 +8521,30 @@ export interface components {
              */
             validFrom?: string;
             basis: string;
+        };
+        PupilSubjectDto: {
+            /** Format: uuid */
+            enrollmentId: string;
+            /** Format: uuid */
+            studentId: string;
+            /** Format: uuid */
+            subjectId: string;
+            subject: string;
+            /** @enum {string} */
+            state: "ACTIVE" | "PAUSED" | "ENDED";
+            /** Format: date-time */
+            since: string;
+            /** Format: date-time */
+            endedAt: string | null;
+            /** @description Paid lessons that are not used and not expired */
+            remainingLessons: number;
+            bookedLessons: number;
+            teachers: components["schemas"]["SubjectTeacherDto"][];
+            /** @description Newest first */
+            history: components["schemas"]["SubjectEventDto"][];
+        };
+        PupilSubjectListDto: {
+            items: components["schemas"]["PupilSubjectDto"][];
         };
         PurchaseDto: {
             /** Format: uuid */
@@ -9064,6 +9179,9 @@ export interface components {
         };
         RetireSaleConditionDto: {
             basis: string;
+        };
+        ReturnSubjectDto: {
+            reason: string;
         };
         ReviewAllocationCorrectionDto: {
             /** @enum {string} */
@@ -9738,6 +9856,22 @@ export interface components {
             /** @enum {string} */
             category: "SCHOOL_EDUCATION" | "FUTURE_SKILLS";
         };
+        SubjectEventDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "PAUSED" | "FINISHED" | "RETURNED";
+            reason: string;
+            /** Format: date-time */
+            at: string;
+            author: string;
+            /** Format: date */
+            returnOn: string | null;
+            remainingLessons: number;
+            /** @enum {string|null} */
+            remainder: "KEEP" | "REFUND" | null;
+            cancelledLessons: number;
+        };
         SubjectItemDto: {
             /** Format: uuid */
             id: string;
@@ -9777,6 +9911,15 @@ export interface components {
         SubjectStateDto: {
             /** @description false closes the subject for new pupils only */
             open: boolean;
+        };
+        SubjectTeacherDto: {
+            /** Format: uuid */
+            assignmentId: string;
+            /** Format: uuid */
+            teacherId: string;
+            fullName: string;
+            /** Format: date-time */
+            since: string;
         };
         SubmitExecutorStatusDto: {
             /** @description How the teacher is registered */
@@ -24258,6 +24401,215 @@ export interface operations {
                 };
             };
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listPupilSubjects: {
+        parameters: {
+            query: {
+                studentId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PupilSubjectListDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    finishPupilSubject: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishSubjectDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PupilSubjectDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    pausePupilSubject: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PauseSubjectDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PupilSubjectDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    returnPupilSubject: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnSubjectDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PupilSubjectDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

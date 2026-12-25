@@ -94,7 +94,7 @@
 
 <!-- operations:start -->
 
-Всего операций: 327.
+Всего операций: 331.
 
 ### Вход, состояние и открытые операции: 26
 
@@ -372,7 +372,7 @@
 | `GET /api/v1/student/subscription/ledger` | ученик | Остаётся |
 | `GET /api/v1/student/subscription/payments` | ученик | Остаётся |
 
-### Общие операции: 76
+### Общие операции: 80
 
 | Операция | Кто | Новая модель |
 | --- | --- | --- |
@@ -423,6 +423,10 @@
 | `POST /api/v1/payouts/{id}/reconcile` | руководитель | Закрыть: выплат преподавателю нет ([3.1](release/MASTER_DEVELOPMENT_PLAN.md#t3-1)) |
 | `GET /api/v1/periods` | руководитель, менеджер | Закрывать месяц комиссии ([3.11](release/MASTER_DEVELOPMENT_PLAN.md#t3-11)) |
 | `POST /api/v1/periods/{id}/close` | руководитель | Закрывать месяц комиссии ([3.11](release/MASTER_DEVELOPMENT_PLAN.md#t3-11)) |
+| `GET /api/v1/pupil-subjects` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/pupil-subjects/{id}/finish` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/pupil-subjects/{id}/pause` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/pupil-subjects/{id}/return` | руководитель, менеджер | Остаётся |
 | `GET /api/v1/purchases` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/purchases` | руководитель, менеджер | Остаётся |
 | `GET /api/v1/purchases/{id}` | руководитель, менеджер | Остаётся |

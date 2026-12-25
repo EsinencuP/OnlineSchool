@@ -30,6 +30,20 @@ export class ScheduleRegistry {
     await this.access.student(ctx, student);
     const subject = await ctx.tx.subject.findUnique({ where: { id: uuid(i.subjectId) } });
     if (!subject || subject.archived_at) return fail(domainError('SUBJECT_INACTIVE', 422));
+    // A second record would leave the paid lessons and the history behind.
+    const stopped = await ctx.tx.studentSubjectEnrollment.findFirst({
+      where: {
+        student_id: student,
+        subject_id: subject.id,
+        status: { in: ['PAUSED', 'ENDED'] },
+      },
+      select: { id: true },
+    });
+    if (stopped)
+      return fail({
+        ...domainError('SUBJECT_RETURN_REQUIRED', 409),
+        details: { enrollmentId: stopped.id },
+      });
     return ctx.tx.studentSubjectEnrollment.create({
       data: {
         student_id: student,

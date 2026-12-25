@@ -2221,6 +2221,28 @@ export interface FinancialPeriodResponse {
   [key: string]: unknown;
  }
 
+/**
+ * Required when paid lessons are left. KEEP: they wait for a return until they expire; REFUND: a refund task opens
+ */
+export type FinishSubjectDtoRemainder = typeof FinishSubjectDtoRemainder[keyof typeof FinishSubjectDtoRemainder];
+
+
+export const FinishSubjectDtoRemainder = {
+  KEEP: 'KEEP',
+  REFUND: 'REFUND',
+} as const;
+
+export interface FinishSubjectDto {
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  reason: string;
+  cancelLessons?: boolean;
+  /** Required when paid lessons are left. KEEP: they wait for a return until they expire; REFUND: a refund task opens */
+  remainder?: FinishSubjectDtoRemainder;
+}
+
 export type FreezeManagerSubscriptionDtoReason = typeof FreezeManagerSubscriptionDtoReason[keyof typeof FreezeManagerSubscriptionDtoReason];
 
 
@@ -4234,6 +4256,18 @@ export interface PasskeyRegisteredResponse {
   mfa_completed: boolean;
 }
 
+export interface PauseSubjectDto {
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  reason: string;
+  /** Expected return: the manager gets a task on this day */
+  returnOn?: string;
+  /** Without it a subject with booked lessons is refused and nothing changes */
+  cancelLessons?: boolean;
+}
+
 export type PaymentBriefDtoStatus = typeof PaymentBriefDtoStatus[keyof typeof PaymentBriefDtoStatus];
 
 
@@ -4978,6 +5012,77 @@ export interface PublishSaleConditionDto {
      * @maxLength 500
      */
   basis: string;
+}
+
+export type PupilSubjectDtoState = typeof PupilSubjectDtoState[keyof typeof PupilSubjectDtoState];
+
+
+export const PupilSubjectDtoState = {
+  ACTIVE: 'ACTIVE',
+  PAUSED: 'PAUSED',
+  ENDED: 'ENDED',
+} as const;
+
+export interface SubjectTeacherDto {
+  assignmentId: string;
+  teacherId: string;
+  fullName: string;
+  since: string;
+}
+
+export type SubjectEventDtoKind = typeof SubjectEventDtoKind[keyof typeof SubjectEventDtoKind];
+
+
+export const SubjectEventDtoKind = {
+  PAUSED: 'PAUSED',
+  FINISHED: 'FINISHED',
+  RETURNED: 'RETURNED',
+} as const;
+
+/**
+ * @nullable
+ */
+export type SubjectEventDtoRemainder = typeof SubjectEventDtoRemainder[keyof typeof SubjectEventDtoRemainder] | null;
+
+
+export const SubjectEventDtoRemainder = {
+  KEEP: 'KEEP',
+  REFUND: 'REFUND',
+} as const;
+
+export interface SubjectEventDto {
+  id: string;
+  kind: SubjectEventDtoKind;
+  reason: string;
+  at: string;
+  author: string;
+  /** @nullable */
+  returnOn: string | null;
+  remainingLessons: number;
+  /** @nullable */
+  remainder: SubjectEventDtoRemainder;
+  cancelledLessons: number;
+}
+
+export interface PupilSubjectDto {
+  enrollmentId: string;
+  studentId: string;
+  subjectId: string;
+  subject: string;
+  state: PupilSubjectDtoState;
+  since: string;
+  /** @nullable */
+  endedAt: string | null;
+  /** Paid lessons that are not used and not expired */
+  remainingLessons: number;
+  bookedLessons: number;
+  teachers: SubjectTeacherDto[];
+  /** Newest first */
+  history: SubjectEventDto[];
+}
+
+export interface PupilSubjectListDto {
+  items: PupilSubjectDto[];
 }
 
 export type PurchaseDtoState = typeof PurchaseDtoState[keyof typeof PurchaseDtoState];
@@ -5923,6 +6028,14 @@ export interface RetireSaleConditionDto {
      * @maxLength 500
      */
   basis: string;
+}
+
+export interface ReturnSubjectDto {
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  reason: string;
 }
 
 export type ReviewAllocationCorrectionDtoDecision = typeof ReviewAllocationCorrectionDtoDecision[keyof typeof ReviewAllocationCorrectionDtoDecision];
@@ -8982,6 +9095,10 @@ from: string;
  * At most 31 days after from
  */
 to: string;
+};
+
+export type ListPupilSubjectsParams = {
+studentId: string;
 };
 
 export type ListPurchasesParams = {
@@ -16035,6 +16152,154 @@ return schoolFetch<PublicLeadReceiptDto>(getSubmitPublicLeadUrl(),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(publicLeadSubmissionDto)
+  }
+);}
+
+
+
+export const getListPupilSubjectsUrl = (params: ListPupilSubjectsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/pupil-subjects?${stringifiedParams}` : `/api/v1/pupil-subjects`
+}
+
+/**
+ * @summary Subjects of one pupil with teachers, paid lessons left and the journal
+ */
+export const listPupilSubjects = (params: ListPupilSubjectsParams, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<PupilSubjectListDto>(getListPupilSubjectsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getFinishPupilSubjectUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/pupil-subjects/${id}/finish`
+}
+
+/**
+ * @summary End the subject and its teacher assignments
+ */
+export const finishPupilSubject = (id: string,
+    finishSubjectDto: FinishSubjectDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<PupilSubjectDto>(getFinishPupilSubjectUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(finishSubjectDto)
+  }
+);}
+
+
+
+export const getPausePupilSubjectUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/pupil-subjects/${id}/pause`
+}
+
+/**
+ * @summary Stop lessons for a while; the paid term is not extended, that is what a freeze does
+ */
+export const pausePupilSubject = (id: string,
+    pauseSubjectDto: PauseSubjectDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<PupilSubjectDto>(getPausePupilSubjectUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(pauseSubjectDto)
+  }
+);}
+
+
+
+export const getReturnPupilSubjectUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/pupil-subjects/${id}/return`
+}
+
+/**
+ * @summary Continue a paused or finished subject
+ */
+export const returnPupilSubject = (id: string,
+    returnSubjectDto: ReturnSubjectDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<PupilSubjectDto>(getReturnPupilSubjectUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(returnSubjectDto)
   }
 );}
 

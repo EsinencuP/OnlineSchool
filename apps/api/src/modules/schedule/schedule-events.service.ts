@@ -44,6 +44,7 @@ export class ScheduleEvents {
     resourceId: string,
     key: string,
     title: string,
+    dueAt?: Date,
   ) {
     const now = await at(ctx.tx);
     if (await ctx.tx.crmTask.findUnique({ where: { idempotency_key: key } })) return;
@@ -87,7 +88,7 @@ export class ScheduleEvents {
         assigned_manager_id: manager?.manager_id ?? null,
         type: 'FOLLOW_UP',
         title,
-        due_at: now,
+        due_at: dueAt ?? now,
         source_event_id: event.id,
         idempotency_key: key,
       },

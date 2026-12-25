@@ -20660,6 +20660,365 @@
         ]
       }
     },
+    "/api/v1/pupil-subjects": {
+      "get": {
+        "operationId": "listPupilSubjects",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilSubjectListDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Subjects of one pupil with teachers, paid lessons left and the journal",
+        "tags": [
+          "Pupil subjects"
+        ]
+      }
+    },
+    "/api/v1/pupil-subjects/{id}/finish": {
+      "post": {
+        "operationId": "finishPupilSubject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishSubjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilSubjectDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "End the subject and its teacher assignments",
+        "tags": [
+          "Pupil subjects"
+        ]
+      }
+    },
+    "/api/v1/pupil-subjects/{id}/pause": {
+      "post": {
+        "operationId": "pausePupilSubject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PauseSubjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilSubjectDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Stop lessons for a while; the paid term is not extended, that is what a freeze does",
+        "tags": [
+          "Pupil subjects"
+        ]
+      }
+    },
+    "/api/v1/pupil-subjects/{id}/return": {
+      "post": {
+        "operationId": "returnPupilSubject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnSubjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PupilSubjectDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Continue a paused or finished subject",
+        "tags": [
+          "Pupil subjects"
+        ]
+      }
+    },
     "/api/v1/purchases": {
       "get": {
         "operationId": "listPurchases",
@@ -36882,6 +37241,31 @@
         ],
         "additionalProperties": true
       },
+      "FinishSubjectDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          },
+          "cancelLessons": {
+            "type": "boolean",
+            "default": false
+          },
+          "remainder": {
+            "type": "string",
+            "enum": [
+              "KEEP",
+              "REFUND"
+            ],
+            "description": "Required when paid lessons are left. KEEP: they wait for a return until they expire; REFUND: a refund task opens"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "FreezeManagerSubscriptionDto": {
         "type": "object",
         "properties": {
@@ -41347,6 +41731,29 @@
         ],
         "additionalProperties": false
       },
+      "PauseSubjectDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          },
+          "returnOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Expected return: the manager gets a task on this day"
+          },
+          "cancelLessons": {
+            "type": "boolean",
+            "default": false,
+            "description": "Without it a subject with booked lessons is refused and nothing changes"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "PaymentBriefDto": {
         "type": "object",
         "properties": {
@@ -42987,6 +43394,92 @@
           "priceBeforeDiscount",
           "discount",
           "basis"
+        ]
+      },
+      "PupilSubjectDto": {
+        "type": "object",
+        "properties": {
+          "enrollmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PAUSED",
+              "ENDED"
+            ]
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "remainingLessons": {
+            "type": "integer",
+            "description": "Paid lessons that are not used and not expired"
+          },
+          "bookedLessons": {
+            "type": "integer"
+          },
+          "teachers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubjectTeacherDto"
+            }
+          },
+          "history": {
+            "description": "Newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubjectEventDto"
+            }
+          }
+        },
+        "required": [
+          "enrollmentId",
+          "studentId",
+          "subjectId",
+          "subject",
+          "state",
+          "since",
+          "endedAt",
+          "remainingLessons",
+          "bookedLessons",
+          "teachers",
+          "history"
+        ]
+      },
+      "PupilSubjectListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PupilSubjectDto"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "PurchaseDto": {
@@ -45096,6 +45589,19 @@
         },
         "required": [
           "basis"
+        ]
+      },
+      "ReturnSubjectDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
         ]
       },
       "ReviewAllocationCorrectionDto": {
@@ -47463,6 +47969,68 @@
         ],
         "additionalProperties": false
       },
+      "SubjectEventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PAUSED",
+              "FINISHED",
+              "RETURNED"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "author": {
+            "type": "string"
+          },
+          "returnOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "remainingLessons": {
+            "type": "integer"
+          },
+          "remainder": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "KEEP",
+              "REFUND",
+              null
+            ]
+          },
+          "cancelledLessons": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "reason",
+          "at",
+          "author",
+          "returnOn",
+          "remainingLessons",
+          "remainder",
+          "cancelledLessons"
+        ]
+      },
       "SubjectItemDto": {
         "type": "object",
         "properties": {
@@ -47616,6 +48184,32 @@
         },
         "required": [
           "open"
+        ]
+      },
+      "SubjectTeacherDto": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teacherId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "assignmentId",
+          "teacherId",
+          "fullName",
+          "since"
         ]
       },
       "SubmitExecutorStatusDto": {

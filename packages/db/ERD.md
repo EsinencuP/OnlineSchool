@@ -1772,6 +1772,21 @@ erDiagram
     DateTime updated_at
   }
   s3_objects o|--o{ students : "avatar_ref"
+  subject_events {
+    String id PK
+    String enrollment_id
+    String kind
+    String reason
+    DateTime return_on
+    Int remaining_lessons
+    String remainder
+    Int cancelled_lessons
+    String author_id
+    DateTime effective_at
+    String source_operation_id
+  }
+  staff_accounts ||--o{ subject_events : "author"
+  student_subject_enrollments ||--o{ subject_events : "enrollment"
   subjects {
     SubjectCategory category
     String id PK

@@ -469,6 +469,7 @@ model StudentAccount {
 }
 
 model StaffAccount {
+  subject_event_author SubjectEvent[] @relation("SubjectEvent_author_id")
   discount_approval_decided_by DiscountApproval[] @relation("DiscountApproval_decided_by_id")
   discount_approval_requested_by DiscountApproval[] @relation("DiscountApproval_requested_by_id")
   half_payment_approval_approved_by HalfPaymentApproval[] @relation("HalfPaymentApproval_approved_by_id")
@@ -1205,6 +1206,7 @@ model GroupSession {
 }
 
 model StudentSubjectEnrollment {
+  subject_event_enrollment SubjectEvent[] @relation("SubjectEvent_enrollment_id")
   group_memberships GroupMembership[]
   managed_subscriptions ManagerSubscription[]
   skill_audit_logs SkillAuditLog[]
@@ -3826,4 +3828,24 @@ model CommissionPaymentAllocation {
 
   @@index([statement_id])
   @@map("commission_payment_allocations")
+}
+
+model SubjectEvent {
+  id String @id @default(uuid()) @db.Uuid
+  enrollment_id String @db.Uuid
+  kind String
+  reason String
+  return_on DateTime? @db.Date
+  remaining_lessons Int
+  remainder String?
+  cancelled_lessons Int
+  author_id String @db.Uuid
+  effective_at DateTime @db.Timestamptz(3)
+  source_operation_id String @unique @db.Uuid
+  author StaffAccount @relation("SubjectEvent_author_id", fields: [author_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  enrollment StudentSubjectEnrollment @relation("SubjectEvent_enrollment_id", fields: [enrollment_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([author_id])
+  @@index([enrollment_id, effective_at])
+  @@map("subject_events")
 }
