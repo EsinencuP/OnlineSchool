@@ -44,7 +44,7 @@ export class ManagerOptionsService {
         const subjects = await tx.subject.findMany({
           where: { archived_at: null },
           orderBy: [{ name: 'asc' }, { id: 'asc' }],
-          select: { id: true, name: true },
+          select: { id: true, name: true, category: true },
         });
         const plans = await tx.saleCondition.findMany({
           where: current,
@@ -56,6 +56,8 @@ export class ManagerOptionsService {
             price: true,
             currency: true,
             lesson_count: true,
+            category: true,
+            lesson_duration_min: true,
           },
         });
         const enrollments = studentId
@@ -70,7 +72,7 @@ export class ManagerOptionsService {
               select: {
                 id: true,
                 subject_id: true,
-                subject_ref: { select: { name: true } },
+                subject_ref: { select: { name: true, category: true } },
                 t03_teachingassignment_enrollment_id: {
                   where: { ...current, teacher_ref: { deactivated_at: null } },
                   select: { teacher_ref: { select: { id: true, full_name: true } } },
@@ -100,18 +102,21 @@ export class ManagerOptionsService {
         return ok({
           teachers: teachers.map((t) => ({ id: t.id, label: t.full_name })),
           students: students.map((s) => ({ id: s.id, label: s.full_name })),
-          subjects: subjects.map((s) => ({ id: s.id, label: s.name })),
+          subjects: subjects.map((s) => ({ id: s.id, label: s.name, category: s.category })),
           plans: plans.map((p) => ({
             id: p.id,
             label: `${p.code} · v${p.version}`,
             price: p.price.toFixed(4),
             currency: p.currency,
             lessonCount: p.lesson_count,
+            category: p.category,
+            lessonMinutes: p.lesson_duration_min,
           })),
           enrollments: enrollments.map((e) => ({
             id: e.id,
             subjectId: e.subject_id,
             label: e.subject_ref.name,
+            category: e.subject_ref.category,
             teachers: e.t03_teachingassignment_enrollment_id.map((a) => ({
               id: a.teacher_ref.id,
               label: a.teacher_ref.full_name,

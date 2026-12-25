@@ -4,6 +4,10 @@ import { domainError, fail } from '../../core/errors/domain-error.js';
 import { object, string, uuid } from '../identity/input.js';
 import { at, count, date } from '../finance/finance-common.js';
 import { TeacherRateService } from '../finance/teacher-rate.service.js';
+import {
+  outcomeCause,
+  OutcomeSettlement,
+} from '../finance/commission/outcome-settlement.service.js';
 import { ScheduleAccess } from './schedule-access.service.js';
 import { ScheduleEvents } from './schedule-events.service.js';
 import { admission } from './booking.service.js';
@@ -18,6 +22,7 @@ export class OutcomesService {
     private readonly access: ScheduleAccess,
     private readonly events: ScheduleEvents,
     private readonly rates: TeacherRateService,
+    private readonly settlement: OutcomeSettlement,
   ) {}
   async start(ctx: CriticalContext, id: string, body: unknown) {
     object(body ?? {}, []);
@@ -88,7 +93,11 @@ export class OutcomesService {
     if (en.status !== 'ACTIVE' || en.valid_from > now || (en.valid_to && en.valid_to <= now))
       return fail(domainError('ENROLLMENT_INACTIVE', 422));
     if (lesson.kind === 'TRIAL' || lesson.actual_start_at) return null;
-    const allowed = await admission(ctx.tx, lesson.enrollment_id, now);
+    const allowed = await admission(
+      ctx.tx,
+      { enrollmentId: lesson.enrollment_id, teacherId: lesson.scheduled_teacher_id },
+      now,
+    );
     if (!allowed.paid && !allowed.permissionId)
       return fail(domainError('PAID_ACCESS_OR_DIRECTOR_PERMISSION_REQUIRED', 403));
     return allowed.permissionId;
@@ -165,7 +174,7 @@ export class OutcomesService {
     return { ...report, late: +now > +lesson.scheduled_end_at + 86400000 };
   }
   async confirm(ctx: CriticalContext, id: string, body: unknown) {
-    const i = object(body, ['reportId', 'basis', 'temporaryAccessPermissionId']);
+    const i = object(body, ['reportId', 'basis', 'temporaryAccessPermissionId', 'cause']);
     id = uuid(id);
     await ctx.tx.$queryRaw`SELECT id FROM lesson_occurrences WHERE id=${id}::uuid FOR UPDATE`;
     const lesson = await this.access.lesson(ctx, id),
@@ -199,6 +208,10 @@ export class OutcomesService {
         `outcome-deadline:${id}:${lesson.version}`,
         'Истёк 24-часовой срок подтверждения исхода урока',
       );
+    const cause = outcomeCause(
+      i.cause,
+      report.result === 'NOT_CONDUCTED' && !report.student_no_show,
+    );
     let status: 'CONDUCTED' | 'STAR_PENDING' | 'CANCELLED' | 'DISPUTED';
     let outcome = null;
     if (report.result === 'CONDUCTED') {
@@ -267,7 +280,12 @@ export class OutcomesService {
         confirmedAt: outcome.confirmed_at,
         operationId: ctx.operationId,
       });
-    await this.events.change(ctx, id, lesson, updated, basis);
+    if (status === 'CONDUCTED' || status === 'CANCELLED')
+      await this.settlement.settle(ctx, updated, {
+        reason: status === 'CONDUCTED' ? 'LESSON' : report.student_no_show ? 'NO_SHOW' : cause,
+        basis,
+      });
+    await this.events.change(ctx, id, lesson, updated, cause ? `${basis} (${cause})` : basis);
     return { id, lesson: updated, outcome };
   }
 }

@@ -1,6 +1,9 @@
 import type { OutboxEvent, Prisma } from '@online-school/db';
+import { MEET_OPERATION_TOPIC } from '../schedule/google-meet/meet-operations.js';
 
 export const OUTBOX_AUDIT_REPLAY_TOPIC = 'ops.outbox.audit-replay.v1';
+/** A letter is repeated from the list of letters, a Meet request is reconciled with Google first. */
+export const NOT_REPEATABLE_TOPICS = ['notification.deliver.v1', MEET_OPERATION_TOPIC];
 
 type AuditReplaySource = Pick<
   OutboxEvent,

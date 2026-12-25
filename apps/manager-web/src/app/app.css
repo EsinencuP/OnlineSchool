@@ -1,0 +1,149 @@
+/* Screens connected to the server. Tokens and base components live in styles.css. */
+.opening {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  color: var(--muted);
+}
+.auth {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  padding: 20px;
+}
+.auth-card {
+  align-self: center;
+  justify-self: center;
+  width: min(420px, 100%);
+  display: grid;
+  gap: 16px;
+}
+.auth-card h1 {
+  font-size: 34px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.auth-logo {
+  height: 48px;
+}
+.auth-side {
+  border-radius: var(--radius-lg);
+  display: grid;
+  place-items: center;
+}
+.auth-side img {
+  width: min(46%, 320px);
+}
+@media (max-width: 960px) {
+  .auth {
+    grid-template-columns: 1fr;
+  }
+  .auth-side {
+    display: none;
+  }
+}
+.form {
+  display: grid;
+  gap: 14px;
+}
+.form .link {
+  justify-self: start;
+}
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.notice {
+  align-items: center;
+}
+.notice .btn {
+  margin-left: auto;
+}
+.skeleton {
+  display: grid;
+  gap: 10px;
+}
+.skeleton i {
+  height: 56px;
+  border-radius: var(--radius);
+  background: var(--surface-3);
+  animation: skeleton 1.2s ease-in-out infinite alternate;
+}
+@keyframes skeleton {
+  to {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton i {
+    animation: none;
+  }
+}
+.section {
+  display: grid;
+  gap: 12px;
+}
+.section > .btn,
+.stack > .btn,
+.paper > .btn,
+.paper > .link {
+  justify-self: start;
+  align-self: start;
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.line > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.paper {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.names {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.act {
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  text-align: left;
+}
+.checks {
+  display: grid;
+  gap: 8px;
+}
+.secret {
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--surface-3);
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.row-link {
+  cursor: pointer;
+}
+.row-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.form .form-row {
+  align-items: start;
+}

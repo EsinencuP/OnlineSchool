@@ -1,6 +1,6 @@
 import type { Prisma } from '@online-school/db';
 import type { QueueHealthResponse } from './qa.dto.js';
-import { OUTBOX_AUDIT_REPLAY_TOPIC } from './outbox-replay.js';
+import { NOT_REPEATABLE_TOPICS, OUTBOX_AUDIT_REPLAY_TOPIC } from './outbox-replay.js';
 
 type QueueSample = Omit<QueueHealthResponse, 'checkedAt'> & { checkedAt: Date };
 
@@ -50,7 +50,8 @@ export async function readQueueHealth(
         'attempts', attempts, 'lastErrorCode', code, 'failedAt', updated_at,
         'replayStatus', (SELECT replay.status FROM public.outbox_events replay
           WHERE replay.topic=${OUTBOX_AUDIT_REPLAY_TOPIC} AND replay.aggregate_id=latest_dead.id
-            AND replay.status IN ('PENDING','DELIVERED') LIMIT 1))
+            AND replay.status IN ('PENDING','DELIVERED') LIMIT 1),
+        'repeatable', topic <> ALL(${NOT_REPEATABLE_TOPICS}::text[]))
         ORDER BY updated_at DESC, id DESC), '[]'::jsonb) FROM latest_dead) AS "latestDead"
     FROM outbox CROSS JOIN jobs CROSS JOIN recovery`;
   return sample ? { ...sample, checkedAt: sample.checkedAt.toISOString() } : null;

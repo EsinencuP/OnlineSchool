@@ -15,19 +15,8 @@ export type UnresolvedItem = S['UnresolvedItemDto'];
 export type UnresolvedKind = UnresolvedItem['kind'];
 export type Period = S['PeriodDto'];
 
-/** `StaffItemDto.metrics` is an untyped object in OpenAPI; shapes follow director-staff.service.ts. */
-export interface ManagerMetrics {
-  students: number;
-  leads: number;
-  openTasks: number;
-  openEscalations: number;
-  availability: 'AVAILABLE' | 'UNAVAILABLE' | 'OFF_SHIFT';
-}
-export interface TeacherMetrics {
-  activeStudents: number;
-  lessonsNext7Days: number;
-  futureLessons: number;
-}
+export type ManagerMetrics = S['ManagerLoadDto'];
+export type TeacherMetrics = S['TeacherLoadDto'];
 
 export interface DirectorState {
   me: { displayName: string };

@@ -9,6 +9,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
+import { DemoReset, DemoSwitch } from '../shared/DemoTools';
 import { Shell } from '../shared/Shell';
 import { selectJournal } from './logic';
 import { useTeacher } from './store';
@@ -32,7 +33,8 @@ export function TeacherLayout() {
       bell={{ count: unread, to: '/teacher', label: `Уведомления: ${unread} новых` }}
       toasts={toasts}
       dismiss={dismiss}
-      onReset={reset}
+      tools={<DemoSwitch role="teacher" />}
+      sidebarExtra={<DemoReset onReset={reset} />}
       nav={[
         { group: 'Работа', to: '/teacher', label: 'Сегодня', icon: <House size={18} /> },
         {

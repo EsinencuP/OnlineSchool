@@ -19,6 +19,8 @@ export const MANAGER_TEMPLATE_CODES = [
   'DISPUTE_ACCEPTED',
   'DISPUTE_REJECTED',
   'MANUAL_MESSAGE',
+  'REQUISITES_CHANGED',
+  'BACKGROUND_JOB_FAILED',
 ] as const;
 export type ManagerTemplateCode = (typeof MANAGER_TEMPLATE_CODES)[number];
 const registry = {
@@ -126,6 +128,21 @@ const registry = {
     '{body}',
     'Message from your manager',
     '{body}',
+  ],
+  BACKGROUND_JOB_FAILED: [
+    ['topic'],
+    'Фоновое задание остановилось',
+    'Задание «{topic}» не выполнилось после всех попыток. Откройте в кабинете «Работа системы», чтобы посмотреть список и повторить.',
+    'A background job has stopped',
+    'The job “{topic}” failed after every attempt. Open “System” in the cabinet to see the list and repeat it.',
+  ],
+  // The account number itself never goes by mail.
+  REQUISITES_CHANGED: [
+    ['requisitesId', 'accountEnd', 'event', 'eventEn'],
+    'Реквизиты для оплаты уроков',
+    'Счёт, который заканчивается на {accountEnd}: {event}. Если это были не вы, сразу сообщите руководителю академии.',
+    'Your payment account details',
+    'Account ending in {accountEnd}: {eventEn}. If this was not you, tell the director of the academy at once.',
   ],
 } as const;
 export const escapeNotificationHtml = (s: string): string =>

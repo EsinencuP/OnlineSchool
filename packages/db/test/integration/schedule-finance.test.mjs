@@ -135,7 +135,7 @@ test('money is NUMERIC(20,4), command identities are unique, consumption has its
       (row) => !(row.table_name === 'ledger_entries' && unitCounters.includes(row.column_name)),
     );
     assert.equal(numeric.rowCount - money.length, unitCounters.length);
-    assert.equal(money.length, 25);
+    assert.equal(money.length, 37);
     assert.deepEqual(
       numeric.rows
         .filter((r) => r.table_name === 'teacher_rate_promises')

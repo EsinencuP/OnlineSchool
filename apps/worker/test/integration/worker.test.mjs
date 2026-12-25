@@ -193,6 +193,32 @@ test('DEAD after configured max attempts does not crash or prevent the next even
   assert.equal(await db.auditEvent.count({ where: { event_key: `worker:dead:${bad.id}` } }), 1);
 });
 
+test('a dead job repeated by a person runs once more under the same key', async () => {
+  const bad = await event('test.repeat.v1');
+  const failing = new Map([['test.repeat.v1', async () => err({ code: 'STILL_BROKEN' })]]);
+  await new OutboxWorker(db, { ...options, maxAttempts: 1 }, failing).processDue();
+  assert.equal((await db.outboxEvent.findUnique({ where: { id: bad.id } })).status, 'DEAD');
+  await db.outboxEvent.update({
+    where: { id: bad.id },
+    data: { status: 'PENDING', repeats: 1, next_attempt_at: new Date(0) },
+  });
+  const seen = [];
+  const mended = new Map([
+    [
+      'test.repeat.v1',
+      async (_tx, e) => {
+        seen.push(e.event_key);
+        return ok(undefined);
+      },
+    ],
+  ]);
+  const worker = new OutboxWorker(db, { ...options, maxAttempts: 1 }, mended);
+  await worker.processDue();
+  await worker.processDue();
+  assert.deepEqual(seen, [bad.event_key]);
+  assert.equal((await db.outboxEvent.findUnique({ where: { id: bad.id } })).status, 'DELIVERED');
+});
+
 test('SIGKILL after claim preserves unfinished work; restarted worker reclaims lease and fences the old owner', async (t) => {
   const e = await event();
   const child = fork(new URL('../fixtures/crash-worker.mjs', import.meta.url), [], {

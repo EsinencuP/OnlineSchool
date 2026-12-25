@@ -265,7 +265,15 @@ export class ManagerScheduleWorkflow {
         rights = { enrollmentId: enrollment.id, subscriptionId: null };
       } else
         rights = unwrap(
-          await this.rights.resolve(ctx, studentId, start, end, input.subscriptionId),
+          await this.rights.resolve(
+            ctx,
+            studentId,
+            start,
+            end,
+            input.subscriptionId,
+            undefined,
+            input.teacherId,
+          ),
         );
       const assignment = await this.assignment(
         ctx,
@@ -376,6 +384,8 @@ export class ManagerScheduleWorkflow {
         now = await at(ctx.tx),
         start = new Date(input.newStartsAt),
         end = new Date(+start + (+row.scheduled_end_at - +row.scheduled_at));
+      // Before the exception request: a director cannot approve it for one child either.
+      if (row.group_session_id) return err(domainError('GROUP_LESSON_TIME_IS_SHARED', 409));
       unwrap(this.lead(start, now));
       const initiator = input.initiator ?? 'STUDENT',
         teacher = input.newTeacherId ?? row.scheduled_teacher_id;
@@ -392,6 +402,7 @@ export class ManagerScheduleWorkflow {
                 end,
                 row.manager_subscription_id ?? undefined,
                 row.enrollment_id,
+                teacher,
               ),
             );
       const assignment = await this.assignment(ctx, row.enrollment_id, teacher, start, end);
@@ -501,6 +512,7 @@ export class ManagerScheduleWorkflow {
             row.scheduled_end_at,
             row.manager_subscription_id ?? undefined,
             row.enrollment_id,
+            row.scheduled_teacher_id,
           ),
         );
         await ctx.tx.lessonOccurrence.update({

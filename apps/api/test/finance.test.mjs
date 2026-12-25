@@ -7,11 +7,12 @@ import {
   addCalendarMonths,
 } from '../dist/modules/finance/teacher-rate.service.js';
 
-test('ordinary 4/5/9/10 point boundaries are 200/220/220/250; no automatic 230', () => {
+test('every point adds five lei to the calculated share: 200 at zero, 250 at ten', () => {
   for (const [months, students, points, rate] of [
-    [0, 8, 4, '200'],
-    [2, 8, 5, '220'],
-    [12, 6, 9, '220'],
+    [0, 0, 0, '200'],
+    [0, 8, 4, '220'],
+    [2, 8, 5, '225'],
+    [12, 6, 9, '245'],
     [12, 8, 10, '250'],
   ]) {
     const result = ordinaryRate(months, students);

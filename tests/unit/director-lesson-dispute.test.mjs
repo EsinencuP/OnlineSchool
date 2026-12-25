@@ -54,6 +54,7 @@ function fixture() {
     },
     teachingAssignment: { findFirst: jest.fn(async () => ({ id: lesson.teaching_assignment_id })) },
     teacherAccrual: { create: jest.fn() },
+    commissionCharge: { count: jest.fn(async () => 0) },
   };
   const access = {
     staff: jest.fn(async ({ actor }, director) => {
@@ -73,7 +74,8 @@ function fixture() {
   };
   const ledger = { periodState: jest.fn(async () => origin), period: jest.fn() };
   const events = { change: jest.fn(), task: jest.fn() };
-  const service = new DirectorLessonDisputeService({}, access, rates, ledger, events);
+  const settlement = { settle: jest.fn() };
+  const service = new DirectorLessonDisputeService({}, access, rates, ledger, events, settlement);
   const ctx = {
     tx,
     actor: { roles: ['DIRECTOR'], mfaCompleted: true, accountId: randomUUID() },
@@ -95,6 +97,7 @@ function fixture() {
     rates,
     ledger,
     events,
+    settlement,
     access,
     lesson,
     origin,

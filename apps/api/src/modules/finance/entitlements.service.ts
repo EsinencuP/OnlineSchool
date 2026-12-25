@@ -7,12 +7,18 @@ import { object, string, uuid } from '../identity/input.js';
 import { at, count, operation } from './finance-common.js';
 import { FinanceAccess } from './finance-access.service.js';
 import { FinanceLedger } from './finance-ledger.service.js';
+import { CommissionService } from './commission/commission.service.js';
+
+/** The last two exist only for rights paid to a teacher: the commission needs to know the reason. */
+export type ConsumptionReason =
+  'CONFIRMED_LESSON' | 'APPROVED_CANCELLATION' | 'LATE_CANCELLATION' | 'NO_SHOW';
 
 @Injectable()
 export class EntitlementsService {
   constructor(
     private readonly access: FinanceAccess,
     private readonly ledger: FinanceLedger,
+    private readonly commission: CommissionService,
   ) {}
   async remaining(ctx: CriticalContext, id: string): Promise<number> {
     const rows = await ctx.tx.$queryRaw<
@@ -23,7 +29,7 @@ export class EntitlementsService {
   async consume(
     ctx: CriticalContext,
     body: unknown,
-    basis: 'CONFIRMED_LESSON' | 'APPROVED_CANCELLATION' = 'CONFIRMED_LESSON',
+    basis: ConsumptionReason = 'CONFIRMED_LESSON',
   ) {
     const input = object(body, ['grantId', 'studentId', 'lessonId', 'reason']);
     const grantId = uuid(input.grantId),
@@ -49,7 +55,7 @@ export class EntitlementsService {
         return fail(domainError('CONFIRMED_LESSON_REQUIRED', 422));
     } else if (
       lesson.status !== 'CANCELLED' ||
-      lesson.scheduled_at <= now ||
+      (basis === 'NO_SHOW' ? lesson.scheduled_at > now : lesson.scheduled_at <= now) ||
       outcome ||
       lesson.actual_start_at
     ) {
@@ -58,6 +64,46 @@ export class EntitlementsService {
     await this.ledger.period(ctx.tx, lesson.scheduled_at);
     if ((await this.remaining(ctx, grantId)) < 1)
       return fail(domainError('INSUFFICIENT_PAID_RIGHTS', 422));
+    if (sub.executor_teacher_id) {
+      const right = await this.commission.nextRight(ctx.tx, lesson, { grantId });
+      if (!right) return fail(domainError('INSUFFICIENT_PAID_RIGHTS', 422));
+      const consumed = await ctx.tx.entitlementConsumption.create({
+        data: {
+          grant_id: grantId,
+          subscription_id: sub.id,
+          paid_right_id: right.id,
+          lesson_occurrence_id: lessonId,
+          quantity: 1,
+          basis: basis === 'APPROVED_CANCELLATION' ? 'LATE_CANCELLATION' : basis,
+          reason:
+            input.reason === undefined
+              ? 'Confirmed conducted lesson'
+              : string(input.reason, 5, 500),
+          authorized_by_id: staff,
+          consumed_at: now,
+          ...operation(randomUUID()),
+        },
+      });
+      // The family paid the teacher, so no revenue appears here: only what the teacher owes.
+      const charged = await this.commission.charge(ctx, {
+        right,
+        lesson,
+        reason:
+          basis === 'CONFIRMED_LESSON'
+            ? 'LESSON'
+            : basis === 'NO_SHOW'
+              ? 'NO_SHOW'
+              : 'LATE_CANCELLATION',
+        consumptionId: consumed.id,
+      });
+      return {
+        ...consumed,
+        remaining_count: await this.remaining(ctx, grantId),
+        ledgerEntryId: charged?.entryId ?? null,
+      };
+    }
+    if (basis === 'LATE_CANCELLATION' || basis === 'NO_SHOW')
+      return fail(domainError('INVALID_CONSUMPTION_BASIS', 422));
     const [balance] = await ctx.tx.$queryRaw<{ balance: string }[]>`
       SELECT coalesce(sum(g.quantity
         +coalesce((SELECT sum(a.delta_quantity) FROM entitlement_adjustments a WHERE a.grant_id=g.id AND a.effective_at<=${now}),0)
@@ -143,16 +189,37 @@ export class EntitlementsService {
       },
       source.entryId,
     );
-    if (!result.reversal || !result.originPeriodId)
+    if ((!result.reversal && !result.teacherSale) || !result.originPeriodId)
       return fail(domainError('PUBLISHED_SOURCE_REQUIRED', 422));
     return {
-      entryId: result.reversal.id,
+      entryId: result.reversal?.id ?? null,
       adjustmentId: result.adjustment.id,
       originPeriodId: result.originPeriodId,
     };
   }
 
-  private async applyAdjustment(ctx: CriticalContext, body: unknown, disputeSourceEntry?: string) {
+  /** Unused rights of one grant close together with the money that went back. */
+  retire(
+    ctx: CriticalContext,
+    grantId: string,
+    quantity: number,
+    reason: string,
+    revocationId: string,
+  ) {
+    return this.applyAdjustment(
+      ctx,
+      { grantId, kind: 'GRANT_DELTA', deltaQuantity: -quantity, reason },
+      undefined,
+      revocationId,
+    );
+  }
+
+  private async applyAdjustment(
+    ctx: CriticalContext,
+    body: unknown,
+    disputeSourceEntry?: string,
+    revocationId?: string,
+  ) {
     const input = object(body, [
       'grantId',
       'originalConsumptionId',
@@ -226,6 +293,7 @@ export class EntitlementsService {
       data: {
         grant_id: grantId,
         original_consumption_id: originalId,
+        revocation_id: revocationId ?? null,
         kind,
         delta_quantity: delta,
         author_id: staff,
@@ -235,6 +303,11 @@ export class EntitlementsService {
         ...operation(ctx.operationId),
       },
     });
+    const teacherSale = await ctx.tx.paidRight.findFirst({
+      where: { grant_id: grantId },
+      select: { id: true },
+    });
+    if (teacherSale && delta) await this.moveRights(ctx.tx, grant, delta, adjustment.id);
     if (kind === 'CONSUMPTION_CANCELLATION' && original) {
       await ctx.tx.entitlementConsumption.update({
         where: { id: original.id },
@@ -242,13 +315,84 @@ export class EntitlementsService {
       });
     }
     const reversal =
-      input.kind === 'CONSUMPTION_CANCELLATION' && original
-        ? await this.ledger.reverseConsumption(ctx, original.id, reason, disputeSourceEntry)
-        : undefined;
+      teacherSale && original && (delta > 0 || input.kind === 'CONSUMPTION_CANCELLATION')
+        ? await this.reverseCommission(ctx, original.id, reason, disputeSourceEntry)
+        : input.kind === 'CONSUMPTION_CANCELLATION' && original
+          ? await this.ledger.reverseConsumption(ctx, original.id, reason, disputeSourceEntry)
+          : undefined;
     return {
       adjustment: { ...adjustment, remaining_count: await this.remaining(ctx, grantId) },
       reversal,
+      teacherSale: !!teacherSale,
       originPeriodId,
     };
+  }
+
+  private async reverseCommission(
+    ctx: CriticalContext,
+    consumptionId: string,
+    reason: string,
+    expectedEntryId?: string,
+  ) {
+    // A right the teacher had already owed for has no commission of this lesson to give back.
+    if (
+      expectedEntryId &&
+      expectedEntryId !== consumptionId &&
+      !(await ctx.tx.ledgerEntry.findFirst({
+        where: {
+          id: expectedEntryId,
+          document_ref: {
+            commission_charge: { consumption_id: consumptionId, reversed_by_id: null },
+          },
+        },
+        select: { id: true },
+      }))
+    )
+      return fail(domainError('DISPUTE_SOURCE_UNAVAILABLE', 409));
+    const result = await this.commission.reverse(ctx, consumptionId, reason);
+    return result ? { id: result.entryId } : undefined;
+  }
+
+  /** Every paid lesson has its own number, so a changed quantity retires or adds numbered rights. */
+  private async moveRights(
+    tx: Prisma.TransactionClient,
+    grant: { id: string; subscription_id: string },
+    delta: number,
+    adjustmentId: string,
+  ) {
+    if (delta < 0) {
+      const spare = await tx.paidRight.findMany({
+        where: {
+          grant_id: grant.id,
+          retired_by_adjustment_id: null,
+          entitlement_consumption_paid_right: { none: { cancelled_at: null } },
+        },
+        orderBy: { number: 'desc' },
+        take: -delta,
+      });
+      if (spare.length !== -delta) return fail(domainError('INSUFFICIENT_PAID_RIGHTS', 422));
+      for (const right of spare)
+        await tx.paidRight.update({
+          where: { id: right.id },
+          data: { retired_by_adjustment_id: adjustmentId },
+        });
+      return;
+    }
+    const last = await tx.paidRight.findFirstOrThrow({
+      where: { subscription_id: grant.subscription_id },
+      orderBy: { number: 'desc' },
+    });
+    const sample = await tx.paidRight.findFirstOrThrow({ where: { grant_id: grant.id } });
+    await tx.paidRight.createMany({
+      data: Array.from({ length: delta }, (_, i) => ({
+        id: randomUUID(),
+        grant_id: grant.id,
+        subscription_id: grant.subscription_id,
+        number: last.number + i + 1,
+        list_price: sample.list_price,
+        paid_price: sample.paid_price,
+        expires_at: sample.expires_at,
+      })),
+    });
   }
 }

@@ -41,6 +41,10 @@
     {
       "source": "/:cabinet(director|manager|teacher|student)/:path*",
       "destination": "/index.html"
+    },
+    {
+      "source": "/:page(invite|recovery)",
+      "destination": "/index.html"
     }
   ],
   "headers": [

@@ -123,6 +123,8 @@ export async function managerTasksFixture() {
       db.entitlementConsumption.update = jest.fn(async ({ where, data }) =>
         Object.assign(s().consumptions.get(where.id), data),
       );
+      // The tasks here belong to the older sales, which have no numbered rights.
+      db.paidRight = { findFirst: jest.fn(async () => null) };
       db.entitlementAdjustment = {
         findFirst: jest.fn(
           async ({ where }) => [...s().adjustments.values()].find((r) => match(r, where)) ?? null,
