@@ -1,4 +1,3 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { dayKey, fmtTime } from './format';
 import { addDays } from './WeekGrid';
@@ -17,80 +16,13 @@ export const addMonths = (key: string, n: number) => {
 export const monthLabel = (key: string) =>
   noon(key).toLocaleDateString('ru-RU', { timeZone: 'UTC', month: 'long', year: 'numeric' });
 
-/** 6 Monday-first weeks (42 school-day keys) covering the month of `key`. */
+/** Whole Monday-first weeks covering the month of `key`: four, five or six of them. */
 export function monthKeys(key: string): string[] {
   const first = monthStart(key);
   const back = (noon(first).getUTCDay() + 6) % 7;
   const start = addDays(first, -back);
-  return Array.from({ length: 42 }, (_, i) => addDays(start, i));
-}
-
-/** Compact month picker for a calendar sidebar (Notion Calendar style). */
-export function MonthPicker({
-  anchor,
-  today,
-  inRange,
-  busy,
-  onPick,
-  onMonth,
-}: {
-  anchor: string;
-  today: string;
-  inRange: (key: string) => boolean;
-  busy: Set<string>;
-  onPick: (key: string) => void;
-  onMonth: (key: string) => void;
-}) {
-  const keys = monthKeys(anchor);
-  const month = anchor.slice(0, 7);
-  return (
-    <div className="mpick" aria-label="Выбор даты">
-      <div className="mpick-head">
-        <b>{monthLabel(anchor)}</b>
-        <button
-          type="button"
-          className="icon-btn sm"
-          aria-label="Предыдущий месяц"
-          onClick={() => onMonth(addMonths(anchor, -1))}
-        >
-          <ChevronLeft size={14} />
-        </button>
-        <button
-          type="button"
-          className="icon-btn sm"
-          aria-label="Следующий месяц"
-          onClick={() => onMonth(addMonths(anchor, 1))}
-        >
-          <ChevronRight size={14} />
-        </button>
-      </div>
-      <div className="mpick-grid">
-        {DOW.map((d) => (
-          <span key={d} className="mpick-dow">
-            {d}
-          </span>
-        ))}
-        {keys.map((k) => (
-          <button
-            key={k}
-            type="button"
-            className={[
-              'mpick-day',
-              k.slice(0, 7) !== month ? 'out' : '',
-              k === today ? 'today' : '',
-              inRange(k) ? 'sel' : '',
-              busy.has(k) ? 'busy' : '',
-            ].join(' ')}
-            aria-label={`${noon(k).getUTCDate()} ${monthLabel(k)}${busy.has(k) ? ', есть уроки' : ''}`}
-            aria-current={k === today ? 'date' : undefined}
-            onClick={() => onPick(k)}
-          >
-            {noon(k).getUTCDate()}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
+  const days = back + noon(addDays(addMonths(first, 1), -1)).getUTCDate();
+  return Array.from({ length: Math.ceil(days / 7) * 7 }, (_, i) => addDays(start, i));
 }
 
 export interface MonthItem {

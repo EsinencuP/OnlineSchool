@@ -1,34 +1,26 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { dayKey } from './format';
+import { addMonths, monthKeys, monthLabel, monthStart } from './MonthGrid';
 
 const DOW = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 
-/** Month calendar with dots on busy days; used by all three cabinets. */
+/** A month with the busy days filled in. With `onPick` a day is a button, otherwise only a picture. */
 export function MiniCalendar({
   now,
   busy,
+  picked,
+  onPick,
   label = 'Календарь уроков',
 }: {
   now: string;
   busy: Set<string>;
+  picked?: string | undefined;
+  onPick?: (day: string) => void;
   label?: string;
 }) {
-  const today = new Date(now);
-  const [offset, setOffset] = useState(0);
-  const view = new Date(today.getFullYear(), today.getMonth() + offset, 1);
-  const start = new Date(view);
-  start.setDate(1 - ((view.getDay() + 6) % 7));
-  const todayKey = dayKey(now);
-  const days = Array.from({ length: 35 }, (_, i) => {
-    const d = new Date(start);
-    d.setDate(start.getDate() + i);
-    return d;
-  });
-  const monthLabel = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' }).format(
-    view,
-  );
-
+  const today = dayKey(now);
+  const [month, setMonth] = useState(() => monthStart(picked ?? today));
   return (
     <section className="card" aria-label={label}>
       <div className="cal-head">
@@ -36,18 +28,20 @@ export function MiniCalendar({
           type="button"
           className="icon-btn"
           aria-label="Предыдущий месяц"
-          onClick={() => setOffset((o) => o - 1)}
+          onClick={() => setMonth(addMonths(month, -1))}
         >
-          <ChevronLeft size={16} />
+          <ChevronLeft size={18} />
         </button>
-        <span className="cal-month">{monthLabel}</span>
+        <span className="cal-month" aria-live="polite">
+          {monthLabel(month)}
+        </span>
         <button
           type="button"
           className="icon-btn"
           aria-label="Следующий месяц"
-          onClick={() => setOffset((o) => o + 1)}
+          onClick={() => setMonth(addMonths(month, 1))}
         >
-          <ChevronRight size={16} />
+          <ChevronRight size={18} />
         </button>
       </div>
       <div className="cal-grid">
@@ -56,21 +50,29 @@ export function MiniCalendar({
             {d}
           </span>
         ))}
-        {days.map((d) => {
-          const key = dayKey(d.toISOString());
+        {monthKeys(month).map((key) => {
+          const day = Number(key.slice(8));
           const cls = [
             'cal-day',
-            d.getMonth() !== view.getMonth() ? 'out' : '',
-            key === todayKey ? 'today' : '',
+            key.slice(0, 7) !== month.slice(0, 7) ? 'out' : '',
+            key === today ? 'today' : '',
             busy.has(key) ? 'busy' : '',
           ].join(' ');
-          return (
-            <span
+          const name = `${day}${key === today ? ', сегодня' : ''}${busy.has(key) ? ', есть уроки' : ''}`;
+          return onPick ? (
+            <button
               key={key}
+              type="button"
               className={cls}
-              aria-label={`${d.getDate()}${busy.has(key) ? ', есть уроки' : ''}`}
+              aria-label={name}
+              aria-pressed={picked === key}
+              onClick={() => onPick(key)}
             >
-              {d.getDate()}
+              {day}
+            </button>
+          ) : (
+            <span key={key} className={cls} aria-label={name} role="img">
+              {day}
             </span>
           );
         })}

@@ -4,7 +4,7 @@ import { Navigate } from 'react-router-dom';
 import { useShownAt } from '../api/data';
 import { dismissToast, useToasts } from '../api/toasts';
 import { fmtTime } from '../shared/format';
-import { Shell, type NavItem, type Role } from '../shared/Shell';
+import { Shell, type Role, type ShellProps } from '../shared/Shell';
 import { AuthFrame, SignInAgain } from './Auth';
 import { useSession } from './session';
 import { OfflineNote, ProblemNote } from './state';
@@ -43,14 +43,7 @@ export function Opening() {
   );
 }
 
-interface CabinetProps {
-  role: Role;
-  nav: NavItem[];
-  person: { name: string; caption: string };
-  search?: { placeholder: string; to: string };
-  bell?: { count: number; to: string; label: string };
-  children?: ReactNode;
-}
+type CabinetProps = Pick<ShellProps, 'role' | 'nav' | 'person' | 'search' | 'bell' | 'children'>;
 export function Cabinet({ children, ...props }: CabinetProps) {
   const { signOut } = useSession();
   const toasts = useToasts();
@@ -58,27 +51,22 @@ export function Cabinet({ children, ...props }: CabinetProps) {
   return (
     <Shell
       {...props}
-      now={new Date().toISOString()}
       toasts={toasts}
       dismiss={dismissToast}
-      tools={
-        <>
-          <OfflineNote />
-          {shownAt && (
-            <span className="muted num" title="Когда данные пришли с сервера">
-              Данные на {fmtTime(new Date(shownAt).toISOString())}
-            </span>
-          )}
-        </>
+      notes={<OfflineNote />}
+      footer={
+        shownAt && (
+          <p className="page-foot num" title="Когда данные пришли с сервера">
+            Данные на {fmtTime(new Date(shownAt).toISOString())}, обновляются сами
+          </p>
+        )
       }
-      sidebarExtra={
-        <button
-          type="button"
-          className="nav-link"
-          style={{ background: 'none', border: 0 }}
-          onClick={() => void signOut()}
-        >
-          <LogOut size={18} /> Выйти
+      extra={
+        <button type="button" className="nav-link" onClick={() => void signOut()}>
+          <LogOut size={18} />
+          <span className="nav-text" data-short="Выйти">
+            Выйти
+          </span>
         </button>
       }
     >

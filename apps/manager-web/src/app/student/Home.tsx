@@ -1,124 +1,320 @@
-import {
-  getAcademy,
-  getStudentDashboard,
-  type StudentMeResponseDto,
-} from '@online-school/api-contracts';
-import { Clock, Video } from 'lucide-react';
+import { getAcademy, type StudentMeResponseDto } from '@online-school/api-contracts';
+import { ArrowRight, FileText, Phone } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useData } from '../../api/data';
-import { fmtDateTime, fmtDay, plural } from '../../shared/format';
+import {
+  dayKey,
+  fmtDate,
+  fmtDay,
+  fmtTime,
+  fmtWeekday,
+  plural,
+  relative,
+} from '../../shared/format';
+import { subjectArt } from '../../shared/subjects';
+import { Empty } from '../../shared/ui';
+import { addDays } from '../../shared/WeekGrid';
 import { hoursText } from '../labels';
 import { Ready } from '../state';
+import {
+  byDue,
+  currentSkill,
+  LEVELS,
+  needsWork,
+  useHomework,
+  useReports,
+  useSkillMaps,
+  useSubjects,
+  useUpcoming,
+} from './data';
+import { dayName, HomeworkBadge, Join, LevelStrip, LevelSteps, SubjectSign, useNow } from './parts';
 
-/** Question of the screen: when is the next lesson and what is left to hand in. */
+/** Questions of the page: when is the lesson, how to join, what to do before it, where am I now. */
 export function StudentHome({ me }: { me: StudentMeResponseDto | undefined }) {
-  const data = useData('student/dashboard', (o) => getStudentDashboard(o));
-  const academy = useData('academy', (o) => getAcademy(o));
-  const contacts = me?.managerContacts;
+  const now = useNow();
+  const reports = useReports();
+  const fresh = reports.data?.items.find((x) => x.isNew);
   return (
-    <div className="stack">
-      <Ready of={data}>
-        {(x) => {
-          const next = x.nextLesson;
-          const todo = x.homework.notSubmitted + x.homework.needsRevision;
+    <>
+      <NextLesson name={me?.displayName.split(' ')[0]} now={now} />
+      {fresh && (
+        <Link to="/student/reports" className="row tone-violet report-ready">
+          <FileText size={22} aria-hidden="true" />
+          <span className="grow">
+            <b>Готов отчёт: {fresh.subjectName}</b>
+            <span className="row-sub">{fresh.teacherName}: итоги восьми уроков</span>
+          </span>
+          <ArrowRight size={20} aria-hidden="true" />
+        </Link>
+      )}
+      <div className="cols-half">
+        <Todo now={now} />
+        <Progress />
+      </div>
+      <Week now={now} />
+      <Subjects />
+      {me?.managerContacts && <Help of={me.managerContacts} />}
+    </>
+  );
+}
+
+function NextLesson({ name, now }: { name: string | undefined; now: string }) {
+  const lessons = useUpcoming();
+  return (
+    <Ready of={lessons} rows={2}>
+      {({ items }) => {
+        const next = items.find((x) => x.status === 'SCHEDULED');
+        const hello = `Привет${name ? `, ${name}` : ''}!`;
+        if (!next)
+          return (
+            <section className="next-lesson squared tone-blue">
+              <div>
+                <h1>{hello}</h1>
+                <p>Ближайших уроков пока нет. Менеджер напишет, когда расписание обновится.</p>
+              </div>
+              <img className="next-art" src="/mascot-rest.svg" alt="" />
+            </section>
+          );
+        const { icon, tone } = subjectArt(next.subjectName);
+        const going = next.scheduledAt <= now;
+        return (
+          <section className={`next-lesson squared tone-${tone}`} aria-label="Ближайший урок">
+            <div>
+              <h1>{hello}</h1>
+              <p className="next-when">
+                {going ? (
+                  <span className="next-main">Урок идёт</span>
+                ) : (
+                  <>
+                    <span className="next-main">
+                      Урок {dayName(next.scheduledAt, now)} в {fmtTime(next.scheduledAt)}
+                    </span>
+                    <span className="next-in">{relative(next.scheduledAt, now)}</span>
+                  </>
+                )}
+              </p>
+              <p>
+                <b>{next.subjectName}</b>, {next.teacherName}
+              </p>
+              <Join lesson={next} now={now} />
+            </div>
+            <img className="next-art" src={icon} alt="" />
+          </section>
+        );
+      }}
+    </Ready>
+  );
+}
+
+function Todo({ now }: { now: string }) {
+  const homework = useHomework();
+  return (
+    <section className="card section">
+      <div className="card-head">
+        <h2>Что сделать</h2>
+        <Link to="/student/homework" className="link small">
+          Все задания
+        </Link>
+      </div>
+      <Ready of={homework} rows={3}>
+        {({ items }) => {
+          const todo = items.filter(needsWork).sort(byDue);
+          if (!todo.length)
+            return <Empty mood="done" title="Всё сделано" text="Новых заданий пока нет." />;
+          return (
+            <ul className="rows">
+              {todo.slice(0, 4).map((x) => (
+                <li key={x.homeworkId}>
+                  <Link to={`/student/homework?open=${x.homeworkId}`} className="row">
+                    <SubjectSign name={x.subjectName} />
+                    <span className="grow">
+                      <b>{x.title}</b>
+                      <HomeworkBadge of={x} now={now} />
+                    </span>
+                    <ArrowRight size={18} aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          );
+        }}
+      </Ready>
+    </section>
+  );
+}
+
+function Progress() {
+  const maps = useSkillMaps();
+  return (
+    <section className="card section">
+      <div className="card-head">
+        <h2>Путь знаний</h2>
+        <Link to="/student/path" className="link small">
+          Открыть карту
+        </Link>
+      </div>
+      <Ready of={maps} rows={3}>
+        {(all) => {
+          const skills = all.flatMap((x) => x.skills);
+          if (!skills.length)
+            return (
+              <Empty
+                mood="idea"
+                title="Карта появится скоро"
+                text="После первых уроков преподаватель отметит здесь твои навыки."
+              />
+            );
+          const count = { NOT_STUDIED: 0, FAMILIARIZING: 0, PRACTICING: 0, APPLYING: 0 };
+          for (const x of skills) count[x.status] += 1;
           return (
             <>
-              <section className="hero" aria-labelledby="hello">
-                <div>
-                  <h1 id="hello">Привет, {me?.displayName.split(' ')[0] ?? ''}!</h1>
-                  {next ? (
-                    <p>
-                      Следующий урок: <b>{next.subjectName}</b>, {fmtDateTime(next.scheduledAt)}.
-                      Ведёт {next.teacherName}.
-                    </p>
-                  ) : (
-                    <p>Ближайших уроков пока нет. Менеджер напишет, когда расписание обновится.</p>
-                  )}
-                  {next && (
-                    <div className="actions">
-                      {next.canJoin && next.meetLink ? (
-                        <a
-                          className="btn btn-dark"
-                          href={next.meetLink}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          <Video size={16} /> Подключиться к уроку
-                        </a>
-                      ) : (
-                        <span className="btn btn-ghost" aria-disabled="true">
-                          <Clock size={16} /> Ссылка откроется перед уроком
+              <LevelStrip count={count} />
+              <h3>Сейчас изучаешь</h3>
+              <ul className="rows">
+                {all.map((x) => {
+                  const now = currentSkill(x.skills);
+                  return now ? (
+                    <li key={x.subjectId}>
+                      <Link to={`/student/path?subject=${x.subjectId}`} className="row">
+                        <SubjectSign name={x.subjectName} />
+                        <span className="grow">
+                          <b>{now.name}</b>
+                          <span className="row-sub level-line">
+                            <LevelSteps level={now.status} /> {LEVELS[now.status].name}
+                          </span>
                         </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <img className="mascot" src="/mascot.svg" alt="" />
-              </section>
-              <div className="grid-3">
-                <section className="tile tile-yellow">
-                  <h3>Домашние задания</h3>
-                  <div className="big-num num">{todo}</div>
-                  <span>{todo ? 'ждут твоего ответа' : 'всё сдано'}</span>
-                </section>
-                <section className="tile tile-coral">
-                  <h3>Осталось занятий</h3>
-                  <div className="big-num num">{x.subscription?.lessonsRemaining ?? '—'}</div>
-                  <span>
-                    {x.subscription?.isFrozen
-                      ? 'обучение на паузе'
-                      : x.subscription?.validUntil
-                        ? `до ${fmtDay(x.subscription.validUntil)}`
-                        : 'период не открыт'}
-                  </span>
-                </section>
-                <section className="tile tile-violet">
-                  <h3>Навыки</h3>
-                  <div className="big-num num">{x.skillProgress.applying}</div>
-                  <span>
-                    {plural(
-                      x.skillProgress.applying,
-                      'применяешь уверенно',
-                      'применяешь уверенно',
-                      'применяешь уверенно',
-                    )}
-                  </span>
-                </section>
-              </div>
+                        <ArrowRight size={18} aria-hidden="true" />
+                      </Link>
+                    </li>
+                  ) : null;
+                })}
+              </ul>
             </>
           );
         }}
       </Ready>
-      {contacts && (
-        <section className="card section">
-          <h3>Твой менеджер{contacts.displayName ? `: ${contacts.displayName}` : ''}</h3>
-          <div className="form-actions">
-            {contacts.telegram && (
-              <a
-                className="btn btn-ghost btn-sm"
-                href={contacts.telegram}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Telegram
-              </a>
-            )}
-            {contacts.whatsapp && (
-              <a
-                className="btn btn-ghost btn-sm"
-                href={contacts.whatsapp}
-                target="_blank"
-                rel="noreferrer"
-              >
-                WhatsApp
-              </a>
-            )}
-            {contacts.phoneE164 && <a href={`tel:${contacts.phoneE164}`}>{contacts.phoneE164}</a>}
-          </div>
-          {!!academy.data?.hours.length && (
-            <p className="muted">Отвечаем: {hoursText(academy.data.hours)}.</p>
-          )}
-        </section>
-      )}
-    </div>
+    </section>
+  );
+}
+
+function Week({ now }: { now: string }) {
+  const lessons = useUpcoming();
+  const days = Array.from({ length: 7 }, (_, i) => addDays(dayKey(now), i));
+  return (
+    <section className="card section">
+      <div className="card-head">
+        <h2>Ближайшие семь дней</h2>
+        <Link to="/student/lessons" className="link small">
+          Всё расписание
+        </Link>
+      </div>
+      <Ready of={lessons} rows={1}>
+        {({ items }) => (
+          <ol className="week-strip">
+            {days.map((day, i) => {
+              const own = items.filter((x) => dayKey(x.scheduledAt) === day);
+              return (
+                <li key={day} className={i === 0 ? 'today' : own.length ? '' : 'free'}>
+                  <span className="cap">
+                    {i === 0
+                      ? 'сегодня'
+                      : `${fmtWeekday(`${day}T12:00:00Z`)}, ${fmtDay(`${day}T12:00:00Z`)}`}
+                  </span>
+                  {own.map((x) => (
+                    <span
+                      key={x.lessonId}
+                      className={`strip-lesson tone-${subjectArt(x.subjectName).tone}`}
+                    >
+                      <b className="num">{fmtTime(x.scheduledAt)}</b>
+                      {x.subjectName}
+                    </span>
+                  ))}
+                  {!own.length && <span className="muted small">уроков нет</span>}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </Ready>
+    </section>
+  );
+}
+
+function Subjects() {
+  const subjects = useSubjects();
+  return (
+    <Ready of={subjects} rows={1}>
+      {({ items }) =>
+        !!items.length && (
+          <section className="section" aria-label="Мои предметы">
+            <h2>Мои предметы</h2>
+            <div className="grid-3">
+              {items.map((x) => {
+                const { tone, icon } = subjectArt(x.subjectName);
+                const plan = x.subscriptions[0];
+                const left = plan?.paidLessonsRemaining ?? null;
+                return (
+                  <Link
+                    key={x.subjectId}
+                    to={`/student/plan?subject=${x.subjectId}`}
+                    className={`tile subject-tile tone-${tone}`}
+                  >
+                    <b>{x.subjectName}</b>
+                    <span className="subject-left">
+                      <span className="kpi-value">{left ?? '—'}</span>
+                      {left === null
+                        ? 'период не открыт'
+                        : `${plural(left, 'урок', 'урока', 'уроков')} впереди`}
+                    </span>
+                    <span className="small">
+                      {x.displayStatus === 'FROZEN' && plan?.frozenUntil
+                        ? `пауза до ${fmtDate(plan.frozenUntil)}`
+                        : plan?.validUntil && `до ${fmtDate(plan.validUntil)}`}
+                    </span>
+                    <img src={icon} alt="" />
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )
+      }
+    </Ready>
+  );
+}
+
+export function Help({ of }: { of: NonNullable<StudentMeResponseDto['managerContacts']> }) {
+  const academy = useData('academy', (o) => getAcademy(o));
+  return (
+    <section className="card help">
+      <img src="/mascot-question.svg" alt="" />
+      <div>
+        <h2>Нужна помощь?</h2>
+        <p>
+          Перенос, оплата, ссылка на урок: напиши менеджеру
+          {of.displayName ? `. Твой менеджер ${of.displayName}` : ''}.
+        </p>
+        {!!academy.data?.hours.length && (
+          <p className="muted small">Отвечаем: {hoursText(academy.data.hours)}.</p>
+        )}
+      </div>
+      <div className="actions">
+        {of.telegram && (
+          <a className="btn btn-accent" href={of.telegram} target="_blank" rel="noreferrer">
+            Telegram
+          </a>
+        )}
+        {of.whatsapp && (
+          <a className="btn btn-accent" href={of.whatsapp} target="_blank" rel="noreferrer">
+            WhatsApp
+          </a>
+        )}
+        {of.phoneE164 && (
+          <a className="btn btn-ghost" href={`tel:${of.phoneE164}`}>
+            <Phone size={17} /> {of.phoneE164}
+          </a>
+        )}
+      </div>
+    </section>
   );
 }

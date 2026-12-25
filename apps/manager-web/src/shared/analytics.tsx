@@ -1,4 +1,13 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronRight,
+  CircleAlert,
+  Clock,
+  Info,
+  TriangleAlert,
+} from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -12,7 +21,7 @@ import { Link } from 'react-router-dom';
 export type KpiTone = 'neutral' | 'problem' | 'warn' | 'ok';
 export type TileColor = 'yellow' | 'coral' | 'teal' | 'blue' | 'violet';
 
-/** v1 decorative shapes; one per tile colour so a colour always reads as the same kind of block. */
+/** One cropped figure per colour, so a colour always reads as the same kind of block. */
 const SHAPES: Record<TileColor, string> = {
   yellow: 'M35 0h30v35h35v30H65v35H35V65H0V35h35z',
   coral: 'M50 88 10 50a22 22 0 0 1 40-30 22 22 0 0 1 40 30z',
@@ -35,6 +44,7 @@ export function KpiCard({
   unit,
   context,
   tone = 'neutral',
+  flag,
   color = 'blue',
   to,
   children,
@@ -44,8 +54,10 @@ export function KpiCard({
   unit?: string;
   /** Baseline or period, e.g. "за 30 дней", "из 12". */
   context?: ReactNode;
-  /** problem colours the number; the tile colour stays the entity colour. */
+  /** The tile keeps the colour of its entity; a problem is named by the flag. */
   tone?: KpiTone;
+  /** A word for the state, e.g. "2 просрочены". */
+  flag?: string | undefined;
   /** Entity colour: the same colour means the same kind of metric everywhere. */
   color?: TileColor;
   /** Level-3 drill-down: the records behind the number. */
@@ -60,12 +72,19 @@ export function KpiCard({
         {value}
         {unit && <small>{unit}</small>}
       </span>
-      {context && <span className="kpi-context">{context}</span>}
+      {flag ? (
+        <span className="kpi-flag">
+          {tone !== 'ok' && <TriangleAlert size={13} aria-hidden="true" />}
+          {flag}
+        </span>
+      ) : (
+        context && <span className="kpi-context">{context}</span>
+      )}
       {children}
       {to && <ChevronRight size={18} className="kpi-go" aria-hidden="true" />}
     </>
   );
-  const cls = `tile tile-${color} kpi kpi-${tone}`;
+  const cls = `tile tone-${color} kpi kpi-${tone}`;
   return to ? (
     <Link to={to} className={cls}>
       {body}
@@ -249,15 +268,17 @@ export function Segmented<T extends string>({
   label,
 }: {
   value: T;
-  options: readonly (readonly [T, ReactNode])[];
+  /** Value, name and, when it helps to choose, how many records are behind it. */
+  options: readonly (readonly [T, ReactNode, number?])[];
   onChange: (v: T) => void;
   label: string;
 }) {
   return (
     <div className="segmented" role="group" aria-label={label}>
-      {options.map(([k, text]) => (
+      {options.map(([k, text, count]) => (
         <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}>
           {text}
+          {count !== undefined && <span className="n">{count}</span>}
         </button>
       ))}
     </div>
@@ -329,28 +350,40 @@ export function SortTh<K extends string>({
   );
 }
 
-/** Attention row: problem → context → action, the action on the row itself. */
+const ATTENTION = {
+  problem: ['tone-coral', <CircleAlert key="p" size={19} />],
+  warn: ['tone-yellow', <Clock key="w" size={19} />],
+  info: ['tone-blue', <Info key="i" size={19} />],
+} as const;
+
+/** Attention row: problem, context, action; the whole row opens the record. */
 export function AttentionItem({
   tone,
+  icon,
   title,
   meta,
   to,
   action,
 }: {
-  tone: 'problem' | 'warn' | 'info';
+  tone: keyof typeof ATTENTION;
+  icon?: ReactNode;
   title: ReactNode;
   meta?: ReactNode;
   to: string;
   action: string;
 }) {
+  const [cls, mark] = ATTENTION[tone];
   return (
     <li>
       <Link to={to} className={`attn attn-${tone}`}>
+        <span className={`attn-mark ${cls}`} aria-hidden="true">
+          {icon ?? mark}
+        </span>
         <span className="attn-title">{title}</span>
         {meta && <span className="attn-meta">{meta}</span>}
         <span className="attn-action">
           {action}
-          <ChevronRight size={14} aria-hidden="true" />
+          <ChevronRight size={16} aria-hidden="true" />
         </span>
       </Link>
     </li>

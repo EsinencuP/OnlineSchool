@@ -1,0 +1,150 @@
+/* Design tokens. The only place with raw colours, sizes and radii. */
+@layer tokens {
+  :root {
+    /* Ink and paper */
+    --ink: #0b1b3f;
+    --ink-2: #3b4766;
+    --muted: #59637f;
+    --navy: #062d70;
+    --navy-deep: #0a1b45;
+    --bg: #f4f1ea;
+    --surface: #fff;
+    --surface-2: #f8f6f1;
+    --surface-3: #ece8de;
+    --line: #e4ded1;
+    --line-strong: #858ba0;
+    --focus: #1b66d6;
+    --grid-line: rgb(61 142 240 / 13%);
+
+    /* Brand hues: marks, icons and shapes */
+    --yellow: #ffbf08;
+    --coral: #ff5471;
+    --teal: #00a9ae;
+    --blue: #3d8ef0;
+    --violet: #906ddf;
+    --neutral: #c9c4b6;
+
+    /* Large colour blocks that carry navy text (contrast 7:1 and more) */
+    --yellow-tile: #ffd34d;
+    --coral-tile: #ffa9b6;
+    --teal-tile: #7fded9;
+    --blue-tile: #a5d0ff;
+    --violet-tile: #cbbafb;
+
+    /* Quiet backgrounds and the text on them */
+    --yellow-tint: #ffefc2;
+    --coral-tint: #ffe3e7;
+    --teal-tint: #d3f3f1;
+    --blue-tint: #dfecff;
+    --violet-tint: #ebe4ff;
+    --navy-tint: #dde3f1;
+    --neutral-tint: #ece8de;
+    --yellow-ink: #6b4a00;
+    --coral-ink: #a01535;
+    --teal-ink: #00595d;
+    --blue-ink: #0d4a94;
+    --violet-ink: #4f2da3;
+    --navy-ink: #062d70;
+    --neutral-ink: #3b4766;
+
+    --accent: var(--blue-tile);
+
+    /* Type */
+    --font: 'Onest Variable', 'Onest', system-ui, sans-serif;
+    --font-display: 'Unbounded Variable', 'Onest Variable', system-ui, sans-serif;
+    --text-xs: 12.5px;
+    --text-sm: 13.5px;
+    --text-md: 15px;
+    --text-lg: 17px;
+    --text-xl: 20px;
+    --text-2xl: 26px;
+    --text-3xl: 34px;
+    --text-num: 32px;
+
+    /* Space and shape */
+    --gap: 18px;
+    --pad: 22px;
+    --radius-lg: 28px;
+    --radius: 18px;
+    --radius-sm: 12px;
+    --pill: 999px;
+    --control: 44px;
+    --control-sm: 36px;
+    --shadow-pop: 0 18px 50px rgb(11 27 63 / 22%);
+    --ease: 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  /* Children read on phones and laptops: larger text and targets than in staff cabinets. */
+  [data-role='student'] {
+    --accent: #a5d0ff;
+    --text-xs: 13px;
+    --text-sm: 14.5px;
+    --text-md: 16px;
+    --text-lg: 18px;
+    --text-xl: 21px;
+    --control-sm: 40px;
+  }
+  [data-role='teacher'] {
+    --accent: #7fded9;
+  }
+  [data-role='manager'] {
+    --accent: #ffd34d;
+  }
+  [data-role='director'] {
+    --accent: #cbbafb;
+  }
+
+  @media (max-width: 760px) {
+    :root {
+      --gap: 12px;
+      --pad: 18px;
+      --radius-lg: 24px;
+      --text-2xl: 22px;
+      --text-3xl: 27px;
+      --text-num: 28px;
+    }
+  }
+
+  .tone-neutral {
+    --tone: var(--neutral);
+    --tone-tile: var(--surface-3);
+    --tone-tint: var(--neutral-tint);
+    --tone-ink: var(--neutral-ink);
+  }
+  .tone-blue {
+    --tone: var(--blue);
+    --tone-tile: var(--blue-tile);
+    --tone-tint: var(--blue-tint);
+    --tone-ink: var(--blue-ink);
+  }
+  .tone-teal {
+    --tone: var(--teal);
+    --tone-tile: var(--teal-tile);
+    --tone-tint: var(--teal-tint);
+    --tone-ink: var(--teal-ink);
+  }
+  .tone-yellow {
+    --tone: var(--yellow);
+    --tone-tile: var(--yellow-tile);
+    --tone-tint: var(--yellow-tint);
+    --tone-ink: var(--yellow-ink);
+  }
+  .tone-coral {
+    --tone: var(--coral);
+    --tone-tile: var(--coral-tile);
+    --tone-tint: var(--coral-tint);
+    --tone-ink: var(--coral-ink);
+  }
+  .tone-violet {
+    --tone: var(--violet);
+    --tone-tile: var(--violet-tile);
+    --tone-tint: var(--violet-tint);
+    --tone-ink: var(--violet-ink);
+  }
+  .tone-navy {
+    --tone: var(--navy);
+    --tone-tile: var(--navy-tint);
+    --tone-tint: var(--navy-tint);
+    --tone-ink: var(--navy-ink);
+  }
+}

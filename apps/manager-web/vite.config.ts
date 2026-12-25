@@ -1,8 +1,8 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
-/** Synthetic people, the role switch and the in-memory stores belong to the demo build only. */
-const DEMO_ONLY = /\/src\/(demo|RolePicker|shared\/DemoTools|(director|manager|teacher|student)\/)/;
+/** Synthetic people and the in-browser API belong to the demo build only. */
+const DEMO_ONLY = /\/src\/demo(\/|\.tsx)/;
 
 const demoEntry: Plugin = {
   name: 'demo-entry',

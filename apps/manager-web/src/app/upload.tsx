@@ -3,10 +3,121 @@ import {
   requestContractDocumentUpload,
   type RequestContractDocumentDto,
 } from '@online-school/api-contracts';
-import { useState } from 'react';
+import { FileText, Paperclip, X } from 'lucide-react';
+import { useId, useState } from 'react';
+import type { Request } from '../api/client';
 import { useCommand } from '../api/command';
 import { Input } from './form';
 import { ProblemNote } from './state';
+
+const LOST = 'Файл не загрузился. Проверьте связь и выберите его ещё раз.';
+
+/** Asks for an address, sends the file straight to the storage and has the server check it. */
+export function useUpload() {
+  const command = useCommand();
+  const [text, setText] = useState<string>();
+  const send = async <T, R>(
+    file: File,
+    request: (file: File) => Request<T>,
+    place: (answer: T) => { id: string; url: string },
+    confirm: (id: string) => Request<R>,
+  ): Promise<string | undefined> => {
+    setText(`Загружаем и проверяем: ${file.name}`);
+    const answer = await command.run([file.name, file.size, file.type], request(file));
+    if (!answer) return void setText(undefined);
+    const { id, url } = place(answer);
+    try {
+      const sent = await fetch(url, {
+        method: 'PUT',
+        body: file,
+        headers: { 'Content-Type': file.type },
+      });
+      if (!sent.ok) throw new Error();
+    } catch {
+      return void setText(LOST);
+    }
+    const checked = await command.run(id, confirm(id));
+    setText(undefined);
+    return checked === undefined ? undefined : id;
+  };
+  return { send, text, setText, busy: command.busy, error: command.error };
+}
+
+export interface PickedFile {
+  id: string;
+  name: string;
+}
+/** Several files one after another; every file is already checked when it appears in the list. */
+export function Files({
+  label,
+  hint,
+  files,
+  onChange,
+  add,
+  max = 20,
+}: {
+  label: string;
+  hint?: string;
+  files: PickedFile[];
+  onChange: (files: PickedFile[]) => void;
+  /** Uploads one file and returns its id; the state and refusals are shown here. */
+  add: (upload: ReturnType<typeof useUpload>, file: File) => Promise<string | undefined>;
+  max?: number;
+}) {
+  const upload = useUpload();
+  const id = useId();
+  const pick = async (list: FileList | null) => {
+    let next = files;
+    for (const file of [...(list ?? [])].slice(0, max - files.length)) {
+      const done = await add(upload, file);
+      if (!done) break;
+      next = [...next, { id: done, name: file.name }];
+      onChange(next);
+    }
+  };
+  return (
+    <div className="files">
+      {files.length > 0 && (
+        <ul className="rows">
+          {files.map((x) => (
+            <li key={x.id} className="row">
+              <FileText size={19} aria-hidden="true" />
+              <span className="grow ellipsis">{x.name}</span>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={`Убрать файл ${x.name}`}
+                onClick={() => onChange(files.filter((f) => f !== x))}
+              >
+                <X size={17} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {files.length < max && (
+        <label className={`btn btn-ghost${upload.busy ? ' busy' : ''}`} htmlFor={id}>
+          <Paperclip size={17} /> {label}
+          <input
+            id={id}
+            type="file"
+            multiple={max > 1}
+            className="sr-only"
+            disabled={upload.busy}
+            onChange={(e) => {
+              const input = e.target;
+              void pick(input.files).then(() => (input.value = ''));
+            }}
+          />
+        </label>
+      )}
+      <span className="hint" role="status">
+        {upload.text ?? hint}
+      </span>
+      <ProblemNote error={upload.error} />
+    </div>
+  );
+}
 
 const TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 
@@ -22,35 +133,30 @@ export function FileInput({
   name?: string;
   required?: boolean;
 }) {
-  const command = useCommand();
-  const [state, setState] = useState<{ id?: string; text?: string }>({});
+  const upload = useUpload();
+  const [id, setId] = useState<string>();
   const pick = async (file: File | undefined) => {
-    setState({});
+    setId(undefined);
+    upload.setText(undefined);
     if (!file) return;
-    if (!TYPES.includes(file.type)) return setState({ text: 'Подходят PDF, JPG и PNG.' });
-    setState({ text: 'Загружаем и проверяем на вирусы…' });
-    const body = {
-      kind,
-      fileName: file.name,
-      fileSizeBytes: file.size,
-      mimeType: file.type as RequestContractDocumentDto['mimeType'],
-    };
-    const target = await command.run(body, (o) => requestContractDocumentUpload(body, o));
-    if (!target) return setState({});
-    try {
-      const sent = await fetch(target.uploadUrl, {
-        method: 'PUT',
-        body: file,
-        headers: { 'Content-Type': file.type },
-      });
-      if (!sent.ok) throw new Error();
-    } catch {
-      return setState({ text: 'Файл не загрузился. Проверьте связь и выберите его ещё раз.' });
-    }
-    const checked = await command.run(target.id, (o) =>
-      confirmContractDocumentUpload(target.id, o),
+    if (!TYPES.includes(file.type)) return upload.setText('Подходят PDF, JPG и PNG.');
+    setId(
+      await upload.send(
+        file,
+        (f) => (o) =>
+          requestContractDocumentUpload(
+            {
+              kind,
+              fileName: f.name,
+              fileSizeBytes: f.size,
+              mimeType: f.type as RequestContractDocumentDto['mimeType'],
+            },
+            o,
+          ),
+        (x) => ({ id: x.id, url: x.uploadUrl }),
+        (x) => (o) => confirmContractDocumentUpload(x, o),
+      ),
     );
-    setState(checked ? { id: checked.id, text: 'Файл проверен.' } : {});
   };
   return (
     <>
@@ -58,12 +164,12 @@ export function FileInput({
         label={label}
         type="file"
         accept={TYPES.join(',')}
-        required={required && !state.id}
-        hint={state.text}
+        required={required && !id}
+        hint={id ? 'Файл проверен.' : upload.text}
         onChange={(e) => void pick(e.target.files?.[0])}
       />
-      {state.id && <input type="hidden" name={name} value={state.id} />}
-      <ProblemNote error={command.error} />
+      {id && <input type="hidden" name={name} value={id} />}
+      <ProblemNote error={upload.error} />
     </>
   );
 }

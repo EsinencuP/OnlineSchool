@@ -227,8 +227,18 @@ export const options = (map: Record<string, string | Label>) =>
   Object.entries(map).map(([code, x]) => [code, typeof x === 'string' ? x : x.text] as const);
 
 const DAY_NAMES = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-export const hoursText = (days: { day: number; opens: string; closes: string }[]) =>
-  DAY_NAMES.map((name, index) => {
-    const day = days.find((x) => x.day === index + 1);
-    return `${name} ${day ? `${day.opens}–${day.closes}` : 'выходной'}`;
-  }).join(', ');
+/** "Пн–Пт 09:00–20:00, Сб 10:00–16:00, Вс выходной": neighbours with equal hours share one range. */
+export function hoursText(days: { day: number; opens: string; closes: string }[]) {
+  const hours = DAY_NAMES.map((_, i) => {
+    const day = days.find((x) => x.day === i + 1);
+    return day ? `${day.opens}–${day.closes}` : 'выходной';
+  });
+  const parts: string[] = [];
+  for (let from = 0; from < 7;) {
+    let to = from;
+    while (to < 6 && hours[to + 1] === hours[from]) to += 1;
+    parts.push(`${DAY_NAMES[from]}${to > from ? `–${DAY_NAMES[to]}` : ''} ${hours[from]}`);
+    from = to + 1;
+  }
+  return parts.join(', ');
+}

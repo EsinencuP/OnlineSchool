@@ -19,6 +19,16 @@ const subjects: Record<string, [slug: string, tone: Tone]> = {
   'Data Science for Beginners': ['data-science', 'teal'],
 };
 
+/** Colour, mascot picture and sign of a subject; a subject without its own art gets the academy's. */
+export const subjectArt = (name: string) => {
+  const [slug, tone] = subjects[name] ?? [undefined, 'blue' as Tone];
+  return {
+    tone,
+    icon: slug ? `/2k-academy-icon-${slug}.svg` : '/mascot.svg',
+    symbol: slug ? `/2k-academy-symbol-${slug}.svg` : '/monogram.svg',
+  };
+};
+
 export const SUBJECT_ICON: Record<string, string> = {};
 export const SUBJECT_SYMBOL: Record<string, string> = {};
 export const SUBJECT_TONE: Record<string, Tone> = {};

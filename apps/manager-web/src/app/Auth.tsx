@@ -13,6 +13,7 @@ import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
 import { KeyRound } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { Panel } from '../shared/ui';
 import { useCommand } from '../api/command';
 import { Form, Input } from './form';
 import { cabinetOf, complete, useSession } from './session';
@@ -43,7 +44,7 @@ export function AuthFrame({
         {text && <p className="muted">{text}</p>}
         {children}
       </section>
-      <aside className="auth-side tile-yellow" aria-hidden="true">
+      <aside className="auth-side squared" aria-hidden="true">
         <img src="/mascot.svg" alt="" />
       </aside>
     </main>
@@ -195,21 +196,14 @@ export function SignInAgain() {
   const { accept } = useSession();
   const [stage, setStage] = useState<SessionResponse>();
   return (
-    <div className="overlay">
-      <div className="modal" role="dialog" aria-modal="true" aria-label="Сеанс закончился">
-        <div className="window-head">
-          <h2>Сеанс закончился</h2>
-        </div>
-        <div className="window-body">
-          <p className="muted">Войдите ещё раз: заполненное на странице сохранится.</p>
-          {stage ? (
-            <SecondFactor session={stage} />
-          ) : (
-            <PasswordForm onSession={(x) => (complete(x) ? accept(x) : setStage(x))} />
-          )}
-        </div>
-      </div>
-    </div>
+    <Panel title="Сеанс закончился" variant="modal">
+      <p className="muted">Войдите ещё раз: заполненное на странице сохранится.</p>
+      {stage ? (
+        <SecondFactor session={stage} />
+      ) : (
+        <PasswordForm onSession={(x) => (complete(x) ? accept(x) : setStage(x))} />
+      )}
+    </Panel>
   );
 }
 

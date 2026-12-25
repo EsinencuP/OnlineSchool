@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Toast } from '../shared/store';
+import type { Toast } from '../shared/Shell';
 
 const SHOW_MS = 4200;
 let toasts: Toast[] = [];
