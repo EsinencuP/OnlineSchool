@@ -59,6 +59,21 @@ Director, screens to write (`src/app/director`, logic of the present ones is rig
 After that: two rounds of fresh reviewers, agent documentation, full regression with e2e on the real API, comparison of
 scenarios, the rest of the report. Accessibility was not measured again after the fixes of `d736ac0`.
 
+## Publication on Vercel (the owner's request of 2026-12-25)
+
+The owner wants to click through the final version of THIS branch on Vercel; `main` and the working site stay as they are.
+Do it last, after the regression.
+
+- Not through the root `vercel.json` or the existing project `onlineschool`: `infra/vercel/build.mjs` stops for any branch
+  except `main`, and a build of `main` migrates the working database. Do not weaken this check.
+- Publish the demo build: a separate project with the root directory `apps/manager-web` (its own `vercel.json`,
+  `vite build --mode demo`, output `dist-demo`). Synthetic data only, no database, no secrets, all four cabinets.
+- Still to find out: whether such a demo project already exists. The search by repository without a team id returned
+  nothing; repeat it with the team id from `.vercel/project.json` of the main checkout.
+- The repository is public and this branch is not pushed. Before a push look through `efb30fb` (the owner's uncommitted
+  work) for anything private, or upload the files without a push.
+- After publishing open the link without a sign-in and walk through the four cabinets.
+
 ## Contradictions found (no business rule invented)
 
 - README: "the code still works by the previous money model", while API and working screens already follow Independent First.
