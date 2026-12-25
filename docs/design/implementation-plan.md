@@ -1,40 +1,50 @@
-# Implementation plan
+# Planned functions and missing data
 
-> Work order and task statuses now live in the [Master Development Plan](../release/MASTER_DEVELOPMENT_PLAN.md). This file keeps the design history and the list of metrics that still need an API source.
+Order of work and statuses live in the [Master Development Plan](../release/MASTER_DEVELOPMENT_PLAN.md). This file keeps
+what is designed but not built and the numbers that still have no API source. How the cabinets look and work now is
+described in the [project skill](../../.claude/skills/education-crm-design/SKILL.md).
 
-Done in this increment (order followed dependencies):
-1. Design tokens and shared primitives — `styles.css`, `shared/analytics.tsx`, `shared/WeekGrid.tsx`, `shared/charts.tsx`.
-2. IA/navigation — director cabinet routes, four-role switch, URL state for filters.
-3. Director cabinet — Обзор, Решения, Команда, Финансы (`src/director/*`).
-4. Manager — workspace overview, students table (sort, debt filter), leads filters in URL.
-5. Charts — removed unsourced series, ranked bars, daily columns, limit line.
-6. Schedule — teacher filter, day view by teacher, school timezone, lane clustering.
-7. Teacher — calm alert row, honest week-load chart (inherits the design system).
-8. Consistency — director PAYMENT decisions read the manager's payments; director confirms via `payment.decide`.
+## Planned functions
 
-## Planned functionality
-Status: design only, nothing implemented. Each stage starts after the owner's separate go-ahead.
+Design only, nothing is built. Each stage starts after the owner's separate word.
 
 | Feature | Stage | Scope | Depends on | Schema change |
-|---|---|---|---|---|
-| [2K Education Passport](../education-passport.md) | 1. Minimal version | Read-only student section aggregated from confirmed lessons, skills, goals, checkpoints and published reports; existing PDF export | Student cabinet wired to the API; owner questions 1–2 | None |
-| 2K Education Passport | 2. Extension | Past subjects, completed Future Skills courses, project gallery, branded passport PDF | Subject categories, groups and courses; enrollment pause/end commands; owner questions 3, 5, 6 | One field on homework assignments; course model belongs to the groups work |
+| --- | --- | --- | --- | --- |
+| [2K Education Passport](../education-passport.md) | 1. Minimal version | Read-only student section made of confirmed lessons, skills, goals, checkpoints and published reports; existing PDF export | Owner questions 1–2 | None |
+| 2K Education Passport | 2. Extension | Past subjects, completed Future Skills courses, project gallery, branded passport PDF | Subject categories, groups and courses; owner questions 3, 5, 6 | One field on homework assignments; course model belongs to the groups work |
 | 2K Education Passport | 3. Certificates | Issue, history, PDF, revocation | Approved criteria, wording and retention; owner questions 3, 4, 7–9, 11 | One new table |
 | 2K Education Passport | 4. Authenticity check | Public check by number or QR | Stage 3; owner questions 9–10 | None expected |
 
-## Backend backlog (frontend must not fake these)
-| Need | Why | Suggested endpoint |
-|---|---|---|
-| Revenue by period (received/recognised) with previous-period comparison | Director "Что изменилось?" | `GET /director/analytics/revenue?from&to&granularity` |
-| Student retention / churn cohorts | Growth and churn | `GET /director/analytics/retention` |
-| Lead conversion per manager and per source | Manager effectiveness | `GET /director/analytics/leads` |
-| Teacher utilisation vs available hours | Load % with a real denominator | extend `StaffItemDto.metrics` with `availableHours7d` |
-| Plans/targets | Bullet charts "fact vs plan" | targets model |
-| Typed `StaffItemDto.metrics` in OpenAPI | Remove casts in `director/logic.ts` | oneOf Manager/Teacher metrics DTO |
-| Education passport read model, incl. goal achievement date | Student "Какой путь я уже прошёл?" (stage 1) | `GET /student/passport` (proposal) |
-| Manager-facing lead daily series | Avoid client-side aggregation | `ManagerDashboardDto.leads.daily` |
+## Numbers without a source
 
-## Frontend backlog
-- Wire the remaining demo screens to HTTP (`/api/v1/*`): manager schedule and groups, director finance, teacher and student cabinets (A18).
-- Route-level code splitting (A19). Dark theme (A17). Fix `Today.tsx` local weekday (A21).
-- Student cabinet visual pass (not in scope of this increment).
+The cabinets do not show them. A screen appears after the endpoint.
+
+| Need | Why | Proposed endpoint |
+| --- | --- | --- |
+| Received and disputed commission, debt of a teacher | Rules name four figures: accrued, disputed, transferred, debt. Only the first exists | records of transfers next to `GET /director/commission` |
+| Commission of the academy in one request | Now one request per teacher | `GET /director/commission/summary?month` |
+| Teachers whose papers wait for a decision | Now one request per teacher | filter in `GET /director/staff` |
+| Lead conversion with the size of the cohort, per manager and per source | 0 % and "nobody applied" look the same now | `GET /director/analytics/leads` |
+| Pupil retention and churn | Growth | `GET /director/analytics/retention` |
+| Load of a teacher against free hours | A percentage needs a real denominator | `availableHours7d` in the staff metrics |
+| Leads by day | Trend for the manager | `ManagerDashboardDto.leads.daily` |
+| Plans | "Fact against plan" | a model of targets |
+| Address of a file that a pupil has sent | The pupil cannot open their own file | download address in the homework answer |
+| Pupil and subject of a lesson in `ManagerLessonDto` | Names come from another request now | two fields |
+| Day and teacher of the lesson in a dispute task | The window looks them up in the schedule of the last 30 days | two fields in `TaskDisputePayloadDto` |
+| Phone in the list of families to call | Numbers are hidden in lists on purpose, so each one is a separate request | owner decides, then a field in the list |
+| Similar transfers of a receipt | The server gives only their number, the window finds those it is allowed to see | identifiers in `FamilyReceiptDto.similar` |
+| Missed lesson in the journal of a teacher | The list says "cancelled", only the lesson itself knows that the pupil did not come | one flag in the journal item |
+| Contact of the manager for a teacher | "Write to the manager" has no number or address | contacts in `GET /teacher/me` |
+| Deadline of a review or a report | The rules mention a deadline (9.19) without a number, so the screen shows only how long it waits | number from the owner, then a field |
+| Education passport | «Какой путь я уже прошёл?» | `GET /student/passport` |
+
+## Functions a screen lacks in the API
+
+The director can approve a change of the schedule outside the rules but cannot decline it: there is no such endpoint, the
+window says to tell the manager. The request stays in the queue until the lesson changes.
+
+## Functions of the API without a screen
+
+The Google Meet inventory, consent withdrawals and the refund list of the former ledger. Requests `TEMPORARY_ACCESS` and
+refund requests of a manager have no approved flow under the present rules: the owner decides whether they stay.
