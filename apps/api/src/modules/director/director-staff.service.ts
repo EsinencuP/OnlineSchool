@@ -7,6 +7,7 @@ import { AppException, domainError, fail } from '../../core/errors/domain-error.
 import type { DomainError } from '../../core/errors/domain-error.js';
 import type { CriticalContext } from '../../core/http.js';
 import { at } from '../finance/finance-common.js';
+import { InvitationsService } from '../identity/invitations.service.js';
 import { MEET_REVOCATION_TOPIC } from '../schedule/google-meet/meet-operations.js';
 import type {
   HandoverDto,
@@ -130,7 +131,10 @@ const item = (r: StaffRow): StaffItemDto => ({
 /** DEV-07/B and staff lifecycle: director-only people management. */
 @Injectable()
 export class DirectorStaffService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly invitations: InvitationsService,
+  ) {}
 
   async list(q: StaffQueryDto): Promise<Result<StaffListDto, DomainError>> {
     try {
@@ -280,8 +284,10 @@ export class DirectorStaffService {
         return err(domainError('STAFF_NOT_FOUND', 404));
       const tx = ctx.tx;
       const table = kind === 'MANAGER' ? Prisma.sql`staff_accounts` : Prisma.sql`teacher_accounts`;
-      const [person] = await tx.$queryRaw<{ id: string; deactivated_at: Date | null }[]>(
-        Prisma.sql`SELECT id, deactivated_at FROM ${table} WHERE id = ${id}::uuid FOR UPDATE`,
+      const [person] = await tx.$queryRaw<
+        { id: string; account_id: string; deactivated_at: Date | null }[]
+      >(
+        Prisma.sql`SELECT id, account_id, deactivated_at FROM ${table} WHERE id = ${id}::uuid FOR UPDATE`,
       );
       if (!person) return err(domainError('STAFF_NOT_FOUND', 404));
       if (kind === 'MANAGER') {
@@ -309,6 +315,7 @@ export class DirectorStaffService {
           if (future > 0) return err(domainError('TEACHER_HAS_FUTURE_LESSONS', 409));
         }
       } else if (!person.deactivated_at) return err(domainError('STAFF_ALREADY_ACTIVE', 409));
+      if (action === 'DEACTIVATED') await this.invitations.withdraw(tx, person.account_id, now);
       const value = action === 'DEACTIVATED' ? now : null;
       if (kind === 'MANAGER')
         await tx.staffAccount.update({ where: { id }, data: { deactivated_at: value } });

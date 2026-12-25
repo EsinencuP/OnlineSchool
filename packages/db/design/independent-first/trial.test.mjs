@@ -128,29 +128,47 @@ const refused = (action, constraint) =>
     (error) => (assert.equal(error.constraint, constraint, error.message), true),
   );
 let seq = 0;
-const doc = (kind) =>
-  insert(db, 'private_documents', {
-    kind,
-    storage_key: `trial/${++seq}`,
+async function doc(kind) {
+  const file = await insert(db, 's3_objects', {
+    bucket: 'trial',
+    key: `trial/${++seq}`,
     sha256: 'a'.repeat(64),
-    mime_type: 'application/pdf',
-    size_bytes: 10,
-    uploaded_by_account_id: staff.account_id,
+    content_type: 'application/pdf',
+    size: 10,
+    status: 'VERIFIED',
+    uploaded_at: at,
+    verified_at: at,
+    uploaded_by: staff.account_id,
   });
-const revision = async (kind) =>
-  (await db.query('SELECT * FROM contract_revisions WHERE kind=$1', [kind])).rows[0] ??
-  insert(
+  return insert(
     db,
-    'contract_revisions',
-    { kind, revision: '1.0', locale: 'ro', published_at: at },
+    'private_documents',
+    {
+      id: file.id,
+      kind,
+      staging_key: `documents/incoming/${file.id}`,
+      expires_at: at,
+      confirmed_at: at,
+    },
     false,
   );
+}
+const revision = async (kind) =>
+  (await db.query('SELECT * FROM contract_revisions WHERE kind=$1', [kind])).rows[0] ??
+  insert(db, 'contract_revisions', {
+    kind,
+    revision: '1.0',
+    locale: 'ro',
+    published_at: at,
+    published_by_id: staff.id,
+  });
 const operator = async () =>
   (await db.query('SELECT * FROM operator_versions')).rows[0] ??
   insert(db, 'operator_versions', {
     legal_name: 'Synthetic operator',
     legal_form: 'II',
     valid_from: at,
+    published_by_id: staff.id,
   });
 const contract = async (kind, parties) =>
   insert(db, 'contracts', {
@@ -195,6 +213,21 @@ const subject = (category) =>
 async function family(about) {
   const student = await insert(db, 'students', { full_name: 'Synthetic child' }, false);
   const adult = await insert(db, 'representatives', { full_name: 'Synthetic adult' }, false);
+  await insert(
+    db,
+    'student_representative_links',
+    {
+      student_id: student.id,
+      representative_id: adult.id,
+      role: 'PARENT',
+      basis: 'Synthetic basis',
+      valid_from: at,
+      verification_status: 'VERIFIED',
+      verified_at: at,
+      verified_by_staff_id: staff.id,
+    },
+    false,
+  );
   const enrollment = await insert(db, 'student_subject_enrollments', {
     student_id: student.id,
     subject_id: about.id,
@@ -223,6 +256,13 @@ async function sell(
 ) {
   const deal =
     contractId ??
+    // One open contract covers every sale between the same sides.
+    (
+      await db.query(
+        'SELECT id FROM contracts WHERE teacher_id=$1 AND student_id=$2 AND representative_id=$3 AND ended_at IS NULL',
+        [executor.id, home.student.id, home.adult.id],
+      )
+    ).rows[0]?.id ??
     (
       await contract('TEACHER_FAMILY', {
         teacher_id: executor.id,
@@ -230,9 +270,17 @@ async function sell(
         student_id: home.student.id,
       })
     ).id;
+  const [{ category }] = (
+    await db.query(
+      'SELECT s.category FROM subjects s JOIN student_subject_enrollments e ON e.subject_id=s.id WHERE e.id=$1',
+      [home.enrollment.id],
+    )
+  ).rows;
   const condition = await insert(db, 'sale_conditions', {
     code: randomUUID(),
     version: 1,
+    category,
+    lesson_duration_min: category === 'FUTURE_SKILLS' ? 90 : 60,
     lesson_count: count,
     list_price: list * count,
     discount_amount: (list - unit) * count,
@@ -553,7 +601,7 @@ test('4: recruiting, start, late joining, size limit, shared time and family con
       day(21),
       day(21, 13, 30),
     ]),
-    'ck_session_lessons',
+    'ck_group_session_lessons',
   );
 
   const move = await insert(db, 'group_reschedules', {
@@ -610,7 +658,7 @@ test('4: recruiting, start, late joining, size limit, shared time and family con
   await lesson(homes[0], t, day(24), { status: 'SCHEDULED', session: next, minutes: 90 });
   await refused(
     lesson(homes[1], t, day(24), { status: 'SCHEDULED', session: next, minutes: 90 }),
-    'ck_session_lessons',
+    'ck_group_session_lessons',
   );
 });
 
@@ -800,7 +848,7 @@ test('6, 9, 12: statement, partial payment, closed month, correction, debt after
   );
 
   await db.query(
-    "UPDATE contracts SET ended_at='2026-11-20Z', end_reason='Synthetic' WHERE id=$1",
+    "UPDATE contracts SET ended_at='2026-11-20Z', end_reason='Synthetic', ended_by_id=checked_by_id WHERE id=$1",
     [t.terms.id],
   );
   const total = await db.query(

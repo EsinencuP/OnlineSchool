@@ -123,7 +123,11 @@ async function historical(status = 'STAR_PENDING', hours = 2) {
 test('manager creates scoped subject/enrollment/assignment without granting account or paid rights', async () => {
   state.subject = good(
     await call('subjects', {
-      body: { code: 'SYN-' + randomUUID(), name: 'Synthetic schedule subject' },
+      body: {
+        code: 'SYN-' + randomUUID(),
+        name: 'Synthetic schedule subject',
+        category: 'SCHOOL_EDUCATION',
+      },
     }),
   );
   state.enrollment = good(
@@ -425,9 +429,20 @@ test('actual start uses server clock and requires paid rights or separate direct
     },
   });
   assert.equal((await call(`lessons/${l.id}/start`, { actor: 'teacher' })).status, 403);
+  const legacy = await client.saleCondition.findUniqueOrThrow({ where: { id: qaId('sale-001') } });
+  const sale = await client.saleCondition.create({
+    data: {
+      ...legacy,
+      id: randomUUID(),
+      source_operation_id: randomUUID(),
+      code: 'QA-SCHOOL-2-LESSONS',
+      category: 'SCHOOL_EDUCATION',
+      lesson_duration_min: 60,
+    },
+  });
   const sub = good(
     await call('subscriptions', {
-      body: { enrollmentId: state.enrollment.id, saleConditionId: qaId('sale-001') },
+      body: { enrollmentId: state.enrollment.id, saleConditionId: sale.id },
     }),
   );
   const payment = good(

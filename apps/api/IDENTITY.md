@@ -43,6 +43,7 @@ Vercel hostname разрешён; preview с другим hostname не прох
 | POST `/auth/webauthn/register/finish`     | `{challengeId, response}`                             | Проверка и сохранение credential; сама регистрация не завершает MFA                      |
 | POST `/auth/webauthn/authenticate/start`  | `{}` либо `{email}`                                   | Текущая сессия либо публичный passwordless flow                                          |
 | POST `/auth/webauthn/authenticate/finish` | `{challengeId, response}`                             | Assertion verification, новый counter и новая MFA-сессия                                 |
+| POST `/auth/invitations/accept`           | `{token, email, password}`                            | Первый пароль по приглашению; сессия без MFA, дальше — регистрация ключа                 |
 | POST `/auth/recovery/initiate`            | `{authorizationId}`                                   | MFA director/tech operator + trusted evidence; обязателен UUID Idempotency-Key           |
 | POST `/auth/recovery/complete`            | `{recoveryId, token}`                                 | Одноразовая сессия только для регистрации нового passkey                                 |
 | POST `/students`                          | `{fullName, email?, phone?, birthDate?}`              | MFA director/manager; стабильный Student, без кабинета или оплаченных прав               |
@@ -84,6 +85,30 @@ identifiers и 100 на socket IP/realm. PostgreSQL counters сохраняют�
 неудачной аутентификации; превышение — 429 с audit. X-Forwarded-For не считается доверенным.
 Для reverse proxy нужны проверенная передача клиентского IP и нагрузочная настройка лимитов
 в эксплуатационном инкременте; TTL buckets можно очищать будущим worker по expires_at.
+
+## Приглашение преподавателя и менеджера
+
+Руководитель подключает человека сам: `POST /director/staff` с видом (`TEACHER` или `MANAGER`),
+именем и адресом. Руководителя и технического оператора так создать нельзя.
+
+1. Ответ один раз показывает `token`. Руководитель передаёт его лично: почта пока не подключена.
+   В базе лежит только SHA-256, повтор команды возвращает `token: null`.
+2. Человек вводит `token`, свой адрес и новый пароль: `POST /auth/invitations/accept`. Адреса в
+   ссылке быть не должно — это вторая вещь, которую не знает тот, кто её перехватил.
+3. Сессия после этого без MFA: доступны только регистрация ключа и вход с ним. Данные открываются
+   после второго фактора.
+
+Приглашение действует 72 часа и один раз. Неверное, просроченное, использованное и отозванное
+отвечают одинаково: `INVITATION_INVALID`.
+
+- `POST /director/staff/{kind}/{id}/invitation` — новое приглашение, прежнее сразу закрывается. Можно
+  исправить адрес, пока человек не вошёл. Если пароль уже задан, но ключа никогда не было, пароль
+  и сессии сбрасываются. Кто уже регистрировал ключ, возвращается только через восстановление.
+- `GET /director/staff/{kind}/{id}/access` — приглашён, нужно новое приглашение, нет второго фактора,
+  готов или закрыт.
+- Отключение (`/deactivate`) закрывает и приглашение; после возвращения нужно новое.
+- `POST /director/staff/TEACHER/{id}/start` — первый рабочий день, от него считается стаж. Дата
+  записывается один раз: не раньше 10 лет назад и не позже чем через 90 дней.
 
 ## Управляемое восстановление
 
