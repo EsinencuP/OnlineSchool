@@ -3,6 +3,7 @@ import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ok, SERVICE_NAMES } from '@online-school/shared';
 import { ScheduleDeadlineModule, ScheduleDeadlines } from '@online-school/api/schedule-deadlines';
 import { FinanceExpiryModule, TemporaryAccessExpiry } from '@online-school/api/finance-expiry';
+import { FinanceCalendarModule, FinanceCalendar } from '@online-school/api/finance-calendar';
 import { HomeworkDraftExpiryModule, HomeworkDraftExpiry } from '@online-school/api/homework-drafts';
 import {
   ManagerSubscriptionLifecycleModule,
@@ -57,6 +58,7 @@ export class WorkerLifecycle implements OnModuleInit, OnModuleDestroy {
     @Inject(RECOVERY_PROVIDERS) private readonly providers: ReadonlyMap<string, RecoveryProvider>,
     private readonly subscriptions: ManagerSubscriptionExpiry,
     private readonly escalation: ManagerTaskEscalation,
+    private readonly calendar: FinanceCalendar,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -100,6 +102,7 @@ export class WorkerLifecycle implements OnModuleInit, OnModuleDestroy {
   private async process(): Promise<void> {
     const stages = [
       ['ACCESS_EXPIRY_POLL_FAILED', () => this.expiry.enabled()],
+      ['FINANCE_CALENDAR_POLL_FAILED', () => this.calendar.enabled()],
       ['SCHEDULE_DEADLINE_POLL_FAILED', () => this.schedule.enabled()],
       ['HOMEWORK_DRAFT_EXPIRY_POLL_FAILED', () => this.drafts.enabled()],
       ['SUBSCRIPTION_EXPIRY_POLL_FAILED', () => this.subscriptions.enabled()],
@@ -180,6 +183,7 @@ export class WorkerLifecycle implements OnModuleInit, OnModuleDestroy {
 @Module({
   imports: [
     FinanceExpiryModule,
+    FinanceCalendarModule,
     ManagerSubscriptionLifecycleModule,
     ManagerTaskEscalationModule,
     ScheduleDeadlineModule,

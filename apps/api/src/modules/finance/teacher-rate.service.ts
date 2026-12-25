@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { qaPasswordOnlyLogin } from '../../core/session/qa-password-policy.js';
 import type { Prisma, TeacherEngagement } from '@online-school/db';
 import { domainError, fail } from '../../core/errors/domain-error.js';
 import type { CriticalContext } from '../../core/http.js';
-import { Decimal } from './finance-common.js';
+import { at, Decimal } from './finance-common.js';
+import { schoolMonth } from './school-month.js';
 import { FinanceAccess } from './finance-access.service.js';
 
 export function addCalendarMonths(value: Date, months: number): Date {
@@ -41,16 +43,75 @@ export function ordinaryRate(months: number, students: number) {
   const tenurePoints = Math.min(6, Math.floor(months / 2)),
     studentPoints = Math.min(4, Math.floor(students / 2));
   const points = tenurePoints + studentPoints;
-  return {
-    points,
-    tenurePoints,
-    studentPoints,
-    rate: new Decimal(points < 5 ? '200' : points < 10 ? '220' : '250'),
-  };
+  return { points, tenurePoints, studentPoints, rate: shareOf(points) };
 }
+/** Calculated share of the teacher: 200 MDL and 5 MDL for every point, up to 250 MDL. */
+export const shareOf = (points: number) => new Decimal(200 + 5 * points);
+/** Full months of cooperation, counted from each start day; a break between them adds nothing. */
+export function fullMonths(
+  periods: Pick<TeacherEngagement, 'starts_at' | 'ends_at'>[],
+  time: Date,
+): number {
+  return periods.reduce((total, period) => {
+    const until = period.ends_at && period.ends_at < time ? period.ends_at : time;
+    let months = 0;
+    while (addCalendarMonths(period.starts_at, months + 1) <= until) months++;
+    return total + months;
+  }, 0);
+}
+const MAX_SHARE = 250;
 @Injectable()
 export class TeacherRateService {
   constructor(private readonly access: FinanceAccess) {}
+  /** What the points of a month are made of, as of its first midnight. */
+  private async facts(tx: Prisma.TransactionClient, teacherId: string, time: Date) {
+    const engagements = restoredEngagements(
+      await tx.teacherEngagement.findMany({
+        where: { teacher_id: teacherId },
+        orderBy: { starts_at: 'asc' },
+      }),
+      time,
+    );
+    const students = await tx.$queryRaw<{ total: bigint }[]>`
+      SELECT count(DISTINCT en.student_id) AS total FROM teaching_assignments a JOIN student_subject_enrollments en ON en.id=a.enrollment_id
+      WHERE a.teacher_id=${teacherId}::uuid AND a.valid_from<=${time} AND (a.valid_to IS NULL OR a.valid_to>${time}) AND en.valid_from<=${time} AND (en.valid_to IS NULL OR en.valid_to>${time})
+      AND EXISTS(SELECT 1 FROM subscriptions s JOIN entitlement_grants g ON g.subscription_id=s.id WHERE s.enrollment_id=en.id AND s.valid_from<=${time} AND (s.valid_to IS NULL OR s.valid_to>${time}) AND g.granted_at<=${time}
+        AND (s.executor_teacher_id IS NULL OR s.executor_teacher_id=a.teacher_id)
+        AND (en.status='ACTIVE' OR (en.status='PAUSED' AND s.frozen_from<=${time} AND s.frozen_until>${time}))
+        AND rights_open(s.id,${time})
+        AND g.quantity+coalesce((SELECT sum(delta_quantity) FROM entitlement_adjustments WHERE grant_id=g.id AND effective_at<=${time}),0)-coalesce((SELECT sum(quantity) FROM entitlement_consumptions WHERE grant_id=g.id AND consumed_at<=${time} AND (cancelled_at IS NULL OR cancelled_at>${time})),0)>0)`;
+    return {
+      eligibleMonths: fullMonths(engagements, time),
+      activeStudents: Number(students[0]!.total),
+    };
+  }
+  /** Points of the month that contains the time. They are counted once and then only corrected. */
+  async monthPoints(tx: Prisma.TransactionClient, teacherId: string, time: Date) {
+    const month = schoolMonth(time);
+    const where = { teacher_id: teacherId, month: new Date(`${month.key}-01`) };
+    const latest = () => tx.teacherMonthPoints.findFirst({ where, orderBy: { version: 'desc' } });
+    const known = await latest();
+    if (known) return known;
+    const facts = await this.facts(tx, teacherId, month.from);
+    const { tenurePoints, studentPoints } = ordinaryRate(
+      facts.eligibleMonths,
+      facts.activeStudents,
+    );
+    await tx.teacherMonthPoints.createMany({
+      skipDuplicates: true,
+      data: {
+        ...where,
+        version: 1,
+        eligible_months: facts.eligibleMonths,
+        active_students: facts.activeStudents,
+        tenure_points: tenurePoints,
+        student_points: studentPoints,
+        calculated_at: await at(tx),
+        source_operation_id: randomUUID(),
+      },
+    });
+    return (await latest())!;
+  }
   async quote(tx: Prisma.TransactionClient, teacherId: string, time: Date) {
     const engagements = restoredEngagements(
       await tx.teacherEngagement.findMany({
@@ -60,18 +121,8 @@ export class TeacherRateService {
       time,
     );
     if (!engagements.length) return fail(domainError('TEACHER_SERVICE_HISTORY_REQUIRED', 422));
-    const eligibleMonths = await tx.teacherTenureCredit.count({
-      where: { engagement_id: { in: engagements.map((e) => e.id) }, ends_on: { lte: time } },
-    });
-    const students = await tx.$queryRaw<{ total: bigint }[]>`
-      SELECT count(DISTINCT en.student_id) AS total FROM teaching_assignments a JOIN student_subject_enrollments en ON en.id=a.enrollment_id
-      WHERE a.teacher_id=${teacherId}::uuid AND a.valid_from<=${time} AND (a.valid_to IS NULL OR a.valid_to>${time}) AND en.valid_from<=${time} AND (en.valid_to IS NULL OR en.valid_to>${time})
-      AND EXISTS(SELECT 1 FROM subscriptions s JOIN entitlement_grants g ON g.subscription_id=s.id WHERE s.enrollment_id=en.id AND s.valid_from<=${time} AND (s.valid_to IS NULL OR s.valid_to>${time}) AND g.granted_at<=${time}
-        AND (en.status='ACTIVE' OR (en.status='PAUSED' AND s.frozen_from<=${time} AND s.frozen_until>${time}))
-        AND t03_paid_at(s.id,${time})>=s.full_price
-        AND g.quantity+coalesce((SELECT sum(delta_quantity) FROM entitlement_adjustments WHERE grant_id=g.id AND effective_at<=${time}),0)-coalesce((SELECT sum(quantity) FROM entitlement_consumptions WHERE grant_id=g.id AND consumed_at<=${time} AND (cancelled_at IS NULL OR cancelled_at>${time})),0)>0)`;
-    const activeStudents = Number(students[0]!.total);
-    const ordinary = ordinaryRate(eligibleMonths, activeStudents);
+    const counted = await this.monthPoints(tx, teacherId, time);
+    const points = counted.tenure_points + counted.student_points;
     const promise = await tx.teacherRatePromise.findFirst({
       where: {
         teacher_id: teacherId,
@@ -79,17 +130,24 @@ export class TeacherRateService {
         OR: [{ valid_to: null }, { valid_to: { gt: time } }],
       },
     });
-    const rate = promise
-      ? Decimal.max(ordinary.rate, promise.minimum_rate).add(promise.additive_rate)
-      : ordinary.rate;
+    const linear = shareOf(points);
     return {
-      ...ordinary,
-      rate,
-      basis: promise ? ('INDIVIDUAL_PROMISE' as const) : ('ORDINARY_POINTS' as const),
+      points,
+      tenurePoints: counted.tenure_points,
+      studentPoints: counted.student_points,
+      // Personal terms never lift the share above the common ceiling.
+      rate: promise
+        ? Decimal.min(
+            MAX_SHARE,
+            Decimal.max(linear, promise.minimum_rate).add(promise.additive_rate),
+          )
+        : linear,
+      basis: promise ? ('INDIVIDUAL_PROMISE' as const) : ('POINTS_LINEAR' as const),
       currency: 'MDL',
       context: {
-        eligibleMonths,
-        activeStudents,
+        eligibleMonths: counted.eligible_months,
+        activeStudents: counted.active_students,
+        monthPointsId: counted.id,
         engagementIds: engagements.map((e) => e.id),
         promiseId: promise?.id ?? null,
         asOf: time.toISOString(),

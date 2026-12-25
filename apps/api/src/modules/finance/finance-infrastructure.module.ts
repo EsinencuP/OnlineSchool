@@ -17,6 +17,9 @@ import { PeriodsService } from './periods.service.js';
 import { ManagerPaymentWorkflow } from './manager-payments/workflow.service.js';
 import { EntitlementsService } from './entitlements.service.js';
 import { ManagerLessonRights } from './manager-payments/lesson-rights.service.js';
+import { TeacherRateService } from './teacher-rate.service.js';
+import { CommissionService } from './commission/commission.service.js';
+import { OutcomeSettlement } from './commission/outcome-settlement.service.js';
 import { DisputeFinanceService } from './manager-disputes/dispute.service.js';
 // Shared domain providers have explicit dependencies and no HTTP controllers.
 @Module({
@@ -26,6 +29,9 @@ import { DisputeFinanceService } from './manager-disputes/dispute.service.js';
     DisputeFinanceService,
     EntitlementsService,
     ManagerLessonRights,
+    TeacherRateService,
+    CommissionService,
+    OutcomeSettlement,
     LedgerPublicationService,
     { provide: LedgerPublicationPolicy, useClass: ContextualLedgerPublicationPolicy },
     FinanceAccess,
@@ -47,6 +53,9 @@ import { DisputeFinanceService } from './manager-disputes/dispute.service.js';
     ManagerPaymentWorkflow,
     EntitlementsService,
     ManagerLessonRights,
+    TeacherRateService,
+    CommissionService,
+    OutcomeSettlement,
   ],
 })
 export class FinanceInfrastructureModule {}

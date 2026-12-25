@@ -4,7 +4,6 @@ import { AuditModule } from '../../core/audit/audit.service.js';
 import { FinanceController } from './finance.controller.js';
 import { PayrollService } from './payroll.service.js';
 import { PeriodsService } from './periods.service.js';
-import { TeacherRateService } from './teacher-rate.service.js';
 import { FinanceExpiryModule } from './expiry.module.js';
 import { FinanceScopeGuard } from './finance-scope.guard.js';
 import { DirectorCrmDisputesController } from './manager-disputes/director.controller.js';
@@ -15,13 +14,7 @@ import { AllocationCorrectionsService } from './allocation-corrections/allocatio
 @Module({
   imports: [FinanceInfrastructureModule, FinanceExpiryModule, AuditModule, TransactionModule],
   controllers: [FinanceController, DirectorCrmDisputesController, AllocationCorrectionsController],
-  providers: [
-    PayrollService,
-    PeriodsService,
-    TeacherRateService,
-    FinanceScopeGuard,
-    AllocationCorrectionsService,
-  ],
-  exports: [FinanceInfrastructureModule, TeacherRateService],
+  providers: [PayrollService, PeriodsService, FinanceScopeGuard, AllocationCorrectionsService],
+  exports: [FinanceInfrastructureModule],
 })
 export class FinanceModule {}

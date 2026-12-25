@@ -163,8 +163,20 @@ export const allDecisions = (state: DirectorState, manager: ManagerState): Decis
     a.requestedAt.localeCompare(b.requestedAt),
   );
 
-export const managerMetrics = (s: StaffItem) => s.metrics as unknown as ManagerMetrics;
-export const teacherMetrics = (s: StaffItem) => s.metrics as unknown as TeacherMetrics;
+const NO_MANAGER_LOAD: ManagerMetrics = {
+  students: 0,
+  leads: 0,
+  openTasks: 0,
+  openEscalations: 0,
+  availability: 'OFF_SHIFT',
+};
+const NO_TEACHER_LOAD: TeacherMetrics = {
+  activeStudents: 0,
+  lessonsNext7Days: 0,
+  futureLessons: 0,
+};
+export const managerMetrics = (s: StaffItem) => s.managerLoad ?? NO_MANAGER_LOAD;
+export const teacherMetrics = (s: StaffItem) => s.teacherLoad ?? NO_TEACHER_LOAD;
 
 /**
  * Staff list with the portfolio manager's metrics computed from the manager cabinet's live
@@ -177,7 +189,7 @@ export function liveStaff(state: DirectorState, manager: ManagerState): StaffIte
     if (s.kind !== 'MANAGER') return s;
     const base = managerMetrics(s);
     if (s.id !== PORTFOLIO_MANAGER_ID)
-      return { ...s, metrics: { ...base, openEscalations: openEsc(s.id) } };
+      return { ...s, managerLoad: { ...base, openEscalations: openEsc(s.id) } };
     const m: ManagerMetrics = {
       students: manager.students.filter((x) => x.status !== 'LEAD' && x.status !== 'ARCHIVED')
         .length,
@@ -187,7 +199,7 @@ export function liveStaff(state: DirectorState, manager: ManagerState): StaffIte
       openEscalations: openEsc(s.id),
       availability: base.availability,
     };
-    return { ...s, metrics: { ...m } };
+    return { ...s, managerLoad: m };
   });
 }
 

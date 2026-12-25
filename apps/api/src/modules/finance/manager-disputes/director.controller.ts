@@ -32,7 +32,8 @@ export class CrmDisputeResolutionDto {
   @ApiProperty({ format: 'uuid' }) taskId!: string;
   @ApiProperty({ type: 'integer' }) version!: number;
   @ApiProperty({ enum: ['RESOLVED'] }) status!: 'RESOLVED';
-  @ApiProperty({ format: 'uuid' }) ledgerPublicationId!: string;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) ledgerPublicationId!:
+    string | null;
   @ApiProperty({ type: String }) refundAmount!: string;
   @ApiProperty({ type: 'integer' }) refundLessons!: number;
   @ApiProperty() currency!: string;

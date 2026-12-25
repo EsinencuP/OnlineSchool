@@ -1,0 +1,564 @@
+import {
+  createSubject,
+  listAcademyHours,
+  listContractRevisions,
+  listDirectorSaleConditions,
+  listOperatorVersions,
+  listSubjects,
+  publishAcademyHours,
+  publishContractRevision,
+  publishDirectorSaleCondition,
+  publishOperatorVersion,
+  retireDirectorSaleCondition,
+  setSubjectState,
+  type PublishContractRevisionDto,
+  type SaleConditionVersionDto,
+  type SubjectCreateRequest,
+} from '@online-school/api-contracts';
+import { useData } from '../../api/data';
+import { Segmented } from '../../shared/analytics';
+import { dayKey, fmtDay, fmtMoney } from '../../shared/format';
+import { Badge, Empty } from '../../shared/ui';
+import { Act, Area, Input, Select } from '../form';
+import { CATEGORY, CONTRACT_KIND, hoursText, label, LOCALE, VERSION } from '../labels';
+import { Facts, PageHead } from '../parts';
+import { Ready } from '../state';
+import { FileInput } from '../upload';
+import { useUrl } from '../url';
+
+type Tab = 'prices' | 'subjects' | 'hours' | 'operator' | 'texts';
+const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const categories = Object.entries(CATEGORY);
+/** A chosen day starts at midnight of this computer, today means right now. */
+const from = (day: string | undefined) =>
+  day && day > dayKey(new Date().toISOString())
+    ? { validFrom: new Date(`${day}T00:00:00`).toISOString() }
+    : {};
+
+/** Question of the screen: by which rules the academy works now and from which date they change. */
+export function Settings() {
+  const url = useUrl();
+  const tab = (url.get('tab') || 'prices') as Tab;
+  return (
+    <div className="stack">
+      <PageHead
+        title="Настройки академии"
+        text="Каждое изменение действует со своей даты. Проданное раньше остаётся на прежних условиях."
+      />
+      <div className="toolbar">
+        <Segmented<Tab>
+          label="Раздел"
+          value={tab}
+          onChange={(v) => url.set({ tab: v === 'prices' ? null : v })}
+          options={[
+            ['prices', 'Цены'],
+            ['subjects', 'Предметы'],
+            ['hours', 'Часы работы'],
+            ['operator', 'Реквизиты'],
+            ['texts', 'Тексты договоров'],
+          ]}
+        />
+      </div>
+      {tab === 'prices' && <Prices />}
+      {tab === 'subjects' && <Subjects />}
+      {tab === 'hours' && <Hours />}
+      {tab === 'operator' && <Operator />}
+      {tab === 'texts' && <Texts />}
+    </div>
+  );
+}
+
+function Prices() {
+  const list = useData('director/sale-conditions', (o) => listDirectorSaleConditions(undefined, o));
+  return (
+    <Ready of={list}>
+      {({ items }) => {
+        const codes = [...new Set(items.map((x) => x.code))];
+        return (
+          <>
+            <PriceForm />
+            {codes.map((code) => (
+              <Price
+                key={code}
+                versions={items
+                  .filter((x) => x.code === code)
+                  .sort((a, b) => b.version - a.version)}
+              />
+            ))}
+            {!codes.length && (
+              <section className="card">
+                <Empty title="Цен пока нет" text="Добавьте первый пакет занятий." />
+              </section>
+            )}
+          </>
+        );
+      }}
+    </Ready>
+  );
+}
+
+function PriceForm({ last }: { last?: SaleConditionVersionDto }) {
+  return (
+    <Act
+      label={last ? 'Изменить цену' : 'Новый пакет'}
+      button="Назначить цену"
+      look={last ? 'btn-ghost btn-sm' : 'btn-dark'}
+      run={(command, input) => {
+        const body = {
+          code: last?.code ?? (input.code ?? '').toUpperCase(),
+          expectedVersion: last?.version ?? 0,
+          category: (last?.category ?? input.category) as 'SCHOOL_EDUCATION',
+          lessonCount: Number(input.lessonCount),
+          durationDays: Number(input.durationDays),
+          priceBeforeDiscount: (input.price ?? '').replace(',', '.'),
+          discount: '0',
+          basis: input.basis ?? '',
+          ...from(input.validFrom),
+        };
+        return command.run(body, (o) => publishDirectorSaleCondition(body, o), 'Цена назначена');
+      }}
+    >
+      {!last && (
+        <div className="form-row">
+          <Input
+            name="code"
+            label="Код пакета"
+            required
+            pattern="[A-Za-z][A-Za-z0-9_\-]{0,39}"
+            hint="Латинские буквы и цифры"
+          />
+          <Select name="category" label="Направление" options={categories} />
+        </div>
+      )}
+      <div className="form-row">
+        <Input
+          name="lessonCount"
+          label="Занятий в пакете"
+          type="number"
+          min={8}
+          defaultValue={last?.lessonCount ?? 8}
+          required
+        />
+        <Input
+          name="durationDays"
+          label="Срок, дней"
+          type="number"
+          min={1}
+          defaultValue={last?.durationDays ?? 30}
+          required
+        />
+      </div>
+      <div className="form-row">
+        <Input
+          name="price"
+          label="Цена пакета, лей"
+          inputMode="decimal"
+          pattern="\d+([.,]\d{1,2})?"
+          defaultValue={last ? String(Number(last.price)) : ''}
+          required
+        />
+        <Input
+          name="validFrom"
+          label="Действует с"
+          type="date"
+          min={dayKey(new Date().toISOString())}
+          hint="Пусто — с этой минуты"
+        />
+      </div>
+      <Input name="basis" label="Основание" required minLength={5} maxLength={500} />
+    </Act>
+  );
+}
+
+function Price({ versions }: { versions: SaleConditionVersionDto[] }) {
+  const [last] = versions;
+  if (!last) return null;
+  const scheduled = versions.some((x) => x.status === 'SCHEDULED' && !x.validTo);
+  return (
+    <section className="card section">
+      <h3>
+        {last.code} <span className="muted">{CATEGORY[last.category ?? '']}</span>
+      </h3>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Состояние</th>
+              <th scope="col">Действует</th>
+              <th scope="col" className="r">
+                Занятий
+              </th>
+              <th scope="col" className="r">
+                За занятие
+              </th>
+              <th scope="col" className="r">
+                Пакет
+              </th>
+              <th scope="col">Основание</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {versions.map((x) => (
+              <tr key={x.id}>
+                <td>
+                  <Badge tone={label(VERSION, x.status).tone}>
+                    {label(VERSION, x.status).text}
+                  </Badge>
+                </td>
+                <td className="num">
+                  с {fmtDay(x.validFrom)}
+                  {x.validTo ? ` по ${fmtDay(x.validTo)}` : ''}
+                </td>
+                <td className="r num">{x.lessonCount}</td>
+                <td className="r num">{fmtMoney(x.unitPrice, x.currency)}</td>
+                <td className="r num">
+                  <b>{fmtMoney(x.price, x.currency)}</b>
+                </td>
+                <td>{x.publicationBasis ?? '—'}</td>
+                <td className="r">
+                  {!x.validTo && (
+                    <Act
+                      label={x.status === 'SCHEDULED' ? 'Отменить' : 'Снять с продажи'}
+                      tone="btn-danger"
+                      run={(command, input) => {
+                        const body = { basis: input.basis ?? '' };
+                        return command.run(
+                          body,
+                          (o) => retireDirectorSaleCondition(x.id, body, o),
+                          'Готово',
+                        );
+                      }}
+                    >
+                      <Input name="basis" label="Причина" required minLength={5} maxLength={500} />
+                    </Act>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {scheduled ? (
+        <p className="muted">Новая цена уже назначена. Чтобы задать другую, сначала отмените её.</p>
+      ) : (
+        <PriceForm last={last} />
+      )}
+    </section>
+  );
+}
+
+function Subjects() {
+  const list = useData('subjects', (o) => listSubjects(o));
+  return (
+    <>
+      <Act
+        label="Новый предмет"
+        button="Добавить"
+        look="btn-dark"
+        run={(command, input) => {
+          const body = {
+            code: input.code ?? '',
+            name: input.name ?? '',
+            category: input.category as SubjectCreateRequest['category'],
+          };
+          return command.run(body, (o) => createSubject(body, o), 'Предмет добавлен');
+        }}
+      >
+        <div className="form-row">
+          <Input name="name" label="Название" required maxLength={200} />
+          <Input name="code" label="Код" required maxLength={80} hint="Латинские буквы" />
+        </div>
+        <Select
+          name="category"
+          label="Направление"
+          options={categories}
+          hint="От него зависят цена и длина занятия. Потом не меняется."
+        />
+      </Act>
+      <Ready of={list}>
+        {({ items }) => (
+          <div className="table-wrap boxed">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Предмет</th>
+                  <th scope="col">Направление</th>
+                  <th scope="col" className="r">
+                    Учатся сейчас
+                  </th>
+                  <th scope="col">Набор</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((x) => (
+                  <tr key={x.id}>
+                    <td>
+                      <b>{x.name}</b>
+                    </td>
+                    <td>{CATEGORY[x.category ?? ''] ?? 'Не указано'}</td>
+                    <td className="r num">{x.pupils}</td>
+                    <td>
+                      <Badge tone={x.closedAt ? 'neutral' : 'teal'}>
+                        {x.closedAt ? `Закрыт с ${fmtDay(x.closedAt)}` : 'Открыт'}
+                      </Badge>
+                    </td>
+                    <td className="r">
+                      <Act
+                        label={x.closedAt ? 'Открыть набор' : 'Закрыть набор'}
+                        run={(command) => {
+                          const body = { open: Boolean(x.closedAt) };
+                          return command.run(body, (o) => setSubjectState(x.id, body, o), 'Готово');
+                        }}
+                      >
+                        <p>
+                          {x.closedAt
+                            ? 'Предмет снова можно выбрать в новых заявках.'
+                            : 'Новых учеников не будет, нынешние продолжат заниматься.'}
+                        </p>
+                      </Act>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Ready>
+    </>
+  );
+}
+
+function Hours() {
+  const list = useData('director/academy-hours', (o) => listAcademyHours(o));
+  return (
+    <Ready of={list}>
+      {({ items }) => {
+        const current = items.find((x) => x.status === 'ACTIVE') ?? items[0];
+        return (
+          <>
+            <Act
+              label="Изменить часы работы"
+              button="Назначить"
+              look="btn-dark"
+              run={(command, input) => {
+                const body = {
+                  days: DAYS.flatMap((_, i) => {
+                    const [opens, closes] = [input[`opens${i}`], input[`closes${i}`]];
+                    return opens && closes ? [{ day: i + 1, opens, closes }] : [];
+                  }),
+                  basis: input.basis ?? '',
+                  ...from(input.validFrom),
+                };
+                return command.run(body, (o) => publishAcademyHours(body, o), 'Часы назначены');
+              }}
+            >
+              <p className="muted">Время Кишинёва. Пустые поля — выходной.</p>
+              {DAYS.map((name, i) => {
+                const day = current?.days.find((x) => x.day === i + 1);
+                return (
+                  <div className="form-row" key={name}>
+                    <Input
+                      name={`opens${i}`}
+                      label={`${name}, с`}
+                      type="time"
+                      defaultValue={day?.opens}
+                    />
+                    <Input name={`closes${i}`} label="до" type="time" defaultValue={day?.closes} />
+                  </div>
+                );
+              })}
+              <Input name="validFrom" label="Действует с" type="date" hint="Пусто — сразу" />
+              <Input name="basis" label="Основание" required minLength={5} maxLength={500} />
+            </Act>
+            {items.map((x) => (
+              <section className="card line" key={x.id}>
+                <Badge tone={label(VERSION, x.status).tone}>{label(VERSION, x.status).text}</Badge>
+                <span>
+                  <b>с {fmtDay(x.validFrom)}</b>: {hoursText(x.days)}. {x.basis}
+                </span>
+              </section>
+            ))}
+            {!items.length && (
+              <section className="card">
+                <Empty
+                  title="Часы работы не указаны"
+                  text="Их увидят ученики и преподаватели рядом с контактом менеджера."
+                />
+              </section>
+            )}
+          </>
+        );
+      }}
+    </Ready>
+  );
+}
+
+function Operator() {
+  const list = useData('director/operator-versions', (o) => listOperatorVersions(o));
+  return (
+    <Ready of={list}>
+      {({ items }) => {
+        const [last] = [...items].sort((a, b) => b.validFrom.localeCompare(a.validFrom));
+        return (
+          <>
+            <Act
+              label={last ? 'Новые реквизиты' : 'Указать реквизиты'}
+              button="Сохранить"
+              look="btn-dark"
+              run={(command, input) => {
+                const body = {
+                  legalName: input.legalName ?? '',
+                  legalForm: input.legalForm ?? '',
+                  ...(input.number ? { registrationNumber: input.number } : {}),
+                  validFrom: from(input.validFrom).validFrom ?? new Date().toISOString(),
+                  ...(last ? { previousId: last.id } : {}),
+                };
+                // The time of the click must not change the key of a repeated attempt.
+                return command.run({ ...body, validFrom: input.validFrom }, (o) =>
+                  publishOperatorVersion(body, o),
+                );
+              }}
+            >
+              <p className="muted">
+                Новые договоры возьмут эти данные. В подписанных останутся прежние.
+              </p>
+              <Input
+                name="legalName"
+                label="Полное наименование"
+                required
+                defaultValue={last?.legalName}
+              />
+              <div className="form-row">
+                <Input name="legalForm" label="Форма" required defaultValue={last?.legalForm} />
+                <Input name="number" label="IDNO" defaultValue={last?.registrationNumber ?? ''} />
+              </div>
+              <Input name="validFrom" label="Действует с" type="date" hint="Пусто — сразу" />
+            </Act>
+            {items.map((x) => (
+              <section className="card section" key={x.id}>
+                <div className="line">
+                  <Badge tone={label(VERSION, x.status).tone}>
+                    {label(VERSION, x.status).text}
+                  </Badge>
+                  <b>{x.legalName}</b>
+                </div>
+                <Facts
+                  of={[
+                    ['Форма', x.legalForm],
+                    ['IDNO', x.registrationNumber],
+                    [
+                      'Действует',
+                      `с ${fmtDay(x.validFrom)}${x.validTo ? ` по ${fmtDay(x.validTo)}` : ''}`,
+                    ],
+                  ]}
+                />
+              </section>
+            ))}
+            {!items.length && (
+              <section className="card">
+                <Empty title="Реквизиты не указаны" text="Без них нельзя занести договор." />
+              </section>
+            )}
+          </>
+        );
+      }}
+    </Ready>
+  );
+}
+
+function Texts() {
+  const list = useData('contract-revisions', (o) => listContractRevisions(o));
+  return (
+    <>
+      <Act
+        label="Новая редакция"
+        button="Опубликовать"
+        look="btn-dark"
+        run={(command, input) => {
+          const marks = (input.marks ?? '')
+            .split('\n')
+            .map((x) => x.trim())
+            .filter(Boolean);
+          const body: PublishContractRevisionDto = {
+            kind: input.kind as PublishContractRevisionDto['kind'],
+            revision: input.revision ?? '',
+            locale: input.locale as 'ru',
+            publishedAt: new Date(`${input.publishedOn}T00:00:00`).toISOString(),
+            ...(input.documentId ? { documentId: input.documentId } : {}),
+            ...(marks.length ? { marks, requiredMarks: marks } : {}),
+          };
+          return command.run(
+            body,
+            (o) => publishContractRevision(body, o),
+            'Редакция опубликована',
+          );
+        }}
+      >
+        <Select name="kind" label="Документ" options={Object.entries(CONTRACT_KIND)} />
+        <div className="form-row">
+          <Input name="revision" label="Редакция" required placeholder="1.0" maxLength={40} />
+          <Select name="locale" label="Язык" options={Object.entries(LOCALE)} />
+        </div>
+        <Input
+          name="publishedOn"
+          label="Дата публикации"
+          type="date"
+          required
+          max={dayKey(new Date().toISOString())}
+        />
+        <FileInput label="Текст" kind="CONTRACT" />
+        <Area
+          name="marks"
+          label="Обязательные отметки"
+          hint="Каждая с новой строки. Их ставит тот, кто принимает документ."
+        />
+      </Act>
+      <Ready of={list}>
+        {({ items }) =>
+          items.length ? (
+            <div className="table-wrap boxed">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Документ</th>
+                    <th scope="col">Редакция</th>
+                    <th scope="col">Опубликована</th>
+                    <th scope="col" className="r">
+                      Отметок
+                    </th>
+                    <th scope="col">Состояние</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((x) => (
+                    <tr key={x.id}>
+                      <td>
+                        <b>{CONTRACT_KIND[x.kind]}</b>
+                      </td>
+                      <td>
+                        {x.revision}, {LOCALE[x.locale]}
+                      </td>
+                      <td className="num">{fmtDay(x.publishedAt)}</td>
+                      <td className="r num">{x.marks.length}</td>
+                      <td>
+                        <Badge tone={x.current ? 'teal' : 'neutral'}>
+                          {x.current ? 'Последняя' : 'Прежняя'}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <section className="card">
+              <Empty title="Текстов пока нет" text="Опубликуйте редакцию, чтобы занести договор." />
+            </section>
+          )
+        }
+      </Ready>
+    </>
+  );
+}

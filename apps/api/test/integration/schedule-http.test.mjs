@@ -123,7 +123,11 @@ async function historical(status = 'STAR_PENDING', hours = 2) {
 test('manager creates scoped subject/enrollment/assignment without granting account or paid rights', async () => {
   state.subject = good(
     await call('subjects', {
-      body: { code: 'SYN-' + randomUUID(), name: 'Synthetic schedule subject' },
+      body: {
+        code: 'SYN-' + randomUUID(),
+        name: 'Synthetic schedule subject',
+        category: 'SCHOOL_EDUCATION',
+      },
     }),
   );
   state.enrollment = good(
@@ -360,7 +364,7 @@ test('teacher report is not conduction; manager confirms genuine historical teac
   );
   assert.equal(confirmed.lesson.status, 'CONDUCTED');
   assert.equal(confirmed.outcome.actual_teacher_id, QA.teachers[1]);
-  assert.equal(confirmed.outcome.rate_snapshot, '200');
+  assert.equal(confirmed.outcome.rate_snapshot, '230');
   state.outcome = confirmed.outcome;
   assert.equal(
     await client.entitlementConsumption.count({ where: { lesson_occurrence_id: l.id } }),
@@ -425,9 +429,20 @@ test('actual start uses server clock and requires paid rights or separate direct
     },
   });
   assert.equal((await call(`lessons/${l.id}/start`, { actor: 'teacher' })).status, 403);
+  const legacy = await client.saleCondition.findUniqueOrThrow({ where: { id: qaId('sale-001') } });
+  const sale = await client.saleCondition.create({
+    data: {
+      ...legacy,
+      id: randomUUID(),
+      source_operation_id: randomUUID(),
+      code: 'QA-SCHOOL-2-LESSONS',
+      category: 'SCHOOL_EDUCATION',
+      lesson_duration_min: 60,
+    },
+  });
   const sub = good(
     await call('subscriptions', {
-      body: { enrollmentId: state.enrollment.id, saleConditionId: qaId('sale-001') },
+      body: { enrollmentId: state.enrollment.id, saleConditionId: sale.id },
     }),
   );
   const payment = good(
@@ -449,7 +464,7 @@ test('actual start uses server clock and requires paid rights or separate direct
   );
   const started = good(await call(`lessons/${l.id}/start`, { actor: 'teacher' }));
   assert.ok(+new Date(started.actual_start_at) >= now);
-  assert.equal(started.rate_at_start_snapshot, '200');
+  assert.equal(started.rate_at_start_snapshot, '230');
   assert.equal(
     await client.entitlementConsumption.count({ where: { lesson_occurrence_id: l.id } }),
     0,

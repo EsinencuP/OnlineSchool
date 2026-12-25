@@ -1038,49 +1038,120 @@ tbody tr:focus-visible td {
   align-items: center;
 }
 
-/* ---------- drawer & modal ---------- */
+/* ---------- window & modal ---------- */
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgb(10 27 69 / 35%);
+  background: rgb(10 27 69 / 45%);
   z-index: 40;
-  display: flex;
-  justify-content: flex-end;
+  display: grid;
+  place-items: center;
   animation: fade 0.15s ease-out;
 }
-.overlay.center {
-  justify-content: center;
-  align-items: center;
-  padding: 16px;
-}
-.drawer {
-  width: min(560px, 100%);
-  height: 100%;
-  background: var(--bg);
-  overflow-y: auto;
-  padding: 24px;
+.window,
+.modal {
   display: grid;
-  gap: 16px;
-  align-content: start;
-  animation: slide 0.2s ease-out;
+  grid-template-rows: auto minmax(0, 1fr);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  animation: rise 0.18s ease-out;
+}
+.window {
+  width: min(1440px, 80vw);
+  height: 84dvh;
+  background: var(--bg);
 }
 .modal {
-  width: min(480px, 100%);
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
   background: var(--surface);
-  border-radius: var(--radius-lg);
-  padding: 24px;
-  display: grid;
-  gap: 16px;
 }
-.drawer-head {
+.window-head {
   display: flex;
   gap: 14px;
-  align-items: flex-start;
+  align-items: center;
+  padding: 22px 24px 16px;
 }
-.drawer-head h2 {
+.window-head h2 {
   font-size: 24px;
   font-weight: 600;
   letter-spacing: -0.01em;
+}
+.window-body {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  overflow-y: auto;
+  padding: 4px 24px 24px;
+}
+.window > .window-head {
+  padding: 24px 32px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.window > .window-head h2 {
+  font-size: 30px;
+}
+/* Blocks of a record stand in pairs; everything between them takes the whole row. */
+.window > .window-body {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  padding: 24px 32px 32px;
+  font-size: 16px;
+}
+.window > .window-body > * {
+  grid-column: 1 / -1;
+}
+.window > .window-body > .card {
+  grid-column: auto;
+}
+.window > .window-body > .card:nth-child(odd of .card):nth-last-child(1 of .card) {
+  grid-column: 1 / -1;
+}
+.window .kv {
+  grid-template-columns: minmax(150px, 42%) minmax(0, 1fr);
+  gap: 12px 16px;
+  font-size: 15px;
+}
+.window .kv dd {
+  overflow-wrap: anywhere;
+}
+.window .card {
+  align-content: start;
+}
+.window .section,
+.window .section p,
+.window .section .line {
+  font-size: 15px;
+}
+.window .field label {
+  font-size: 14px;
+}
+@media (max-width: 960px) {
+  .window {
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .window > .window-head {
+    padding: 16px;
+  }
+  .window > .window-head h2 {
+    font-size: 22px;
+  }
+  .window > .window-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px;
+  }
+}
+@media (max-width: 480px) {
+  .window .kv {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .window .kv dd {
+    margin-bottom: 10px;
+  }
 }
 .close-btn {
   margin-left: auto;
@@ -1210,9 +1281,9 @@ tbody tr:focus-visible td {
     background-color: transparent;
   }
 }
-@keyframes slide {
+@keyframes rise {
   from {
-    transform: translateX(24px);
+    transform: translateY(16px) scale(0.99);
   }
 }
 @keyframes slideUp {

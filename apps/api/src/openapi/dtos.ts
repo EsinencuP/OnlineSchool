@@ -1,6 +1,8 @@
 // OpenAPI DTO source. Every field carries Swagger and class-validator metadata.
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { ApiPropertyOptions } from '@nestjs/swagger';
+import { SUBJECT_CATEGORIES } from '@online-school/shared';
+import type { SubjectCategory } from '@online-school/shared';
 import { Type } from 'class-transformer';
 import { SUPPORTED_RECEIPT_CURRENCIES } from '../modules/finance/receipt-policy.js';
 import {
@@ -1590,6 +1592,14 @@ export class SubjectResponse {
   @IsDefined()
   @IsString()
   'name'!: string;
+  @ApiProperty({
+    enum: SUBJECT_CATEGORIES,
+    nullable: true,
+    required: true,
+  } as ApiPropertyOptions)
+  @IsOptional()
+  @IsIn(SUBJECT_CATEGORIES)
+  'category'!: SubjectCategory | null;
 }
 
 export class EnrollmentResponse {
@@ -2012,6 +2022,9 @@ export class SubjectCreateRequest {
   @IsDefined()
   @IsString()
   'name'!: string;
+  @ApiProperty({ enum: SUBJECT_CATEGORIES, required: true } as ApiPropertyOptions)
+  @IsIn(SUBJECT_CATEGORIES)
+  'category'!: SubjectCategory;
 }
 
 export class EnrollmentCreateRequest {
@@ -2258,6 +2271,16 @@ export class ConfirmLessonOutcomeRequest {
   @IsString()
   @IsUUID('all')
   'temporaryAccessPermissionId'?: string;
+  @ApiProperty({
+    type: 'string',
+    enum: ['TEACHER_FAULT', 'OTHER'],
+    required: false,
+    description:
+      'Why a lesson bought from the teacher was not held; required unless the pupil did not come',
+  } as ApiPropertyOptions)
+  @IsOptional()
+  @IsIn(['TEACHER_FAULT', 'OTHER'])
+  'cause'?: 'TEACHER_FAULT' | 'OTHER';
 }
 
 export class TeacherAvailabilityRequest {

@@ -153,7 +153,7 @@ export function Students() {
         </div>
       )}
 
-      {selected && <StudentDrawer studentId={selected.studentId} onClose={() => open(null)} />}
+      {selected && <StudentWindow studentId={selected.studentId} onClose={() => open(null)} />}
     </div>
   );
 }
@@ -233,7 +233,7 @@ function StudentRow({
   );
 }
 
-function StudentDrawer({ studentId, onClose }: { studentId: string; onClose: () => void }) {
+function StudentWindow({ studentId, onClose }: { studentId: string; onClose: () => void }) {
   const { state, run } = useManager();
   const card = state.cards[studentId];
   const sub = state.subscriptions.find((x) => x.studentId === studentId);
