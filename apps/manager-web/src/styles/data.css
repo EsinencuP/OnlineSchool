@@ -712,7 +712,7 @@
     .data.charges td[data-label='Цена'] {
       display: none;
     }
-    .data.charges .cell-share {
+    .data.charges td.cell-share:not(.cell-main, .cell-act, .cell-wide) {
       grid-column: 2;
       justify-content: flex-end;
       gap: 5px;

@@ -1195,7 +1195,8 @@ export const managerRoutes: Routes = {
     const { world, now } = call;
     const x = byId(office(world).assignments, call.params.assignmentId!) ?? notFound();
     const enrollment = byId(world.enrollments, x.enrollmentId)!;
-    pupilHere(call, enrollment.pupilId);
+    const pupil = pupilHere(call, enrollment.pupilId);
+    if (x.until) refuse(409, 'ASSIGNMENT_ALREADY_ENDED');
     if (
       world.lessons.some(
         (l) =>
@@ -1205,7 +1206,16 @@ export const managerRoutes: Routes = {
           Date.parse(l.startsAt) > now.getTime(),
       )
     )
-      refuse(409, 'ASSIGNMENT_HAS_LESSONS');
+      office(world).tasks.push(
+        newTask(nextId(world), now.toISOString(), {
+          type: 'GENERAL',
+          title: 'Согласовать уроки после смены преподавателя',
+          text: 'Назначение отозвано, а впереди остались уроки с прежним преподавателем.',
+          managerId: pupil.managerId,
+          pupilId: pupil.id,
+          dueAt: iso(now.getTime() + DAY),
+        }),
+      );
     x.until = now.toISOString();
     return {
       assignmentId: x.id,
@@ -1269,7 +1279,7 @@ export const managerRoutes: Routes = {
     const { world, body } = call;
     const own = office(world);
     const x = pupilHere(call, call.params.studentId!);
-    if ((own.versions[x.id] ?? 1) !== body.version) refuse(409, 'STUDENT_VERSION_CONFLICT');
+    if ((own.versions[x.id] ?? 1) !== body.version) refuse(409, 'VERSION_CONFLICT');
     x.phone = body.phone ?? '';
     x.email = body.email ?? '';
     if (body.guardianName) x.parent = body.guardianName;
@@ -1282,7 +1292,7 @@ export const managerRoutes: Routes = {
     const x = pupilHere(call, call.params.studentId!);
     const own = office(call.world);
     if (own.accounts[x.id]) refuse(409, 'ACCOUNT_ALREADY_EXISTS');
-    if (x.status === 'LEAD') refuse(409, 'PAID_LESSONS_REQUIRED');
+    if (x.status === 'LEAD') refuse(409, 'FIRST_PAYMENT_NOT_CONFIRMED');
     own.accounts[x.id] = call.body.loginEmail;
     return issued(call, call.body.loginEmail);
   },
@@ -1318,7 +1328,7 @@ export const managerRoutes: Routes = {
   'POST /manager/subscriptions/:id/unfreeze': (call) => {
     const { world, now } = call;
     const x = planHere(call);
-    if (!x.frozenUntil) return refuse(409, 'SUBSCRIPTION_NOT_FROZEN');
+    if (!x.frozenUntil) return refuse(409, 'INVALID_STATE_TRANSITION');
     const unused = Math.max(0, Math.floor((Date.parse(x.frozenUntil) - now.getTime()) / DAY));
     x.validUntil = iso(Date.parse(x.validUntil) - unused * DAY);
     x.frozenFrom = x.frozenUntil = null;

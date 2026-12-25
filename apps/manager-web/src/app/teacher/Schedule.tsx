@@ -395,7 +395,11 @@ const WEEKS = [1, 2, 4, 8].map(
 );
 
 /** The API keeps separate windows, so "every Monday" is sent as several of them. */
-function AddHours({ day, onClose }: { day: string; onClose: () => void }) {
+function AddHours({ day: asked, onClose }: { day: string; onClose: () => void }) {
+  // Today is offered only while the usual hours are still ahead.
+  const [day] = useState(() =>
+    schoolIso(asked, '14:00') > new Date().toISOString() ? asked : addDays(asked, 1),
+  );
   const { busy, error, run } = useSteps();
   const [problem, setProblem] = useState<Problem>();
   const [reading, setReading] = useState(false);

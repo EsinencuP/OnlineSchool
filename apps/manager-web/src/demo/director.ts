@@ -495,7 +495,7 @@ export const directorRoutes: Routes = {
   'GET /director/decisions/summary': counts,
   'GET /director/decisions/:kind/:id': (call) =>
     decisions(call).find((x) => x.kind === call.params.kind && x.id === call.params.id) ??
-    refuse(404, 'DECISION_NOT_FOUND'),
+    refuse(404, 'NOT_FOUND'),
   'POST /director/schedule-exceptions/:id/approve': (call) => {
     const { world, params, now } = call;
     const x = byId(office(world).changes, params.id!) ?? refuse(404, 'CHANGE_REQUEST_NOT_FOUND');
@@ -768,7 +768,7 @@ export const directorRoutes: Routes = {
   },
 
   'POST /subjects': ({ world, body }) => {
-    if (world.subjects.some((x) => x.code === body.code)) refuse(409, 'SUBJECT_CODE_TAKEN');
+    if (world.subjects.some((x) => x.code === body.code)) refuse(409, 'CONFLICT');
     const x = { id: nextId(world), code: body.code, name: body.name };
     world.subjects.push(x);
     office(world).subjectInfo[x.id] = { closedAt: null, category: body.category };
@@ -836,7 +836,7 @@ export const directorRoutes: Routes = {
   'POST /director/document-templates': (call) => {
     const { world, body, now } = call;
     const x = own(world).templates.find((t) => t.kind === body.kind) ?? notFound();
-    if (x.version !== body.expectedVersion) refuse(409, 'TEMPLATE_VERSION_CHANGED');
+    if (x.version !== body.expectedVersion) refuse(409, 'VERSION_CONFLICT');
     return Object.assign(x, {
       version: x.version + 1,
       ro: body.ro,

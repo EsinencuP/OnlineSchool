@@ -24,7 +24,7 @@ import { useData } from '../../api/data';
 import { Segmented } from '../../shared/analytics';
 import { dayKey, fmtDate, fmtDateTime, relative } from '../../shared/format';
 import { Badge, Notice, Panel, SubjectSign } from '../../shared/ui';
-import { Act, Area, Check, Form, Input, Select, type Values } from '../form';
+import { Act, Area, Check, Form, Input, Select, type Values, useSeen } from '../form';
 import { label, LEAD_SOURCE, LEAD_STAGE, LOST_REASON, options, TRIAL_OUTCOME } from '../labels';
 import { Facts, Mark, PageHead, SearchField, Section, useMore } from '../parts';
 import { Ready } from '../state';
@@ -323,9 +323,10 @@ function Contact({ lead }: { lead: LeadDto }) {
         <Act
           label="Изменить данные"
           button="Сохранить"
-          run={(command, input) => {
+          version={lead.version}
+          run={(command, input, _, version) => {
             const body = {
-              version: lead.version,
+              version,
               contactName: input.contactName ?? '',
               ...(input.guardianName ? { guardianName: input.guardianName } : {}),
               ...(input.phone ? { phone: input.phone } : {}),
@@ -427,7 +428,8 @@ function NextStep({ lead }: { lead: LeadDto }) {
       label="Закрыть без оплаты"
       button="Закрыть заявку"
       tone="btn-danger"
-      run={(cmd, input) => {
+      version={lead.version}
+      run={(cmd, input, _, version) => {
         const body: LoseLeadDto = {
           version,
           reason: input.reason as LoseLeadDto['reason'],
@@ -576,6 +578,7 @@ function Trial({ lead, label: text, look }: { lead: LeadDto; label: string; look
 }
 function TrialForm({ lead, close }: { lead: LeadDto; close: () => void }) {
   const command = useCommand();
+  const [version] = useSeen(lead.version, command);
   const data = useData(`manager/leads/${lead.leadId}/candidates`, (o) =>
     listManagerLeadTeacherCandidates(lead.leadId, { days: 14 }, o),
   );
@@ -592,7 +595,7 @@ function TrialForm({ lead, close }: { lead: LeadDto; close: () => void }) {
               button="Назначить"
               disabled={!chosen?.trialSlots.length}
               submit={async (input) => {
-                const body = { version: lead.version, teacherId, startsAt: input.startsAt ?? '' };
+                const body = { version, teacherId, startsAt: input.startsAt ?? '' };
                 const done = await command.run(
                   body,
                   (o) => scheduleManagerTrial(lead.leadId, body, o),

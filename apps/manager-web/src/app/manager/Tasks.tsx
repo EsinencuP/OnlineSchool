@@ -420,7 +420,8 @@ function Decision({ of }: { of: ManagerTaskDetailDto }) {
         <Act
           label="Перенести урок"
           look="btn-dark btn-sm"
-          run={(command, input) => {
+          version={of.version}
+          run={(command, input, _, version) => {
             const body = {
               version,
               decision: 'APPROVE' as const,
@@ -441,7 +442,8 @@ function Decision({ of }: { of: ManagerTaskDetailDto }) {
         </Act>
         <Refuse
           label="Отказать"
-          run={(command, reason) => {
+          version={of.version}
+          run={(command, reason, version) => {
             const body = { version, decision: 'DECLINE' as const, reason };
             return command.run(
               body,
@@ -455,6 +457,7 @@ function Decision({ of }: { of: ManagerTaskDetailDto }) {
   if (p.kind === 'CHARGE_DISPUTE') {
     const send = (
       command: ReturnType<typeof useCommand>,
+      version: number,
       decision: 'ACCEPT' | 'REJECT' | 'ESCALATE',
       reason: string,
       refundLessons?: number,
@@ -475,8 +478,9 @@ function Decision({ of }: { of: ManagerTaskDetailDto }) {
               label="Семья права"
               button="Предложить возврат"
               look="btn-dark btn-sm"
-              run={(command, input) =>
-                send(command, 'ACCEPT', input.reason ?? '', Number(input.refundLessons))
+              version={of.version}
+              run={(command, input, _, version) =>
+                send(command, version, 'ACCEPT', input.reason ?? '', Number(input.refundLessons))
               }
             >
               <p>Возврат занятия подтверждает руководитель.</p>
@@ -494,13 +498,15 @@ function Decision({ of }: { of: ManagerTaskDetailDto }) {
           )}
           <Refuse
             label="Списано верно"
-            run={(command, reason) => send(command, 'REJECT', reason)}
+            version={of.version}
+            run={(command, reason, version) => send(command, version, 'REJECT', reason)}
           />
           {of.approvalStatus === 'NONE' && (
             <Refuse
               label="Нужен руководитель"
               button="Передать"
-              run={(command, reason) => send(command, 'ESCALATE', reason)}
+              version={of.version}
+              run={(command, reason, version) => send(command, version, 'ESCALATE', reason)}
             />
           )}
         </div>
@@ -513,7 +519,8 @@ function Decision({ of }: { of: ManagerTaskDetailDto }) {
       label="Записать результат"
       button="Закрыть задачу"
       look="btn-dark btn-sm"
-      run={(command, input) => {
+      version={of.version}
+      run={(command, input, _, version) => {
         const body = { version, note: input.note ?? '' };
         return command.run(body, (o) => resolveManagerTaskGeneral(id, body, o), 'Задача закрыта');
       }}
@@ -526,14 +533,25 @@ function Decision({ of }: { of: ManagerTaskDetailDto }) {
 function Refuse({
   label: text,
   button = text,
+  version,
   run,
 }: {
   label: string;
   button?: string;
-  run: (command: ReturnType<typeof useCommand>, reason: string) => Promise<unknown>;
+  version: number;
+  run: (
+    command: ReturnType<typeof useCommand>,
+    reason: string,
+    version: number,
+  ) => Promise<unknown>;
 }) {
   return (
-    <Act label={text} button={button} run={(command, input) => run(command, input.reason ?? '')}>
+    <Act
+      label={text}
+      button={button}
+      version={version}
+      run={(command, input, _, seen) => run(command, input.reason ?? '', seen)}
+    >
       <Area name="reason" label="Почему" required minLength={3} maxLength={500} />
     </Act>
   );

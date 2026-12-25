@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useId,
   useState,
   type FormEvent,
@@ -130,13 +131,28 @@ export const Check = ({
   </label>
 );
 
+/**
+ * The version of the record that the person saw when the form opened. The page refreshes itself, so
+ * the current version would silently pass over a change made by somebody else. Only after the server
+ * has refused, and the person has read why, the form takes the new version.
+ */
+export function useSeen<V>(version: V, { error }: Command): [V, () => void] {
+  const [seen, setSeen] = useState(version);
+  const refused = error?.status === 409;
+  useEffect(() => {
+    if (refused) setSeen(version);
+  }, [refused, version]);
+  return [seen, () => setSeen(version)];
+}
+
 /** A command behind a button: the form opens on demand and closes only after success. */
-export function Act({
+export function Act<V>({
   label,
   button = label,
   tone = 'btn-dark',
   look = 'btn-ghost btn-sm',
   disabled,
+  version,
   run,
   children,
 }: {
@@ -145,18 +161,24 @@ export function Act({
   tone?: 'btn-dark' | 'btn-danger' | 'btn-accent';
   look?: string;
   disabled?: boolean;
-  run: (command: Command, input: Values, form: HTMLFormElement) => Promise<unknown>;
+  /** Version of the record; `run` gets the one that was seen when the form opened. */
+  version?: V;
+  run: (command: Command, input: Values, form: HTMLFormElement, version: V) => Promise<unknown>;
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const command = useCommand();
+  const [seen, see] = useSeen(version as V, command);
   if (!open)
     return (
       <button
         type="button"
         className={`btn ${look}`}
         disabled={disabled}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          see();
+          setOpen(true);
+        }}
       >
         {label}
       </button>
@@ -168,7 +190,7 @@ export function Act({
         button={button}
         tone={tone}
         submit={async (input, form) => {
-          if ((await run(command, input, form)) !== undefined) setOpen(false);
+          if ((await run(command, input, form, seen)) !== undefined) setOpen(false);
         }}
         extra={
           <button

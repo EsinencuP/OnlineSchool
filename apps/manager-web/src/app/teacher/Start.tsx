@@ -42,10 +42,12 @@ export function StartLesson({
     }
   };
   const early = now < lesson.startsAt;
+  const today = dayKey(lesson.startsAt) === dayKey(now);
+  if (early && !today && linked) return null;
   return (
     <div className="start">
       {early ? (
-        dayKey(lesson.startsAt) === dayKey(now) && (
+        today && (
           <span className="start-wait">
             <Clock size={18} aria-hidden="true" /> Начать можно в {fmtTime(lesson.startsAt)}
           </span>

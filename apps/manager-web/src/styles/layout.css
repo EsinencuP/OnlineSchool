@@ -430,6 +430,9 @@
       height: 40px;
       margin-right: auto;
     }
+    .page-head {
+      min-height: 0;
+    }
     .page-head .actions {
       width: 100%;
     }

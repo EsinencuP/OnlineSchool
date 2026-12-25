@@ -91,10 +91,7 @@ function Overview({ of }: { of: TeacherEnrollmentDto }) {
             <SkillStrip of={x.skills} legend />
             <div className="line">
               <ToReview left={x.lessonsToNextReview} />
-              <span className="small">
-                {x.lessonsToNextReview} {plural(x.lessonsToNextReview, 'урок', 'урока', 'уроков')}{' '}
-                до следующего разбора
-              </span>
+              <span className="small">уроков до следующего разбора</span>
             </div>
             <button type="button" className="btn btn-ghost" onClick={() => set({ tab: 'skills' })}>
               Оценить навыки

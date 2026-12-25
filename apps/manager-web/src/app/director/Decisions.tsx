@@ -554,7 +554,7 @@ function LessonWindow({ id, onClose }: { id: string; onClose: () => void }) {
               </p>
             </Section>
             <Section title={x.decision ? 'Решение принято' : 'Решение'}>
-              {x.decision ? <Decided of={x} /> : <Resolve of={x} />}
+              {x.decision ? <Decided of={x} /> : <Resolve key={x.reportId} of={x} />}
             </Section>
           </div>
         )}

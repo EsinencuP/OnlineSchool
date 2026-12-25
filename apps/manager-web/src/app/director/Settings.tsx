@@ -118,10 +118,11 @@ function PriceForm({ last }: { last?: SaleConditionVersionDto }) {
       label={last ? 'Изменить цену' : 'Новый пакет'}
       button="Назначить цену"
       look={last ? 'btn-ghost btn-sm' : 'btn-dark'}
-      run={(command, input) => {
+      version={last?.version ?? 0}
+      run={(command, input, _, version) => {
         const body = {
           code: last?.code ?? (input.code ?? '').toUpperCase(),
-          expectedVersion: last?.version ?? 0,
+          expectedVersion: version,
           category: (last?.category ?? input.category) as 'SCHOOL_EDUCATION',
           lessonCount: Number(input.lessonCount),
           durationDays: Number(input.durationDays),
@@ -506,13 +507,14 @@ function Operator() {
               label={last ? 'Новые реквизиты' : 'Указать реквизиты'}
               button="Сохранить"
               look="btn-dark"
-              run={(command, input) => {
+              version={last?.id}
+              run={(command, input, _, previousId) => {
                 const body = {
                   legalName: input.legalName ?? '',
                   legalForm: input.legalForm ?? '',
                   ...(input.number ? { registrationNumber: input.number } : {}),
                   validFrom: from(input.validFrom).validFrom ?? new Date().toISOString(),
-                  ...(last ? { previousId: last.id } : {}),
+                  ...(previousId ? { previousId } : {}),
                 };
                 // The time of the click must not change the key of a repeated attempt.
                 return command.run({ ...body, validFrom: input.validFrom }, (o) =>
@@ -735,10 +737,11 @@ function Paper({ of }: { of: DocumentTemplateDto }) {
         label={of.version ? 'Изменить текст' : 'Проверить и утвердить'}
         button="Утвердить"
         look={of.version ? 'btn-ghost btn-sm' : 'btn-dark btn-sm'}
-        run={(command, input) => {
+        version={of.version}
+        run={(command, input, _, version) => {
           const body: PublishTemplateDto = {
             kind: of.kind,
-            expectedVersion: of.version,
+            expectedVersion: version,
             ro: { intro: input.roIntro ?? '', note: input.roNote ?? '' },
             ru: { intro: input.ruIntro ?? '', note: input.ruNote ?? '' },
             ...(input.validDays ? { validDays: Number(input.validDays) } : {}),

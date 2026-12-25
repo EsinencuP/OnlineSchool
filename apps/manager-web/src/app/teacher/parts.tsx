@@ -159,15 +159,11 @@ export const LevelLegend = () => (
 export function ToReview({ left }: { left: number }) {
   const done = 4 - left;
   return (
-    <span
-      className="to-review"
-      role="img"
-      aria-label={`${done} из 4 уроков до следующего разбора навыков`}
-      title={`${done} из 4 уроков до следующего разбора навыков`}
-    >
+    <span className="to-review">
       {[0, 1, 2, 3].map((i) => (
         <i key={i} className={i < done ? 'on' : ''} />
       ))}
+      <span className="num">{done} из 4</span>
     </span>
   );
 }

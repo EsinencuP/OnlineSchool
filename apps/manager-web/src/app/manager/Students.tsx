@@ -479,9 +479,10 @@ function Contacts({ of }: { of: StudentCardDto }) {
       <Act
         label="Изменить контакты"
         button="Сохранить"
-        run={(command, input) => {
+        version={of.version}
+        run={(command, input, _, version) => {
           const body = {
-            version: of.version,
+            version,
             phone: input.phone ?? null,
             email: input.email ?? null,
             managerNote: input.managerNote ?? null,

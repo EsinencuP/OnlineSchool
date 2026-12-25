@@ -211,8 +211,8 @@ function subjectChange(kind: 'PAUSED' | 'FINISHED' | 'RETURNED') {
     const x = byId(world.enrollments, params.id!) ?? notFound();
     pupilHere(call, x.pupilId);
     const record = subjectRecord(world, x.id);
-    if (kind === 'RETURNED' ? record.state === 'ACTIVE' : record.state === 'ENDED')
-      refuse(409, 'SUBJECT_STATE_CHANGED');
+    if (kind === 'RETURNED' && record.state === 'ACTIVE') refuse(409, 'SUBJECT_ALREADY_ACTIVE');
+    if (kind !== 'RETURNED' && record.state === 'ENDED') refuse(409, 'SUBJECT_ALREADY_FINISHED');
     const lessons = kind === 'RETURNED' ? [] : booked(call, x.id);
     if (lessons.length && !body.cancelLessons) refuse(409, 'SUBJECT_HAS_LESSONS');
     for (const lesson of lessons) lesson.status = 'CANCELLED';
@@ -290,7 +290,8 @@ function archiveView(call: Call): PupilArchiveDto {
 }
 const moveToArchive = (kind: 'ARCHIVED' | 'RESTORED') => (call: Call) => {
   const pupil = pupilHere(call, call.params.studentId!);
-  if (kind === 'ARCHIVED' && archiveView(call).blockers.length) refuse(409, 'PUPIL_HAS_OPEN_WORK');
+  if (kind === 'ARCHIVED' && archiveView(call).blockers.length)
+    refuse(409, 'PUPIL_ARCHIVE_BLOCKED');
   const own = office(call.world);
   (own.archive[pupil.id] ??= []).unshift({
     id: nextId(call.world),
@@ -589,7 +590,7 @@ export const familyRoutes: Routes = {
     const pupil = pupilHere(call, call.params.studentId!);
     const x = byId(office(call.world).representatives, call.params.linkId!) ?? notFound();
     const view = representativesOf(call, pupil.id).find((r) => r.id === x.id) ?? notFound();
-    if (view.openContracts) refuse(409, 'REPRESENTATIVE_HAS_CONTRACTS');
+    if (view.verification !== 'VERIFIED') refuse(409, 'REPRESENTATIVE_NOT_VERIFIED');
     Object.assign(x, {
       verification: 'REVOKED',
       canSign: false,

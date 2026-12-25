@@ -33,6 +33,7 @@
     border-radius: var(--pill);
     background: #fff;
     color: var(--ink);
+    min-width: 0;
     font-size: 16px;
     font-weight: 600;
   }
@@ -48,6 +49,9 @@
     color: #d5dbeb;
     white-space: nowrap;
   }
+  .demo-reset svg {
+    flex: none;
+  }
   .demo-bar button:hover {
     background: rgb(255 255 255 / 12%);
   }
@@ -60,6 +64,10 @@
     .demo-bar {
       gap: 6px;
       padding: 4px 8px 4px 14px;
+    }
+    .demo-bar .demo-reset {
+      flex: none;
+      padding: 2px 9px;
     }
     .demo-reset span,
     .demo-switch {

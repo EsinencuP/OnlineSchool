@@ -10,7 +10,7 @@ import { fmtDateTime, plural } from '../../shared/format';
 import { Empty } from '../../shared/ui';
 import { FailedMail, useFailedMail } from '../FailedMail';
 import { Act } from '../form';
-import { PageHead, Section } from '../parts';
+import { PageHead } from '../parts';
 import { Ready } from '../state';
 
 /** What stopped, in the words of the academy. A topic that is not here shows its own name. */
@@ -92,7 +92,8 @@ export function System() {
                 color="yellow"
               />
             </div>
-            <Section title="Остановившиеся задания">
+            <section className="card section">
+              <h2>Остановившиеся задания</h2>
               {x.latestDead.length ? (
                 <div className="table-wrap">
                   <table className="data cards">
@@ -116,7 +117,7 @@ export function System() {
               ) : (
                 <Empty title="Остановившихся заданий нет" text="Платформа всё выполняет сама." />
               )}
-            </Section>
+            </section>
           </>
         )}
       </Ready>

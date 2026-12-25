@@ -109,7 +109,10 @@ function NextLesson({ of, now }: { of: TeacherTodayLessonDto | undefined; now: s
         </p>
         <div className="line">
           <StartLesson lesson={of} started={!!card.data?.actualStartedAt} now={now} />
-          <Link className="btn btn-ghost next-open" to={here({ lesson: of.lessonId })}>
+          <Link
+            className={`btn ${running ? 'btn-ghost next-open' : 'btn-dark'}`}
+            to={here({ lesson: of.lessonId })}
+          >
             Открыть урок
           </Link>
         </div>

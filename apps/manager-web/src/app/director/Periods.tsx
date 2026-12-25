@@ -161,6 +161,7 @@ function Closing({ of }: { of: PeriodDto }) {
               </p>
               {total > 0 && (
                 <Check
+                  key={revision}
                   label={`Закрываю с открытыми спорами: ${total}. Их решат позже отдельной записью.`}
                   required
                 />

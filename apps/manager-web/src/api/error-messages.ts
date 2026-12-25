@@ -29,7 +29,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
   LEAD_RATE_LIMITED: 'Лимит новых заявок исчерпан. Повторите через минуту.',
   LEAD_SUBJECT_IMMUTABLE: 'После создания ученика предмет заявки менять нельзя.',
   LEAD_TERMINAL: 'Заявка завершена. Для закрытой без оплаты заявки доступно возобновление.',
-  LEAD_VERSION_CONFLICT: 'Заявка изменилась. Обновите данные и повторите действие.',
+  LEAD_VERSION_CONFLICT:
+    'Заявку только что изменил кто-то другой. Посмотрите, что изменилось, и отправьте ещё раз.',
   SKIP_TRIAL_REASON_REQUIRED: 'Укажите причину перехода к оплате без пробного урока.',
   SUBJECT_NOT_FOUND: 'Предмет не найден или недоступен.',
   TRIAL_ALREADY_SCHEDULED: 'У заявки уже есть незавершённый пробный урок.',
@@ -147,7 +148,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
   TASK_NOT_FOUND: 'Задача недоступна.',
   TASK_NOT_IN_PROGRESS: 'Сначала возьмите задачу в работу.',
   TASK_TYPE_MISMATCH: 'Решение не соответствует типу задачи.',
-  TASK_VERSION_CONFLICT: 'Задача изменена другим сотрудником.',
+  TASK_VERSION_CONFLICT:
+    'Задачу только что изменил кто-то другой. Посмотрите, что изменилось, и отправьте ещё раз.',
   TEACHER_INACTIVE: 'Профиль преподавателя отключён.',
   TEACHER_NOT_ASSIGNED: 'Преподаватель не назначен на это направление.',
   TEACHER_NOT_AVAILABLE: 'Преподаватель недоступен в выбранное время.',
@@ -156,7 +158,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
   UNPAID_LESSON_REQUIRES_DIRECTOR_DECISION:
     'Для неоплаченного занятия нужен отдельный ограниченный допуск директора.',
   VALIDATION_FAILED: 'Проверьте заполненные поля.',
-  VERSION_CONFLICT: 'Данные изменились. Загрузите актуальную версию.',
+  VERSION_CONFLICT:
+    'Данные только что изменил кто-то другой. Посмотрите, что изменилось, и отправьте ещё раз.',
   WEBAUTHN_UNAVAILABLE: 'Для ключа доступа нужен HTTPS и поддержка браузера.',
   CURRENT_PASSWORD_INVALID: 'Текущий пароль указан неверно.',
   PASSWORD_UNCHANGED: 'Новый пароль должен отличаться от временного.',
@@ -193,7 +196,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
     'Приглашение не подходит: проверьте почту или попросите новое. Оно действует 72 часа и один раз.',
   LESSON_CANNOT_START: 'Урок сейчас нельзя начать.',
   NOT_FOUND: 'Запись не найдена или вам недоступна.',
-  OPERATOR_VERSION_CHANGED: 'Реквизиты уже изменил кто-то другой. Обновите страницу.',
+  OPERATOR_VERSION_CHANGED:
+    'Реквизиты только что изменил кто-то другой. Посмотрите, что изменилось, и отправьте ещё раз.',
   OPERATOR_VERSION_DATE_INVALID: 'Новая версия должна начинаться позже прежней.',
   OPERATOR_VERSION_IN_USE: 'После этой даты уже подписаны договоры. Выберите более позднюю дату.',
   OPERATOR_VERSION_MISSING: 'Сначала укажите реквизиты академии в настройках.',
@@ -329,7 +333,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   INVALID_SALE_CONDITION_PRICE: 'Проверьте цену пакета.',
   SALE_PRICE_ALLOCATION_REQUIRES_REVIEW:
     'Цена не делится поровну между занятиями. Измените цену или число занятий.',
-  SALE_VERSION_CHANGED: 'Цену уже изменили. Обновите страницу и проверьте её.',
+  SALE_VERSION_CHANGED: 'Цену только что изменил кто-то другой. Проверьте её и отправьте ещё раз.',
   SALE_CONDITION_NOT_RETIRABLE: 'Эту цену уже сняли с продажи или заменили.',
   SALE_CONDITION_NOT_FOUND: 'Пакет не найден.',
   SALE_CATEGORY_IS_FINAL: 'Направление пакета менять нельзя. Создайте новый пакет.',
