@@ -10,6 +10,7 @@ import {
   Sparkles,
   Ticket,
 } from 'lucide-react';
+import { DemoReset, DemoSwitch } from '../shared/DemoTools';
 import { Shell } from '../shared/Shell';
 import { useStudent } from './store';
 
@@ -31,7 +32,7 @@ export function StudentLayout() {
       bell={{ count: unread, to: '/student/notifications', label: `Уведомления: ${unread} новых` }}
       toasts={toasts}
       dismiss={dismiss}
-      onReset={reset}
+      tools={<DemoSwitch role="student" />}
       nav={[
         { group: 'Учёба', to: '/student', label: 'Главная', icon: <House size={18} /> },
         {
@@ -81,25 +82,28 @@ export function StudentLayout() {
         },
       ]}
       sidebarExtra={
-        <div className="help-card">
-          <span className="help-ico" aria-hidden="true">
-            <MessageCircle size={18} />
-          </span>
-          <b>Нужна помощь?</b>
-          <span>
-            Перенос, оплата и вопросы по расписанию — через менеджера
-            {manager.displayName ? `: ${manager.displayName}` : ''}.
-          </span>
-          {manager.whatsapp || manager.telegram ? (
-            <a className="btn btn-accent btn-sm" href={manager.telegram || manager.whatsapp}>
-              Написать
-            </a>
-          ) : (
-            <span className="muted" style={{ fontSize: 12 }}>
-              <BookOpen size={12} /> Контакты появятся, когда школа их настроит.
+        <>
+          <div className="help-card">
+            <span className="help-ico" aria-hidden="true">
+              <MessageCircle size={18} />
             </span>
-          )}
-        </div>
+            <b>Нужна помощь?</b>
+            <span>
+              Перенос, оплата и вопросы по расписанию — через менеджера
+              {manager.displayName ? `: ${manager.displayName}` : ''}.
+            </span>
+            {manager.whatsapp || manager.telegram ? (
+              <a className="btn btn-accent btn-sm" href={manager.telegram || manager.whatsapp}>
+                Написать
+              </a>
+            ) : (
+              <span className="muted" style={{ fontSize: 12 }}>
+                <BookOpen size={12} /> Контакты появятся, когда школа их настроит.
+              </span>
+            )}
+          </div>
+          <DemoReset onReset={reset} />
+        </>
       }
     />
   );

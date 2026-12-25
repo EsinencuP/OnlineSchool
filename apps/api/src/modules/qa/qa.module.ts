@@ -26,7 +26,11 @@ import {
   QueueHealthResponse,
 } from './qa.dto.js';
 import { readQueueHealth } from './queue-health.js';
-import { loadAuditReplaySource, OUTBOX_AUDIT_REPLAY_TOPIC } from './outbox-replay.js';
+import {
+  loadAuditReplaySource,
+  NOT_REPEATABLE_TOPICS,
+  OUTBOX_AUDIT_REPLAY_TOPIC,
+} from './outbox-replay.js';
 import { ApiHealthController, WorkerHealthController } from './worker-health.controller.js';
 
 @ApiTags('QA diagnostics')
@@ -109,6 +113,53 @@ export class QaController {
       snapshot = null;
     }
     return snapshot ?? fail(domainError('QUEUE_HEALTH_UNAVAILABLE', 503));
+  }
+
+  @Post('outbox/:id/repeat')
+  @Header('Cache-Control', 'no-store')
+  @RequireRole('DIRECTOR', 'TECH_OPERATOR')
+  @RequireVerifiedMfa()
+  @CriticalCommand({
+    type: 'ops.outbox.repeat',
+    resourceType: 'OutboxEvent',
+    resultIdField: 'eventId',
+    topic: 'ops.outbox.repeat.v1',
+    successStatus: 202,
+    conflictOnPayloadMismatch: true,
+  })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    schema: { type: 'string', format: 'uuid' },
+  })
+  @ApiHeader({ name: 'X-CSRF-Token', required: true })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOperation({
+    operationId: 'repeatFailedJob',
+    summary: 'Return a failed background job to the queue',
+  })
+  @ApiResponse({ status: 202, type: OutboxReplayResponse })
+  @ApiResponse({ status: 400, description: 'Invalid event identifier or command headers' })
+  @ApiResponse({ status: 401, description: 'Session required' })
+  @ApiResponse({ status: 403, description: 'Privileged role, verified MFA and CSRF required' })
+  @ApiResponse({ status: 404, description: 'Outbox event not found' })
+  @ApiResponse({ status: 409, description: 'The job is not failed or has its own way back' })
+  async repeatJob(
+    @Param('id') id: string,
+    @CurrentTransaction() ctx: CriticalContext,
+  ): Promise<OutboxReplayResponse> {
+    if (!UUID.test(id)) return fail(domainError('INVALID_OUTBOX_EVENT_ID', 400));
+    await ctx.tx.$queryRaw`SELECT id FROM outbox_events WHERE id=${id}::uuid FOR UPDATE`;
+    const event = await ctx.tx.outboxEvent.findUnique({ where: { id } });
+    if (!event) return fail(domainError('OUTBOX_EVENT_NOT_FOUND', 404));
+    if (event.status !== 'DEAD' || NOT_REPEATABLE_TOPICS.includes(event.topic))
+      return fail(domainError('OUTBOX_REPLAY_INELIGIBLE', 409));
+    const [clock] = await ctx.tx.$queryRaw<{ now: Date }[]>`SELECT clock_timestamp() AS now`;
+    await ctx.tx.outboxEvent.update({
+      where: { id },
+      data: { status: 'PENDING', repeats: { increment: 1 }, next_attempt_at: clock!.now },
+    });
+    return { eventId: id, status: 'QUEUED' };
   }
 
   @Post('outbox/:id/replay')

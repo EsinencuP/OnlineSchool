@@ -48,6 +48,8 @@ export class DeadOutboxStatus {
   @ApiProperty({ format: 'date-time' }) failedAt!: string;
   @ApiProperty({ enum: ['PENDING', 'DELIVERED'], nullable: true })
   replayStatus!: 'PENDING' | 'DELIVERED' | null;
+  @ApiProperty({ description: 'False when the job has its own way to be repeated.' })
+  repeatable!: boolean;
 }
 
 export class QueueHealthResponse {

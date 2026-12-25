@@ -20,13 +20,22 @@ const variables = (code) =>
       ? { accountId: randomUUID(), loginEmail: 'student@example.invalid' }
       : code === 'PAYMENT_CONFIRMED'
         ? { paymentId: randomUUID(), receiptOnly: 'true' }
-        : code === 'MANUAL_MESSAGE'
-          ? { body: 'Здравствуйте, ученик' }
-          : code.startsWith('SUBSCRIPTION_')
-            ? { subscriptionId: randomUUID(), operationId: randomUUID() }
-            : code.startsWith('LESSON_')
-              ? { lessonId: randomUUID() }
-              : { taskId: randomUUID(), lessonId: randomUUID() };
+        : code === 'REQUISITES_CHANGED'
+          ? {
+              requisitesId: randomUUID(),
+              accountEnd: '4168',
+              event: 'проверен',
+              eventEn: 'checked',
+            }
+          : code === 'BACKGROUND_JOB_FAILED'
+            ? { topic: 'file.access-revoked.v1' }
+            : code === 'MANUAL_MESSAGE'
+              ? { body: 'Здравствуйте, ученик' }
+              : code.startsWith('SUBSCRIPTION_')
+                ? { subscriptionId: randomUUID(), operationId: randomUUID() }
+                : code.startsWith('LESSON_')
+                  ? { lessonId: randomUUID() }
+                  : { taskId: randomUUID(), lessonId: randomUUID() };
 test.each(MANAGER_TEMPLATE_CODES)(
   '%s validates exact variables, ru/en and unknown locale fallback',
   (code) => {

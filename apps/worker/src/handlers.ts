@@ -222,7 +222,7 @@ function recordObservation(
   });
 }
 
-const observed: Handler = async (tx, event) => {
+export const observed: Handler = async (tx, event) => {
   await recordObservation(tx, event);
   return ok(undefined);
 };

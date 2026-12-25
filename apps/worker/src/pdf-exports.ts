@@ -171,8 +171,13 @@ export class PdfExportWorker {
         ...row.lessons.map((l) => calendarDate(l.date, exp.time_zone)),
         ...reports.map((r) => r.periodFrom),
       ].sort();
+      const { notification_locale: locale } = await tx.student.findUniqueOrThrow({
+        where: { id: exp.student_id },
+        select: { notification_locale: true },
+      });
       const data: EducationPdfData = {
         schemaVersion: 1,
+        locale: locale === 'ro' ? 'ro' : 'ru',
         studentName: loaded.me.displayName,
         asOf: now.toISOString(),
         timeZone: exp.time_zone,

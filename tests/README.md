@@ -1,10 +1,11 @@
 # Tests
 
-| Command                    | What it runs                                                       | Needs                 |
-| -------------------------- | ------------------------------------------------------------------ | --------------------- |
-| `pnpm test`                | `tests/unit` (Jest) and the unit suites of every package           | a build               |
-| `pnpm test:integration:ci` | every suite that needs PostgreSQL 18, each in its own new database | a local PostgreSQL 18 |
-| `pnpm run verify`          | format, lint, types and `pnpm test`                                | a build               |
+| Command                    | What it runs                                                       | Needs                                  |
+| -------------------------- | ------------------------------------------------------------------ | -------------------------------------- |
+| `pnpm test`                | `tests/unit` (Jest) and the unit suites of every package           | a build                                |
+| `pnpm test:integration:ci` | every suite that needs PostgreSQL 18, each in its own new database | a local PostgreSQL 18                  |
+| `pnpm e2e`                 | four roles work in a real Chrome on a disposable academy           | `pnpm -r build`, PostgreSQL 18, Chrome |
+| `pnpm run verify`          | format, lint, types and `pnpm test`                                | a build                                |
 
 ## Integration suites
 
@@ -20,6 +21,19 @@ runs up to four suites side by side. It never drops a database. To run some suit
 `$env:CI_INTEGRATION_SUITES = 'finance,races'`.
 
 `tests/concurrent` holds the race tests: simultaneous booking, payment allocation and use of the last lesson.
+
+## Browser stand
+
+```powershell
+$env:DATABASE_URL_CI = 'postgresql://postgres@127.0.0.1:5432/postgres'
+pnpm -r build
+pnpm e2e
+```
+
+The stand accepts only a loopback server and creates its own database `online_school_test_stand_…`. People are
+synthetic, their password lives as long as the stand, keys are made by a software authenticator. Set
+`E2E_SHOTS` to a folder to keep pictures of every step. `pnpm stand` leaves the academy running for work
+on the screens.
 
 ## Dates
 

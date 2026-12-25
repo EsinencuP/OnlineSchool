@@ -81,6 +81,35 @@ jobs:
       - run: pnpm --filter @online-school/worker... build
       - run: pnpm test:integration:ci
 
+  cabinets:
+    # Four roles sign in through a real browser on a disposable database.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_USER: postgres
+          # Disposable loopback CI service only. Existing tests create no-password runtime probes.
+          # Never apply this authentication configuration to Compose, Neon or a VPS.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s --health-timeout 3s --health-retries 15
+    env:
+      CI: 'true'
+      APP_ENV: test
+      # Ephemeral CI connections, not production repository secrets.
+      DATABASE_URL_CI: postgresql://postgres@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup
+      - run: pnpm -r build
+      - run: pnpm e2e
+
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -102,13 +131,17 @@ jobs:
         with: { persist-credentials: false }
       - run: node infra/create-local-env.mjs
       - run: docker compose config --quiet
+      - run: docker compose -f docker-compose.yml -f docker-compose.files.yml config --quiet
       - run: docker compose build
+      # The whole way of a file: upload, scan, infected sample, largest size, download, deletion.
+      - run: docker compose -f docker-compose.yml -f docker-compose.files.yml up -d --wait --wait-timeout 420 api scanner
+      - run: docker compose -f docker-compose.yml -f docker-compose.files.yml exec -T api node --input-type=module < infra/files/smoke.mjs
       # No env files, Docker save, database dumps, traces or secret-bearing artifacts are uploaded.
 
   ci-passed:
     # The single check to require in branch protection: red, cancelled or skipped jobs all fail it.
     if: always()
-    needs: [static, unit-test, migration-syntax, integration-test, build, docker-build]
+    needs: [static, unit-test, migration-syntax, integration-test, cabinets, build, docker-build]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:

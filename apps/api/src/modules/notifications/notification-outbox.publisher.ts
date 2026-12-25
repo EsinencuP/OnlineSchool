@@ -4,7 +4,7 @@ import { Prisma } from '@online-school/db';
 import type { NotificationChannel } from '@online-school/db';
 import { err, ok } from '@online-school/shared';
 import type { Result } from '@online-school/shared';
-import { AppException, domainError, unwrap } from '../../core/errors/domain-error.js';
+import { AppException, domainError, fail, unwrap } from '../../core/errors/domain-error.js';
 import type { DomainError } from '../../core/errors/domain-error.js';
 import { databaseError } from '../../core/errors/database-error.js';
 import { at } from '../finance/finance-common.js';
@@ -26,6 +26,7 @@ export type NotificationIntent = Omit<SystemNotificationEvent, 'templateCode'> &
   actorId?: string;
   requestId?: string;
 };
+const MAIL_ADDRESS = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 const same = (a: unknown, b: Record<string, string>) =>
   !!a &&
   typeof a === 'object' &&
@@ -113,6 +114,113 @@ export class NotificationOutboxPublisher {
     } catch (e: unknown) {
       return err(e instanceof AppException ? e.domain : databaseError(e));
     }
+  }
+  /** A letter to somebody who works here. The address is the login of the account. */
+  async enqueueAccount(
+    tx: Prisma.TransactionClient,
+    event: {
+      accountId: string;
+      templateCode: 'REQUISITES_CHANGED' | 'BACKGROUND_JOB_FAILED';
+      variables: Record<string, string>;
+      dedupeKey: string;
+      operationId: string;
+      /** Absent when the platform itself writes. */
+      requestId?: string;
+      actorId?: string;
+    },
+  ): Promise<void> {
+    if (await tx.notificationDispatch.findUnique({ where: { dedupe_key: event.dedupeKey } }))
+      return;
+    const account = await tx.authAccount.findUniqueOrThrow({ where: { id: event.accountId } });
+    const content = unwrap(renderNotification(event.templateCode, event.variables, 'ru'));
+    await this.mail(tx, event, {
+      account_id: account.id,
+      template_code: event.templateCode,
+      variables: event.variables,
+      dedupe_key: event.dedupeKey,
+      recipient_email: MAIL_ADDRESS.test(account.login_id) ? account.login_id : null,
+      subject: content.title,
+      body: content.body,
+    });
+  }
+
+  /** Sends the text of a failed letter once more, to the address that is known now. */
+  async retryMail(
+    tx: Prisma.TransactionClient,
+    id: string,
+    by: { operationId: string; requestId: string; actorId: string },
+  ): Promise<string> {
+    const failed = await tx.notificationDispatch.findUniqueOrThrow({
+      where: { id },
+      include: { student: true, lead: true, account: true, retry: true },
+    });
+    if (failed.status !== 'FAILED' || failed.channel !== 'EMAIL')
+      return fail(domainError('MAIL_NOT_FAILED', 409));
+    if (failed.retry) return fail(domainError('MAIL_ALREADY_REPEATED', 409));
+    const address = failed.student?.email ?? failed.lead?.email ?? failed.account?.login_id;
+    if (!address || !MAIL_ADDRESS.test(address))
+      return fail(domainError('NO_DELIVERY_CHANNEL', 422));
+    return this.mail(tx, by, {
+      student_id: failed.student_id,
+      lead_id: failed.lead_id,
+      account_id: failed.account_id,
+      manager_id: failed.manager_id,
+      template_code: failed.template_code,
+      locale: failed.locale,
+      variables: failed.variables as Prisma.InputJsonObject,
+      dedupe_key: `retry:${failed.id}`,
+      retry_of_id: failed.id,
+      recipient_email: address,
+      subject: failed.subject,
+      body: failed.body,
+    });
+  }
+
+  private async mail(
+    tx: Prisma.TransactionClient,
+    by: { operationId: string; requestId?: string; actorId?: string },
+    data: Omit<Prisma.NotificationDispatchUncheckedCreateInput, 'id' | 'channel' | 'status'>,
+  ): Promise<string> {
+    const id = randomUUID();
+    const auditId = randomUUID();
+    await tx.notificationDispatch.create({
+      data: {
+        ...data,
+        id,
+        channel: 'EMAIL',
+        ...(data.recipient_email
+          ? {}
+          : { status: 'FAILED', failure_reason: 'NO_DELIVERY_CHANNEL' }),
+      },
+    });
+    await tx.auditEvent.create({
+      data: {
+        id: auditId,
+        actor_kind: by.actorId ? 'ACCOUNT' : 'SYSTEM',
+        ...(by.actorId ? { actor_id: by.actorId } : { system_actor_ref: 'notifications' }),
+        action: 'NOTIFICATION_QUEUED',
+        resource_type: 'NotificationDispatch',
+        resource_id: id,
+        result: 'SUCCESS',
+        request_id: by.requestId ?? randomUUID(),
+        source_operation_id: by.operationId,
+        event_key: `notification-queued:${id}`,
+        metadata: { channel: 'EMAIL', templateCode: data.template_code },
+      },
+    });
+    if (data.recipient_email)
+      await tx.outboxEvent.create({
+        data: {
+          topic: 'notification.deliver.v1',
+          aggregate_type: 'NotificationDispatch',
+          aggregate_id: id,
+          audit_event_id: auditId,
+          source_operation_id: by.operationId,
+          event_key: `notification-deliver:${id}`,
+          payload: { schemaVersion: 1, notificationId: id },
+        },
+      });
+    return id;
   }
   async enqueue(
     tx: Prisma.TransactionClient,

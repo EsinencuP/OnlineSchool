@@ -1,4 +1,4 @@
-import { Bell, CircleAlert, CircleCheck, Menu, RotateCcw, Search } from 'lucide-react';
+import { Bell, CircleAlert, CircleCheck, Menu, Search } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { fmtDayLong } from './format';
@@ -28,15 +28,18 @@ interface ShellProps {
   nav: NavItem[];
   person: { name: string; caption: string };
   now: string;
-  search: { placeholder: string; to: string };
-  bell: { count: number; to: string; label: string };
+  search?: { placeholder: string; to: string };
+  bell?: { count: number; to: string; label: string };
   toasts: Toast[];
   dismiss: (id: number) => void;
-  onReset: () => void;
+  /** Right side of the top bar. */
+  tools?: ReactNode;
   sidebarExtra?: ReactNode;
+  /** Instead of the routed page, e.g. an error of the whole cabinet. */
+  children?: ReactNode;
 }
 
-/** One shell for all three cabinets: same structure, role-specific accent and navigation. */
+/** One shell for all cabinets: same structure, role-specific accent and navigation. */
 export function Shell({
   role,
   nav,
@@ -46,8 +49,9 @@ export function Shell({
   bell,
   toasts,
   dismiss,
-  onReset,
+  tools,
   sidebarExtra,
+  children,
 }: ShellProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -90,14 +94,6 @@ export function Shell({
         </nav>
         <div className="sidebar-foot">
           {sidebarExtra}
-          <button
-            type="button"
-            className="nav-link"
-            style={{ background: 'none', border: 0 }}
-            onClick={onReset}
-          >
-            <RotateCcw size={18} /> Сбросить демо-данные
-          </button>
           <div className="me-card">
             <Avatar name={person.name} />
             <div style={{ minWidth: 0 }}>
@@ -120,44 +116,48 @@ export function Shell({
           >
             <Menu size={18} />
           </button>
-          <form
-            className="search"
-            role="search"
-            onSubmit={(e) => {
-              e.preventDefault();
-              navigate(`${search.to}?q=${encodeURIComponent(query)}`);
-            }}
-          >
-            <span className="search-icon">
-              <Search size={16} />
-            </span>
-            <label htmlFor="global-search" className="sr-only">
-              Поиск
-            </label>
-            <input
-              id="global-search"
-              placeholder={search.placeholder}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </form>
-          <div className="top-actions">
-            <RoleSwitch role={role} />
-            <span className="date-pill">{fmtDayLong(now)}</span>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label={bell.label}
-              onClick={() => navigate(bell.to)}
+          {search ? (
+            <form
+              className="search"
+              role="search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                navigate(`${search.to}?q=${encodeURIComponent(query)}`);
+              }}
             >
-              <Bell size={18} />
-              {bell.count > 0 && <span className="dot" />}
-            </button>
+              <span className="search-icon">
+                <Search size={16} />
+              </span>
+              <label htmlFor="global-search" className="sr-only">
+                Поиск
+              </label>
+              <input
+                id="global-search"
+                placeholder={search.placeholder}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </form>
+          ) : (
+            <span className="grow" />
+          )}
+          <div className="top-actions">
+            {tools}
+            <span className="date-pill">{fmtDayLong(now)}</span>
+            {bell && (
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={bell.label}
+                onClick={() => navigate(bell.to)}
+              >
+                <Bell size={18} />
+                {bell.count > 0 && <span className="dot" />}
+              </button>
+            )}
           </div>
         </header>
-        <main key={location.pathname}>
-          <Outlet />
-        </main>
+        <main key={location.pathname}>{children ?? <Outlet />}</main>
       </div>
 
       <div className="toasts" aria-live="polite">
@@ -180,20 +180,6 @@ export function Shell({
           </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-/** Demo-only switch between cabinets (no login in this build). */
-function RoleSwitch({ role }: { role: Role }) {
-  const navigate = useNavigate();
-  return (
-    <div className="role-switch" role="group" aria-label="Демо: переключить кабинет">
-      {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
-        <button key={r} type="button" aria-pressed={r === role} onClick={() => navigate(`/${r}`)}>
-          {ROLE_LABEL[r]}
-        </button>
-      ))}
     </div>
   );
 }

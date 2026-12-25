@@ -1,5 +1,6 @@
 import { Gavel, LayoutGrid, Users, Wallet } from 'lucide-react';
 import { useManager } from '../manager/store';
+import { DemoReset, DemoSwitch } from '../shared/DemoTools';
 import { Shell } from '../shared/Shell';
 import { allDecisions } from './logic';
 import { useDirector } from './store';
@@ -21,10 +22,15 @@ export function DirectorLayout() {
       bell={{ count: decisions, to: '/director/decisions', label: `Решения: ${decisions} ждут` }}
       toasts={allToasts}
       dismiss={(id) => (id < 0 ? manager.dismiss(-id) : dismiss(id))}
-      onReset={() => {
-        reset();
-        manager.reset();
-      }}
+      tools={<DemoSwitch role="director" />}
+      sidebarExtra={
+        <DemoReset
+          onReset={() => {
+            reset();
+            manager.reset();
+          }}
+        />
+      }
       nav={[
         { group: 'Управление', to: '/director', label: 'Обзор', icon: <LayoutGrid size={18} /> },
         {

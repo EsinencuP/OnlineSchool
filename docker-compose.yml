@@ -5,7 +5,7 @@ services:
     image: postgres:18-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: online_school
+      POSTGRES_DB: ${DATABASE_NAME:-online_school}
       POSTGRES_USER: ${PG_USER:-school_bootstrap}
       POSTGRES_PASSWORD: ${PG_PASSWORD:?Generate private .env first}
       APP_RUNTIME_PASSWORD: ${APP_RUNTIME_PASSWORD:?Generate private .env first}
@@ -24,7 +24,7 @@ services:
     image: online-school-api:local
     pull_policy: never
     environment:
-      DIRECT_URL: postgresql://app_migrate:${APP_MIGRATE_PASSWORD:?Generate private .env first}@postgres:5432/online_school
+      DIRECT_URL: postgresql://app_migrate:${APP_MIGRATE_PASSWORD:?Generate private .env first}@postgres:5432/${DATABASE_NAME:-online_school}
     command: [sh, -c, 'pnpm prisma migrate deploy && node prisma/seed.mjs']
     depends_on:
       postgres: { condition: service_healthy }
@@ -39,12 +39,13 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
+      APP_ENV: ${APP_ENV:-}
       HOST: 0.0.0.0
       PORT: '3000'
-      DATABASE_URL: postgresql://app_runtime:${APP_RUNTIME_PASSWORD:?Generate private .env first}@postgres:5432/online_school
+      DATABASE_URL: postgresql://app_runtime:${APP_RUNTIME_PASSWORD:?Generate private .env first}@postgres:5432/${DATABASE_NAME:-online_school}
       # Only for the requested administrative `exec api pnpm prisma migrate deploy`.
       # The HTTP application's database factory exclusively uses DATABASE_URL.
-      DIRECT_URL: postgresql://app_migrate:${APP_MIGRATE_PASSWORD:?Generate private .env first}@postgres:5432/online_school
+      DIRECT_URL: postgresql://app_migrate:${APP_MIGRATE_PASSWORD:?Generate private .env first}@postgres:5432/${DATABASE_NAME:-online_school}
       CSRF_SIGNING_SECRET: ${CSRF_SIGNING_SECRET:?Generate private .env first}
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
       WEBAUTHN_ALLOWED_ORIGIN: ${WEBAUTHN_ALLOWED_ORIGIN:-}
@@ -53,6 +54,9 @@ services:
       MANAGER_PASSWORD_ONLY_LOGIN: ${MANAGER_PASSWORD_ONLY_LOGIN:-false}
       MANAGER_PASSWORD_ONLY_ACCOUNT_IDS: ${MANAGER_PASSWORD_ONLY_ACCOUNT_IDS:-}
       PLATFORM_DEMO_SWITCHING: ${PLATFORM_DEMO_SWITCHING:-false}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      STUDENT_EMAIL_FROM: ${STUDENT_EMAIL_FROM:-}
+      STUDENT_EMAIL_OTP_SECRET: ${STUDENT_EMAIL_OTP_SECRET:-}
       PUBLIC_LEAD_ORIGIN: ${PUBLIC_LEAD_ORIGIN:-}
       PUBLIC_LEAD_MANAGER_ID: ${PUBLIC_LEAD_MANAGER_ID:-}
       PUBLIC_LEAD_PRIVACY_NOTICE_VERSION: ${PUBLIC_LEAD_PRIVACY_NOTICE_VERSION:-}
@@ -89,7 +93,10 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://app_runtime:${APP_RUNTIME_PASSWORD:?Generate private .env first}@postgres:5432/online_school
+      APP_ENV: ${APP_ENV:-}
+      DATABASE_URL: postgresql://app_runtime:${APP_RUNTIME_PASSWORD:?Generate private .env first}@postgres:5432/${DATABASE_NAME:-online_school}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      STUDENT_EMAIL_FROM: ${STUDENT_EMAIL_FROM:-}
       WORKER_MAX_ATTEMPTS: ${WORKER_MAX_ATTEMPTS:-10}
       WORKER_RECOVERY_MAX_ATTEMPTS: ${WORKER_RECOVERY_MAX_ATTEMPTS:-10}
       GOOGLE_MEET_OAUTH_ENABLED: ${GOOGLE_MEET_OAUTH_ENABLED:-false}

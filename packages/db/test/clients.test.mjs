@@ -21,6 +21,29 @@ test('invalid URLs return sanitized errors without leaking credentials', () => {
   }
 });
 
+test('a test environment and the working database refuse each other', async () => {
+  const open = (APP_ENV, name) =>
+    createPoolClient({ APP_ENV, DATABASE_URL: `postgresql://app:secret@localhost/${name}` });
+  const refused = {
+    ok: false,
+    error: { code: 'DATABASE_ENVIRONMENT_MISMATCH', variable: 'DATABASE_URL' },
+  };
+  assert.deepEqual(open('test', 'online_school'), refused);
+  assert.deepEqual(open('qa', 'online_school'), refused);
+  assert.deepEqual(open('production', 'online_school_test'), refused);
+  assert.deepEqual(open('production', 'online_school_qa_railway'), refused);
+  for (const [env, name] of [
+    ['test', 'online_school_test'],
+    ['qa', 'online_school_qa_railway'],
+    ['production', 'online_school'],
+    [undefined, 'online_school'],
+  ]) {
+    const result = open(env, name);
+    assert.equal(result.ok, true);
+    await result.value.$disconnect();
+  }
+});
+
 test('both factories construct independently disposable Prisma clients offline', async () => {
   const environment = {
     DATABASE_URL: 'postgresql://localhost:6432/online_school',
