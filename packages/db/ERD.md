@@ -1873,6 +1873,7 @@ erDiagram
     String beneficiary_name
     String account_number
     String bank_name
+    DateTime teacher_confirmed_at
     String submitted_by_id
     String decision
     String decided_by_id

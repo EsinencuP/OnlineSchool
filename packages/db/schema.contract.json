@@ -19731,6 +19731,18 @@
         "native": null
       },
       {
+        "name": "teacher_confirmed_at",
+        "column": "teacher_confirmed_at",
+        "type": "DateTime",
+        "list": false,
+        "nullable": true,
+        "primary": false,
+        "native": [
+          "Timestamptz",
+          "3"
+        ]
+      },
+      {
         "name": "submitted_by_id",
         "column": "submitted_by_id",
         "type": "String",
