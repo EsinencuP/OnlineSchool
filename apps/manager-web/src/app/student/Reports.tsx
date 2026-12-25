@@ -82,7 +82,7 @@ function Report({ of, open }: { of: EducationalReportDto; open: boolean }) {
       <summary>
         <SubjectSign name={of.subjectName} />
         <span className="grow">
-          <b>{of.subjectName}</b>
+          <h2>{of.subjectName}</h2>
           <span className="row-sub">
             {fmtDate(of.periodFrom)} – {fmtDate(of.periodTo)}, {of.teacherName}
           </span>

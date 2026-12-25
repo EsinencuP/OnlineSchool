@@ -427,7 +427,7 @@
   .report[open] summary::after {
     transform: rotate(225deg) translate(-3px, -3px);
   }
-  .report summary b {
+  .report summary h2 {
     font-size: var(--text-lg);
   }
   .report .row-sub {

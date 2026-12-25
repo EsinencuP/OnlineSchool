@@ -297,6 +297,9 @@
   .phone-week b {
     font-size: 17px;
   }
+  .phone-week small {
+    font-size: 12px;
+  }
   .phone-week button[aria-pressed='true'] {
     background: var(--ink);
     color: #fff;

@@ -369,7 +369,7 @@
       min-width: 19px;
       margin: 0;
       padding: 0 4px;
-      font-size: 11.5px;
+      font-size: 12px;
       line-height: 19px;
       background: #3c4a78;
     }
@@ -453,7 +453,7 @@
       border-radius: var(--pill);
       background: #d42a4e;
       color: #fff;
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 700;
       line-height: 19px;
       text-align: center;

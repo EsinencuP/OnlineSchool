@@ -334,7 +334,7 @@
     background: var(--surface-3);
   }
   .cal-day.out {
-    color: #7d8499;
+    color: var(--muted);
   }
   .cal-day.busy {
     background: var(--accent);
