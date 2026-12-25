@@ -45,7 +45,10 @@ export function relative(iso: string, nowIso: string): string {
   if (abs < 1) return 'сейчас';
   if (abs < 60) text = `${abs} мин`;
   else if (abs < 60 * 24) text = `${Math.round(abs / 60)} ч`;
-  else text = `${Math.round(abs / 1440)} дн`;
+  else {
+    const days = Math.round(abs / 1440);
+    text = `${days} ${plural(days, 'день', 'дня', 'дней')}`;
+  }
   return past ? `${text} назад` : `через ${text}`;
 }
 

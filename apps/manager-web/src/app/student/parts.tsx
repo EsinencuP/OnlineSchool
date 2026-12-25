@@ -1,7 +1,7 @@
 import type { HomeworkItemDto, LessonCardDto } from '@online-school/api-contracts';
 import { CircleCheck, Clock, Hourglass, PenLine, TriangleAlert, Video } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { dayKey, fmtDay, fmtDayLong, fmtTime, relative } from '../../shared/format';
+import { dayKey, fmtDay, fmtDayLong, fmtTime, fmtWeekday, relative } from '../../shared/format';
 import { subjectArt } from '../../shared/subjects';
 import { Badge } from '../../shared/ui';
 import { LEVEL_ORDER, LEVELS, type Level } from './data';
@@ -32,6 +32,11 @@ export function dayName(iso: string, now: string) {
   if (day === dayKey(new Date(Date.parse(now) + 86_400_000).toISOString())) return 'завтра';
   return fmtDayLong(iso);
 }
+/** Short form for a badge: "сегодня", "завтра" or "до вс, 27 дек". */
+const dueDay = (iso: string, now: string) => {
+  const name = dayName(iso, now);
+  return name === fmtDayLong(iso) ? `до ${fmtWeekday(iso)}, ${fmtDay(iso)}` : name;
+};
 
 export function Join({ lesson, now }: { lesson: LessonCardDto; now: string }) {
   if (lesson.canJoin && lesson.meetLink)
@@ -77,7 +82,7 @@ export function HomeworkBadge({ of, now }: { of: HomeworkItemDto; now: string })
     </Badge>
   ) : (
     <Badge tone="blue" icon={<Clock />}>
-      {of.dueAt ? `Сдать ${dayName(of.dueAt, now)}` : 'Без срока'}
+      {of.dueAt ? `Сдать ${dueDay(of.dueAt, now)}` : 'Без срока'}
     </Badge>
   );
 }

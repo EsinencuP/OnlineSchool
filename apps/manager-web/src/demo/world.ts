@@ -35,7 +35,8 @@ export interface Pupil {
   parent: string;
   phone: string;
   email: string;
-  status: 'ACTIVE' | 'FROZEN' | 'EXPIRED';
+  /** `LEAD` has a card but no paid lessons yet. */
+  status: 'LEAD' | 'ACTIVE' | 'FROZEN' | 'EXPIRED' | 'ARCHIVED';
   managerId: string;
 }
 export interface Enrollment {
@@ -478,7 +479,7 @@ export function createWorld(now: Date): World {
     phone: `+3736900${String(1100 + i)}`,
     email: `family${i + 1}@example.test`,
     status,
-    managerId: managers[0]!.id,
+    managerId: managers[i === 9 || i === 10 ? 1 : 0]!.id,
   }));
   const enrollments: Enrollment[] = ENROLLMENTS.map(([pupil, teacher, code, slots, since], i) => ({
     id: uid(5, i + 1),

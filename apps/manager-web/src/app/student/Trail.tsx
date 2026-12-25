@@ -6,7 +6,7 @@ import { LevelSteps } from './parts';
 
 /** Stations stand a little off the line, so the path reads as a path and not as a table. */
 const WAVE = [0, 16, -4, 12, -8];
-const WIDE = { row: 168, top: 54 };
+const WIDE = { row: 168, top: 54, side: 14 };
 /** On a phone the path goes down along the left side and the names stand to the right of it. */
 const TALL = { row: 104, top: 50, left: 48 };
 
@@ -21,13 +21,13 @@ export function layout(count: number, width: number) {
     return { tall: true, cell: width, points, height: count * TALL.row };
   }
   const columns = Math.max(3, Math.min(5, Math.floor(width / 180)));
-  const cell = width / columns;
+  const cell = (width - 2 * WIDE.side) / columns;
   const points = Array.from({ length: count }, (_, i) => {
     const row = Math.floor(i / columns);
     const place = i % columns;
     const column = row % 2 ? columns - 1 - place : place;
     return {
-      x: cell * (column + 0.5),
+      x: WIDE.side + cell * (column + 0.5),
       y: row * WIDE.row + WIDE.top + WAVE[(column + row) % 5]!,
       row,
     };

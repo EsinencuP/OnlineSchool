@@ -24,6 +24,7 @@ import {
   type Call,
   type Routes,
 } from './server';
+import { pupilRequest } from './office';
 import {
   byId,
   DAY,
@@ -340,12 +341,19 @@ const me = ({ world, now }: Call): StudentMeResponseDto => ({
 
 const ask = (type: 'RESCHEDULE_REQUEST' | 'ATTENDANCE_DISPUTE') => (call: Call) => {
   const requests = studentSlice(call.world).requests;
-  const lessonId = call.params.lessonId!;
-  if (!byId(lessonsOf(call.world), lessonId)) return notFound();
-  if (type === 'ATTENDANCE_DISPUTE' && requests[lessonId])
-    refuse(409, 'ATTENDANCE_DISPUTE_ALREADY_OPEN');
-  const taskId = nextId(call.world);
-  requests[lessonId] = { type, taskId };
+  const lesson = byId(lessonsOf(call.world), call.params.lessonId!);
+  if (!lesson) return notFound();
+  const dispute = type === 'ATTENDANCE_DISPUTE';
+  if (dispute && requests[lesson.id]) refuse(409, 'ATTENDANCE_DISPUTE_ALREADY_OPEN');
+  const taskId = pupilRequest(
+    call.world,
+    lesson,
+    dispute ? 'CHARGE_DISPUTE' : type,
+    call.body?.description ?? call.body?.reason ?? '',
+    call.body?.preferredDate ?? null,
+    call.now,
+  );
+  requests[lesson.id] = { type, taskId };
   return { crmTaskId: taskId, status: 'CREATED' };
 };
 
