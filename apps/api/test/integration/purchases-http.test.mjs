@@ -801,6 +801,9 @@ test('a paper names the teacher, keeps its number and text, and is numbered with
   );
   const sale = await read(bought);
   const receiptId = sale.receipts[0].id;
+  const waiting = async () =>
+    (await good('manager', 'GET', 'manager/dashboard')).pendingPayments.count;
+  const before = await waiting();
   await good('manager', 'POST', `family-receipts/${receiptId}/verify`);
   await refused(
     409,
@@ -811,6 +814,13 @@ test('a paper names the teacher, keeps its number and text, and is numbered with
     paper('PAYMENT_DETAILS', bought),
   );
   const confirmed = await ask(paper('PAYMENT_CONFIRMATION', bought, { receiptId }));
+  // The older lists of money received by the school do not know this receipt.
+  assert.equal(await waiting(), before - 1);
+  for (const list of ['payments', 'distributions'])
+    assert.equal(
+      (await good('manager', 'GET', `manager/students/${home.student}/${list}`)).total,
+      0,
+    );
   assert.equal(confirmed.number.startsWith('CP-'), true);
   assert.equal(confirmed.number.endsWith('-00001'), true);
 

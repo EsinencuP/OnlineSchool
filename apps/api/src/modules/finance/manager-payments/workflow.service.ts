@@ -71,7 +71,8 @@ export class ManagerPaymentWorkflow {
   ): Promise<Result<ReceiptView, DomainError>> {
     try {
       const row = await tx.paymentReceipt.findFirst({
-        where: { id, student_id: studentId },
+        // Receipts of teachers have their own screen and states.
+        where: { id, student_id: studentId, executor_teacher_id: null },
         include: includeReceipt,
       });
       return row ? ok(this.project(row)) : err(domainError('PAYMENT_NOT_FOUND', 404));
@@ -86,7 +87,7 @@ export class ManagerPaymentWorkflow {
   ): Promise<Result<ReceiptPage, DomainError>> {
     try {
       const where: Prisma.PaymentReceiptWhereInput = {
-        AND: [{ student_id: studentId }, statusWhere(q.status)],
+        AND: [{ student_id: studentId, executor_teacher_id: null }, statusWhere(q.status)],
       };
       const total = await tx.paymentReceipt.count({ where });
       const rows = await tx.paymentReceipt.findMany({
@@ -358,7 +359,10 @@ export class ManagerPaymentWorkflow {
       };
       const where: Prisma.PaymentDistributionWhereInput = {
         AND: [
-          { subscription_ref: { enrollment_ref: { student_id: studentId } } },
+          {
+            subscription_ref: { enrollment_ref: { student_id: studentId } },
+            payment_ref: { executor_teacher_id: null },
+          },
           q.status === 'CONFIRMED'
             ? confirmed
             : q.status === 'REJECTED'
