@@ -1327,6 +1327,17 @@ erDiagram
   teacher_accounts o|--o{ progress_checkpoints : "completed_by_ref"
   student_subject_enrollments ||--o{ progress_checkpoints : "fk_t04_progress_checkpoint_enrollment"
   lesson_actual_outcomes ||--o{ progress_checkpoints : "fk_t04_progress_checkpoint_lesson_actual_outcome"
+  pupil_archive_events {
+    String id PK
+    String student_id
+    String kind
+    String reason
+    String author_id
+    DateTime effective_at
+    String source_operation_id
+  }
+  staff_accounts ||--o{ pupil_archive_events : "author"
+  students ||--o{ pupil_archive_events : "student"
   receipt_cases {
     String id PK
     String receipt_id

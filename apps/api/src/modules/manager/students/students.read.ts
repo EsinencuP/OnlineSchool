@@ -107,6 +107,7 @@ export function studentCardSql(scope: Prisma.Sql, studentId: string, now: Date):
         FROM payment_distributions d JOIN payment_receipts p ON p.id=d.payment_id
         JOIN subscriptions s ON s.id=d.subscription_id JOIN student_subject_enrollments e ON e.id=s.enrollment_id
         WHERE e.student_id=f.id AND EXISTS(SELECT 1 FROM students st WHERE st.id=p.student_id AND ${scope})
+          AND NOT EXISTS(SELECT 1 FROM payment_revocations v WHERE v.receipt_id=p.id)
         ORDER BY d.created_at DESC,d.id DESC LIMIT 10) x),
       'learning',jsonb_build_object('skillsMastered',skills.mastered,'skillsTotal',skills.total,
         'homeworkSubmitted',hw.submitted,'homeworkPending',hw.pending,'homeworkOverdue',hw.overdue,

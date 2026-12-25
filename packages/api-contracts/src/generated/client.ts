@@ -219,6 +219,22 @@ export interface ApproveRequestCommandDto {
 
 export interface ApproveScheduleChangeDto { [key: string]: unknown }
 
+export type ArchiveEventDtoKind = typeof ArchiveEventDtoKind[keyof typeof ArchiveEventDtoKind];
+
+
+export const ArchiveEventDtoKind = {
+  ARCHIVED: 'ARCHIVED',
+  RESTORED: 'RESTORED',
+} as const;
+
+export interface ArchiveEventDto {
+  id: string;
+  kind: ArchiveEventDtoKind;
+  reason: string;
+  at: string;
+  author: string;
+}
+
 export type AssessSkillDtoLevel = typeof AssessSkillDtoLevel[keyof typeof AssessSkillDtoLevel];
 
 
@@ -5154,6 +5170,26 @@ export interface PublishTemplateDto {
      * @maximum 75
      */
   retentionYears?: number;
+}
+
+export type PupilArchiveDtoBlockersItem = typeof PupilArchiveDtoBlockersItem[keyof typeof PupilArchiveDtoBlockersItem];
+
+
+export const PupilArchiveDtoBlockersItem = {
+  SUBJECTS: 'SUBJECTS',
+  LESSONS: 'LESSONS',
+  RECEIPTS: 'RECEIPTS',
+  TASKS: 'TASKS',
+  LEAD: 'LEAD',
+} as const;
+
+export interface PupilArchiveDto {
+  studentId: string;
+  /** @nullable */
+  archivedAt: string | null;
+  /** What to close first: subjects, lessons without a result, unchecked receipts, tasks, the open lead */
+  blockers: PupilArchiveDtoBlockersItem[];
+  history: ArchiveEventDto[];
 }
 
 export type PupilSubjectDtoState = typeof PupilSubjectDtoState[keyof typeof PupilSubjectDtoState];
@@ -16637,6 +16673,108 @@ export const returnPupilSubject = (id: string,
     return headers;
   };
 return schoolFetch<PupilSubjectDto>(getReturnPupilSubjectUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(returnSubjectDto)
+  }
+);}
+
+
+
+export const getGetPupilArchiveUrl = (studentId: string,) => {
+
+
+
+
+  return `/api/v1/pupils/${studentId}/archive`
+}
+
+/**
+ * @summary Whether the pupil is in the archive and what keeps them out of it
+ */
+export const getPupilArchive = (studentId: string, options?: Parameters<typeof schoolFetch>[1]) => {
+
+  return schoolFetch<PupilArchiveDto>(getGetPupilArchiveUrl(studentId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getArchivePupilUrl = (studentId: string,) => {
+
+
+
+
+  return `/api/v1/pupils/${studentId}/archive`
+}
+
+/**
+ * @summary Take the pupil out of work; the history stays, the cabinet closes
+ */
+export const archivePupil = (studentId: string,
+    returnSubjectDto: ReturnSubjectDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<PupilArchiveDto>(getArchivePupilUrl(studentId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(returnSubjectDto)
+  }
+);}
+
+
+
+export const getRestorePupilUrl = (studentId: string,) => {
+
+
+
+
+  return `/api/v1/pupils/${studentId}/restore`
+}
+
+/**
+ * @summary Bring the pupil back to the working list
+ */
+export const restorePupil = (studentId: string,
+    returnSubjectDto: ReturnSubjectDto, options?: Parameters<typeof schoolFetch>[1]) => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return schoolFetch<PupilArchiveDto>(getRestorePupilUrl(studentId),
   {
     ...options,
     method: 'POST',

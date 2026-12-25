@@ -136,6 +136,8 @@ export class SubjectsService {
     const { subject, now, staff } = await this.open(ctx, rawId);
     const { id } = subject;
     if (subject.status === 'ACTIVE') return fail(domainError('SUBJECT_ALREADY_ACTIVE', 409));
+    const pupil = await ctx.tx.student.findUnique({ where: { id: subject.student_id } });
+    if (pupil?.archived_at) return fail(domainError('PUPIL_ARCHIVED', 409));
     const catalog = await ctx.tx.subject.findUniqueOrThrow({ where: { id: subject.subject_id } });
     if (catalog.archived_at) return fail(domainError('SUBJECT_INACTIVE', 422));
     const twin = await ctx.tx.studentSubjectEnrollment.findFirst({

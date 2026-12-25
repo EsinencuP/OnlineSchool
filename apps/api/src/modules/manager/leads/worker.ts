@@ -24,7 +24,7 @@ export async function applyLeadEvent(
       const distribution = await tx.paymentDistribution.findUnique({
         where: { id: event.aggregate_id },
         include: {
-          payment_ref: true,
+          payment_ref: { include: { payment_revocation_receipt: true } },
           subscription_ref: { include: { enrollment_ref: true } },
           ledger_document: { include: { t03_ledgerentry_document_id: true } },
         },
@@ -35,7 +35,8 @@ export async function applyLeadEvent(
         distribution.payment_ref.purpose !== 'FIRST_PAYMENT' ||
         // Money paid to a teacher is confirmed by the checked receipt; the older sales by the ledger.
         (distribution.payment_ref.executor_teacher_id
-          ? !distribution.payment_ref.verified_at
+          ? !distribution.payment_ref.verified_at ||
+            !!distribution.payment_ref.payment_revocation_receipt
           : !distribution.payment_ref.confirmed_by_director_at ||
             !entry?.published_at ||
             entry.published_at > now ||

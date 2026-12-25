@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { SchoolRequestOptions, ClientError } from '@online-school/api-contracts';
 import type { Result } from '@online-school/shared';
 import { read } from '../api/client';
@@ -57,6 +57,28 @@ export function Section({ title, children }: { title: string; children: ReactNod
     </section>
   );
 }
+
+/** A long list grows on request; after a hundred rows a search is quicker than scrolling. */
+export function useMore(step = 25) {
+  const [limit, setLimit] = useState(step);
+  const more = (next: unknown) =>
+    !next ? null : limit >= 100 ? (
+      <p className="muted">Показаны первые 100. Уточните поиск, чтобы увидеть остальных.</p>
+    ) : (
+      <button
+        type="button"
+        className="btn btn-ghost btn-sm more"
+        onClick={() => setLimit(Math.min(100, limit + step))}
+      >
+        Показать ещё
+      </button>
+    );
+  return { limit, more };
+}
+
+/** Input of type datetime-local, in the time of this computer. */
+export const localInput = (at: Date) =>
+  new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 /** Private files are opened by a short-lived address requested at the moment of the click. */
 export async function openFile(

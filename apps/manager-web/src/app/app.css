@@ -48,7 +48,8 @@
   display: grid;
   gap: 14px;
 }
-.form .link {
+.form .link,
+.record > .link {
   justify-self: start;
 }
 .form-actions {
@@ -146,4 +147,40 @@
 }
 .form .form-row {
   align-items: start;
+}
+.more {
+  justify-self: center;
+}
+.record {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+}
+.record + .record {
+  border-top: 1px solid var(--line);
+}
+.record.old {
+  opacity: 0.55;
+}
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+.steps > .act,
+.steps > .notice {
+  flex: 1 1 100%;
+}
+.stack > .kanban {
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .stack > .kanban {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr;
+  }
+  .stack > .kanban .kcol {
+    min-height: 0;
+  }
 }

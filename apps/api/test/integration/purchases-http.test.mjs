@@ -528,6 +528,11 @@ test('money that went back closes the unused lessons and keeps the used ones', a
     ['REVOKED', 8, 1],
   );
   await refused(409, 'RECEIPT_REVOKED', 'director', 'POST', path, { reason: 'Again please' });
+  const card = await good('manager', 'GET', `manager/students/${home.student}`);
+  assert.deepEqual(
+    card.recentPayments.map((p) => [Number(p.amount), p.status]),
+    [[1550, 'CONFIRMED']],
+  );
   const now = await read(sale);
   assert.deepEqual([now.paid, now.due, now.remaining], ['1550.00', '1600.00', 0]);
   assert.equal((await charges(used)).length, 1, 'the commission of the held lesson stays');
@@ -881,4 +886,35 @@ test('a paper names the teacher, keeps its number and text, and is numbered with
   assert.deepEqual((await good('manager', 'GET', `documents/${next.id}`)).files, ['ro', 'ru']);
   const link = await good('manager', 'GET', `documents/${next.id}/files/ru`);
   assert.equal(link.url.includes(`issued-documents/${next.id}/ru.pdf`), true);
+});
+
+test('a pupil goes to the archive only when nothing is open and comes back with the history', async () => {
+  const home = await family('Archive');
+  const address = `pupils/${home.student}`;
+  const reason = { reason: 'Synthetic family moved away' };
+  const view = await good('manager', 'GET', `${address}/archive`);
+  assert.deepEqual([view.archivedAt, view.blockers], [null, ['SUBJECTS']]);
+  await refused(409, 'PUPIL_ARCHIVE_BLOCKED', 'manager', 'POST', `${address}/archive`, reason);
+  await good('manager', ...subjectAct(home, 'finish', reason));
+  await refused(403, null, 'manager2', 'POST', `${address}/archive`, reason);
+  const [first, second] = await Promise.all([
+    call('manager', 'POST', `${address}/archive`, reason),
+    call('director', 'POST', `${address}/archive`, reason),
+  ]);
+  assert.deepEqual([first.status, second.status].sort(), [200, 409]);
+  const card = await good('manager', 'GET', `manager/students/${home.student}`);
+  assert.equal(card.status, 'ARCHIVED');
+  await refused(409, 'PUPIL_ARCHIVED', 'manager', ...subjectAct(home, 'return', reason));
+  await assert.rejects(
+    pool.query("UPDATE student_subject_enrollments SET status='ACTIVE',valid_to=NULL WHERE id=$1", [
+      home.enrollment,
+    ]),
+    /archive/,
+  );
+  const back = await good('manager', 'POST', `${address}/restore`, reason);
+  assert.deepEqual(
+    back.history.map((e) => e.kind),
+    ['RESTORED', 'ARCHIVED'],
+  );
+  await good('manager', ...subjectAct(home, 'return', reason));
 });

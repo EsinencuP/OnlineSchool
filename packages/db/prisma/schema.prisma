@@ -98,6 +98,7 @@ enum CrmTaskStatus {
 
 // Owner: Student registry / Relations. Contacts never identify/deduplicate a person.
 model Student {
+  pupil_archive_event_student PupilArchiveEvent[] @relation("PupilArchiveEvent_student_id")
   issued_document_student IssuedDocument[] @relation("IssuedDocument_student_id")
   discount_approval_student DiscountApproval[] @relation("DiscountApproval_student_id")
   contracts Contract[]
@@ -470,6 +471,7 @@ model StudentAccount {
 }
 
 model StaffAccount {
+  pupil_archive_event_author PupilArchiveEvent[] @relation("PupilArchiveEvent_author_id")
   document_template_published_by DocumentTemplate[] @relation("DocumentTemplate_published_by_id")
   issued_document_issued_by IssuedDocument[] @relation("IssuedDocument_issued_by_id")
   subject_event_author SubjectEvent[] @relation("SubjectEvent_author_id")
@@ -3933,4 +3935,20 @@ model IssuedDocumentFile {
 
   @@id([document_id, locale])
   @@map("issued_document_files")
+}
+
+model PupilArchiveEvent {
+  id String @id @default(uuid()) @db.Uuid
+  student_id String @db.Uuid
+  kind String
+  reason String
+  author_id String @db.Uuid
+  effective_at DateTime @db.Timestamptz(3)
+  source_operation_id String @unique @db.Uuid
+  author StaffAccount @relation("PupilArchiveEvent_author_id", fields: [author_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student Student @relation("PupilArchiveEvent_student_id", fields: [student_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([author_id])
+  @@index([student_id, effective_at])
+  @@map("pupil_archive_events")
 }

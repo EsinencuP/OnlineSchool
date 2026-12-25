@@ -94,7 +94,7 @@
 
 <!-- operations:start -->
 
-Всего операций: 337.
+Всего операций: 340.
 
 ### Вход, состояние и открытые операции: 26
 
@@ -374,7 +374,7 @@
 | `GET /api/v1/student/subscription/ledger` | ученик | Остаётся |
 | `GET /api/v1/student/subscription/payments` | ученик | Остаётся |
 
-### Общие операции: 84
+### Общие операции: 87
 
 | Операция | Кто | Новая модель |
 | --- | --- | --- |
@@ -433,6 +433,9 @@
 | `POST /api/v1/pupil-subjects/{id}/finish` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/pupil-subjects/{id}/pause` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/pupil-subjects/{id}/return` | руководитель, менеджер | Остаётся |
+| `GET /api/v1/pupils/{studentId}/archive` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/pupils/{studentId}/archive` | руководитель, менеджер | Остаётся |
+| `POST /api/v1/pupils/{studentId}/restore` | руководитель, менеджер | Остаётся |
 | `GET /api/v1/purchases` | руководитель, менеджер | Остаётся |
 | `POST /api/v1/purchases` | руководитель, менеджер | Остаётся |
 | `GET /api/v1/purchases/{id}` | руководитель, менеджер | Остаётся |

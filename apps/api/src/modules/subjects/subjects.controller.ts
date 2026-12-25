@@ -24,12 +24,14 @@ import { CurrentAccount, RequireMfa, RequireRole } from '../../core/rbac/decorat
 import { ApiError } from '../../openapi/dtos.js';
 import {
   FinishSubjectDto,
+  PupilArchiveDto,
   PauseSubjectDto,
   PupilSubjectDto,
   PupilSubjectListDto,
   PupilSubjectsQueryDto,
   ReturnSubjectDto,
 } from './subjects.dto.js';
+import { PupilArchiveService } from './pupil-archive.service.js';
 import { SubjectsService } from './subjects.service.js';
 
 const NO_STORE = 'private, no-store';
@@ -108,5 +110,73 @@ export class SubjectsController {
     @Body() body: ReturnSubjectDto,
   ) {
     return this.subjects.comeBack(ctx, id, body);
+  }
+}
+
+const archiveCommand = (type: string, operationId: string, summary: string) =>
+  applyDecorators(
+    Header('Cache-Control', NO_STORE),
+    ApiParam({ name: 'studentId', type: String, format: 'uuid' }),
+    ApiOperation({ operationId, summary }),
+    ApiOkResponse({ type: PupilArchiveDto }),
+    ApiHeader({
+      name: 'Idempotency-Key',
+      required: true,
+      schema: { type: 'string', format: 'uuid' },
+    }),
+    ApiHeader({ name: 'X-CSRF-Token', required: true }),
+    ApiResponse({ status: 404, type: ApiError }),
+    ApiResponse({ status: 409, type: ApiError }),
+    CriticalCommand({
+      type,
+      resourceType: 'Student',
+      topic: `${type}.v1`,
+      resultIdField: 'studentId',
+      successStatus: 200,
+      conflictOnPayloadMismatch: true,
+    }),
+  );
+
+@RequireRole('DIRECTOR', 'MANAGER')
+@RequireMfa()
+@ApiTags('Pupil subjects')
+@ApiCookieAuth('sessionCookie')
+@ApiResponse({ status: 403, type: ApiError })
+@Controller('api/v1/pupils')
+export class PupilArchiveController {
+  constructor(private readonly pupils: PupilArchiveService) {}
+
+  @Get(':studentId/archive')
+  @Header('Cache-Control', NO_STORE)
+  @ApiParam({ name: 'studentId', type: String, format: 'uuid' })
+  @ApiOperation({
+    operationId: 'getPupilArchive',
+    summary: 'Whether the pupil is in the archive and what keeps them out of it',
+  })
+  @ApiOkResponse({ type: PupilArchiveDto })
+  get(@CurrentAccount() actor: AccountContext, @Param('studentId') studentId: string) {
+    return this.pupils.get(actor, studentId);
+  }
+  @Post(':studentId/archive')
+  @archiveCommand(
+    'pupil.archive',
+    'archivePupil',
+    'Take the pupil out of work; the history stays, the cabinet closes',
+  )
+  archive(
+    @CurrentTransaction() ctx: CriticalContext,
+    @Param('studentId') studentId: string,
+    @Body() body: ReturnSubjectDto,
+  ) {
+    return this.pupils.archive(ctx, studentId, body);
+  }
+  @Post(':studentId/restore')
+  @archiveCommand('pupil.restore', 'restorePupil', 'Bring the pupil back to the working list')
+  restore(
+    @CurrentTransaction() ctx: CriticalContext,
+    @Param('studentId') studentId: string,
+    @Body() body: ReturnSubjectDto,
+  ) {
+    return this.pupils.restore(ctx, studentId, body);
   }
 }

@@ -67,6 +67,69 @@ export const MAIL_FAILURE: Record<string, string> = {
 };
 export const LOCALE: Record<string, string> = { ru: 'на русском', ro: 'на румынском' };
 
+export const LEAD_STAGE: Record<string, Label> = {
+  NEW: of('Новая', 'blue'),
+  IN_PROGRESS: of('В работе', 'violet'),
+  TRIAL: of('Пробный урок', 'yellow'),
+  AWAITING_PAYMENT: of('Ждём оплату', 'coral'),
+  CONVERTED: of('Стал учеником', 'teal'),
+  LOST: of('Закрыта'),
+};
+export const LEAD_SOURCE: Record<string, string> = {
+  PHONE: 'Звонок',
+  MESSENGER: 'Мессенджер',
+  SITE: 'Сайт',
+  REFERRAL: 'Рекомендация',
+  OTHER: 'Другое',
+};
+export const LOST_REASON: Record<string, string> = {
+  NOT_INTERESTED: 'Передумали',
+  PRICE: 'Не подошла цена',
+  NO_CONTACT: 'Нет связи',
+  COMPETITOR: 'Выбрали другую школу',
+  SCHEDULE_MISMATCH: 'Не подошло расписание',
+  TRIAL_NO_SHOW: 'Не пришли на пробный',
+  OTHER: 'Другое',
+};
+export const TRIAL_OUTCOME: Record<string, Label> = {
+  PENDING: of('Ожидается', 'yellow'),
+  ATTENDED: of('Состоялся', 'teal'),
+  NO_SHOW: of('Не пришёл', 'coral'),
+  CANCELLED: of('Отменён'),
+};
+export const TASK_TYPE: Record<string, Label> = {
+  LEAD_FOLLOWUP: of('Связаться с заявкой', 'blue'),
+  ASSIGN_TEACHER: of('Подобрать преподавателя', 'violet'),
+  RESCHEDULE_REQUEST: of('Перенос урока', 'yellow'),
+  CHARGE_DISPUTE: of('Спор по занятию', 'coral'),
+  SUBSCRIPTION_EXPIRING: of('Период заканчивается', 'teal'),
+  GENERAL: of('Задача'),
+};
+export const TASK_STATUS: Record<string, Label> = {
+  OPEN: of('Ждёт', 'blue'),
+  IN_PROGRESS: of('В работе', 'yellow'),
+  RESOLVED: of('Сделано', 'teal'),
+  REJECTED: of('Отклонено'),
+};
+export const CHANNEL: Record<string, string> = {
+  CALL: 'Звонок',
+  WHATSAPP: 'WhatsApp',
+  TELEGRAM: 'Telegram',
+  MESSAGE: 'Сообщение',
+  EMAIL: 'Письмо',
+  OTHER: 'Другое',
+};
+export const CONTACT_RESULT: Record<string, Label> = {
+  REACHED: of('Поговорили', 'teal'),
+  NO_ANSWER: of('Не ответили', 'yellow'),
+  CALLBACK_REQUESTED: of('Просят перезвонить', 'blue'),
+  DECLINED: of('Отказались', 'coral'),
+  WRONG_CONTACT: of('Неверный контакт', 'coral'),
+  OTHER: of('Другое'),
+};
+export const options = (map: Record<string, string | Label>) =>
+  Object.entries(map).map(([code, x]) => [code, typeof x === 'string' ? x : x.text] as const);
+
 const DAY_NAMES = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 export const hoursText = (days: { day: number; opens: string; closes: string }[]) =>
   DAY_NAMES.map((name, index) => {

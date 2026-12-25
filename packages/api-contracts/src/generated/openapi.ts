@@ -3291,6 +3291,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pupils/{studentId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the pupil is in the archive and what keeps them out of it */
+        get: operations["getPupilArchive"];
+        put?: never;
+        /** Take the pupil out of work; the history stays, the cabinet closes */
+        post: operations["archivePupil"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pupils/{studentId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring the pupil back to the working list */
+        post: operations["restorePupil"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchases": {
         parameters: {
             query?: never;
@@ -5699,6 +5734,16 @@ export interface components {
             note?: string;
         };
         ApproveScheduleChangeDto: Record<string, never>;
+        ArchiveEventDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "ARCHIVED" | "RESTORED";
+            reason: string;
+            /** Format: date-time */
+            at: string;
+            author: string;
+        };
         AssessSkillDto: {
             /** @enum {string} */
             level: "NOT_STUDIED" | "FAMILIARIZING" | "PRACTICING" | "APPLYING";
@@ -8667,6 +8712,15 @@ export interface components {
             validDays?: number;
             /** @description How long papers with this text are kept. Without it the term is not decided yet */
             retentionYears?: number;
+        };
+        PupilArchiveDto: {
+            /** Format: uuid */
+            studentId: string;
+            /** Format: date-time */
+            archivedAt: string | null;
+            /** @description What to close first: subjects, lessons without a result, unchecked receipts, tasks, the open lead */
+            blockers: ("SUBJECTS" | "LESSONS" | "RECEIPTS" | "TASKS" | "LEAD")[];
+            history: components["schemas"]["ArchiveEventDto"][];
         };
         PupilSubjectDto: {
             /** Format: uuid */
@@ -25041,6 +25095,139 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getPupilArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                studentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PupilArchiveDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    archivePupil: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                studentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnSubjectDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PupilArchiveDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    restorePupil: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path: {
+                studentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnSubjectDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PupilArchiveDto"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

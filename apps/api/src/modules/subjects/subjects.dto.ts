@@ -80,3 +80,24 @@ export class PupilSubjectDto {
 export class PupilSubjectListDto {
   @ApiProperty({ type: [PupilSubjectDto] }) items!: PupilSubjectDto[];
 }
+export const ARCHIVE_BLOCKERS = ['SUBJECTS', 'LESSONS', 'RECEIPTS', 'TASKS', 'LEAD'] as const;
+export type ArchiveBlocker = (typeof ARCHIVE_BLOCKERS)[number];
+export class ArchiveEventDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ enum: ['ARCHIVED', 'RESTORED'] }) kind!: 'ARCHIVED' | 'RESTORED';
+  @ApiProperty() reason!: string;
+  @ApiProperty({ format: 'date-time' }) at!: string;
+  @ApiProperty() author!: string;
+}
+export class PupilArchiveDto {
+  @ApiProperty({ format: 'uuid' }) studentId!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) archivedAt!: string | null;
+  @ApiProperty({
+    enum: ARCHIVE_BLOCKERS,
+    isArray: true,
+    description:
+      'What to close first: subjects, lessons without a result, unchecked receipts, tasks, the open lead',
+  })
+  blockers!: ArchiveBlocker[];
+  @ApiProperty({ type: [ArchiveEventDto] }) history!: ArchiveEventDto[];
+}
