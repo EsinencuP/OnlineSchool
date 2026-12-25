@@ -4,7 +4,7 @@ import type { SchoolRequestOptions, ClientError } from '@online-school/api-contr
 import type { Result } from '@online-school/shared';
 import { read } from '../api/client';
 import { notify } from '../api/toasts';
-import { dayKey } from '../shared/format';
+import { dayKey, schoolIso } from '../shared/format';
 import { Badge } from '../shared/ui';
 import { label, type Label } from './labels';
 import { useUrl } from './url';
@@ -123,15 +123,9 @@ export function useMore(step = 25) {
   return { limit, more };
 }
 
-/** Input of type datetime-local, in the time of this computer. */
-export const localInput = (at: Date) =>
-  new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-
-/** A day chosen in a form as a moment: today means now, another day starts at midnight. */
+/** A day chosen in a form as a moment: today means now, another day starts at the school midnight. */
 export const dayStart = (day: string) =>
-  day === dayKey(new Date().toISOString())
-    ? new Date().toISOString()
-    : new Date(`${day}T00:00:00`).toISOString();
+  day === dayKey(new Date().toISOString()) ? new Date().toISOString() : schoolIso(day, '00:00');
 export const today = () => dayKey(new Date().toISOString());
 
 export const Mark = ({ map, code }: { map: Record<string, Label>; code: string }) => {

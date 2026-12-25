@@ -14,7 +14,7 @@ import { Circle, CircleCheck, CircleX } from 'lucide-react';
 import { useState } from 'react';
 import { useData } from '../../api/data';
 import { Segmented, SortTh, useSort } from '../../shared/analytics';
-import { fmtDateTime } from '../../shared/format';
+import { fmtDateTime, fromSchoolInput } from '../../shared/format';
 import { Avatar, Badge, Bar, Empty, Panel } from '../../shared/ui';
 import { Act, Area, Input, Select, type Values } from '../form';
 import { AVAILABILITY, CANDIDATE, CANDIDATE_STEP } from '../labels';
@@ -557,7 +557,7 @@ function StepForm({ of }: { of: CandidateDto }) {
           step: input.step as 'DOCUMENTS',
           passed: input.passed === 'yes',
           note: input.note ?? '',
-          heldAt: new Date(input.heldAt ?? '').toISOString(),
+          heldAt: fromSchoolInput(input.heldAt ?? ''),
         };
         return command.run(body, (o) => recordCandidateStep(of.id, body, o), 'Итог записан');
       }}

@@ -64,6 +64,21 @@ export const lei = (amount: string) => fmtMoney(amount, 'MDL');
 export const bani = (amount: string) => Math.round(Number(amount) * 100);
 export const fromBani = (sum: number) => (sum / 100).toFixed(2);
 
+/**
+ * What the lessons of a month are worth and who keeps what. `price` of the server also counts returned
+ * lessons, and `total` counts a correction by the day when it was made, so they cannot be subtracted.
+ */
+export function monthParts(of: CommissionMonthDto) {
+  if (of.truncated) return null;
+  const lines = of.lines.filter((x) => !x.reversed);
+  const add = (key: 'price' | 'amount') => lines.reduce((sum, x) => sum + bani(x[key]), 0);
+  const worth = add('price');
+  const fee = add('amount');
+  /** Corrections that belong to another month than the lesson itself. */
+  const moved = bani(of.total) - fee;
+  return { count: lines.length, worth, fee, kept: worth - fee, moved };
+}
+
 const REASON: Record<CommissionLineDto['reason'], { text: string; tone: Tone } | null> = {
   LESSON: null,
   NO_SHOW: { text: 'Ученик не пришёл', tone: 'yellow' },
@@ -73,7 +88,7 @@ const REASON: Record<CommissionLineDto['reason'], { text: string; tone: Tone } |
 
 export function commissionByPupil(lines: CommissionLineDto[]) {
   const sums = new Map<string, { sum: number; count: number }>();
-  for (const x of lines) {
+  for (const x of lines.filter((line) => !line.reversed)) {
     const row = sums.get(x.studentName) ?? { sum: 0, count: 0 };
     sums.set(x.studentName, { sum: row.sum + bani(x.amount), count: row.count + 1 });
   }

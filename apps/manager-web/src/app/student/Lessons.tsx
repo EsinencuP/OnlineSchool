@@ -9,6 +9,7 @@ import { CalendarClock, CircleCheck, CircleSlash, UserX } from 'lucide-react';
 import { useState } from 'react';
 import { useCommand } from '../../api/command';
 import { useData } from '../../api/data';
+import { byNumber } from '../../api/pages';
 import { Segmented } from '../../shared/analytics';
 import { dayKey, fmtDay, fmtTime, fmtWeekday, plural } from '../../shared/format';
 import { MiniCalendar } from '../../shared/MiniCalendar';
@@ -29,7 +30,9 @@ const groups = <T,>(items: T[], key: (x: T) => string) => {
   return [...map];
 };
 const useHistory = () =>
-  useData('student/lessons/history', (o) => getStudentLessonHistory({ pageSize: 100 }, o));
+  useData('student/lessons/history', (o) =>
+    byNumber((page) => getStudentLessonHistory({ page, pageSize: 100 }, o)),
+  );
 
 export function StudentLessons() {
   const now = useNow();

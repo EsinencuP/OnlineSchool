@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bani, monthParts } from '../app/commission';
 import { checkedServer } from './contract';
 import { directorRoutes } from './director';
 import { familyRoutes } from './families';
@@ -47,6 +48,14 @@ describe('the director side of the demo answers like the API', () => {
     const after = month(call, lesson.teacherId);
     expect(after.charged).toBe(before.charged);
     expect(Number(after.total)).toBeLessThan(Number(before.total));
+    // A returned lesson is worth nothing: the teacher keeps neither its price nor its share.
+    const [was, now] = [monthParts(before)!, monthParts(after)!];
+    const line = before.lines.find((x: { reversed: boolean; id: string }) =>
+      after.lines.some((y: { reversed: boolean; id: string }) => y.id === x.id && y.reversed),
+    );
+    expect(now.count).toBe(was.count - 1);
+    expect(was.worth - now.worth).toBe(bani(line.price));
+    expect(was.kept - now.kept).toBe(bani(line.price) - bani(line.amount));
     expect(call('GET', '/director/me').pending.dispute).toBe(items.length - 1);
   });
 

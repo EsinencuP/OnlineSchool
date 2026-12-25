@@ -1,14 +1,5 @@
-import { dayKey, hourOf } from '../../shared/format';
-
 const HALF_HOUR = 30 * 60_000;
 
-/** A clock time of the school as a moment, whatever zone the computer is in. */
-export function schoolIso(day: string, time: string) {
-  const guess = Date.parse(`${day}T${time}:00Z`);
-  const iso = new Date(guess).toISOString();
-  const wall = Date.parse(`${dayKey(iso)}T00:00:00Z`) + Math.round(hourOf(iso) * 60) * 60_000;
-  return new Date(guess - (wall - guess)).toISOString();
-}
 export const minutesOf = (x: { startsAt: string; endsAt: string }) =>
   Math.round((Date.parse(x.endsAt) - Date.parse(x.startsAt)) / 60_000);
 

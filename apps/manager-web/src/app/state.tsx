@@ -25,6 +25,14 @@ export function ProblemNote({ error, retry }: { error: Problem | undefined; retr
   );
 }
 
+export const Skeleton = ({ rows }: { rows: number }) => (
+  <div className="skeleton" role="status" aria-label="Загружаем данные">
+    {Array.from({ length: rows }, (_, i) => (
+      <i key={i} />
+    ))}
+  </div>
+);
+
 /** Loading, failure, stale and ready states of one piece of server data. */
 export function Ready<T>({
   of,
@@ -36,15 +44,7 @@ export function Ready<T>({
   rows?: number;
 }) {
   if (of.data === undefined)
-    return of.error ? (
-      <ProblemNote error={of.error} retry={of.reload} />
-    ) : (
-      <div className="skeleton" role="status" aria-label="Загружаем данные">
-        {Array.from({ length: rows }, (_, i) => (
-          <i key={i} />
-        ))}
-      </div>
-    );
+    return of.error ? <ProblemNote error={of.error} retry={of.reload} /> : <Skeleton rows={rows} />;
   return (
     <>
       {of.error && of.at && (

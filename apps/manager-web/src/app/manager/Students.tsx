@@ -322,12 +322,13 @@ function ContactFields({ of, named }: { of?: StudentCardDto; named?: boolean }) 
   return (
     <>
       {named && (
-        <Input name="fullName" label="Имя и фамилия" required minLength={2} maxLength={200} />
+        <Input name="fullName" label="Имя и фамилия" required minLength={2} maxLength={120} />
       )}
       <Input
         name="guardianName"
         label="Родитель"
-        maxLength={200}
+        minLength={2}
+        maxLength={120}
         defaultValue={of?.contacts.guardianName ?? ''}
       />
       <div className="form-row">
@@ -487,7 +488,9 @@ function Contacts({ of }: { of: StudentCardDto }) {
             phone: input.phone ?? null,
             email: input.email ?? null,
             managerNote: input.managerNote ?? null,
-            ...(input.guardianName ? { guardianName: input.guardianName } : {}),
+            ...((input.guardianName ?? '') !== (contacts.guardianName ?? '')
+              ? { guardianName: input.guardianName ?? null }
+              : {}),
           };
           return command.run(
             body,

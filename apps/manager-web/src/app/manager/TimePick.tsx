@@ -1,11 +1,18 @@
 import { getManagerTeacherAvailability, type TimeIntervalDto } from '@online-school/api-contracts';
 import { useState } from 'react';
 import { useData } from '../../api/data';
-import { dayKey, fmtDay, fmtTime, fmtWeekday, hourOf } from '../../shared/format';
+import {
+  dayKey,
+  fmtDay,
+  fmtTime,
+  fmtWeekday,
+  fromSchoolInput,
+  hourOf,
+  schoolInput,
+} from '../../shared/format';
 import { useNow } from '../../shared/now';
 import { Notice } from '../../shared/ui';
 import { Input, type Values } from '../form';
-import { localInput } from '../parts';
 import { Ready } from '../state';
 
 const MIN = 60_000;
@@ -30,7 +37,7 @@ export const startsIn = (free: TimeIntervalDto[], minutes: number, after: number
 
 /** The chosen moment, whichever way it was entered. */
 export const pickedTime = (input: Values) =>
-  input.startsAt ?? (input.startsLocal ? new Date(input.startsLocal).toISOString() : '');
+  input.startsAt ?? (input.startsLocal ? fromSchoolInput(input.startsLocal) : '');
 
 export function useFreeTime(teacherId: string) {
   // The window starts at the full hour, so that the request does not change every minute.
@@ -65,7 +72,7 @@ export function TimePick({
           label="Дата и время"
           type="datetime-local"
           required
-          min={localInput(new Date())}
+          min={schoolInput(new Date().toISOString())}
         />
         <button type="button" className="link" onClick={() => setByHand(false)}>
           Выбрать из свободного времени

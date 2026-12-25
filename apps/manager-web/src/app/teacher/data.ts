@@ -11,7 +11,6 @@ import {
   getTeacherSkillMap,
   getTeacherStudentOverview,
   getTeacherToday,
-  type ClientError,
   type TeacherEnrollmentDto,
   type TeacherHomeworkItemDto,
   type TeacherJournalItemDto,
@@ -19,37 +18,19 @@ import {
   type TeacherSkillDto,
   type TeacherTodayLessonDto,
 } from '@online-school/api-contracts';
-import { ok, type Result } from '@online-school/shared';
+import { ok } from '@online-school/shared';
 import { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { write, type Request } from '../../api/client';
 import { createCommand } from '../../api/command';
 import { refreshAll, useData } from '../../api/data';
+import { byCursor } from '../../api/pages';
 import type { Problem } from '../../api/errors';
 import { notify } from '../../api/toasts';
+import { schoolIso } from '../../shared/format';
 import type { Tone } from '../../shared/ui';
 import { addDays } from '../../shared/WeekGrid';
 import type { Label } from '../labels';
-import { schoolIso } from './hours';
-
-/** The API gives lists by pages; a queue of work is only useful as a whole. */
-async function allPages<T>(
-  page: (cursor: {
-    cursor?: string;
-  }) => Promise<Result<{ items: T[]; nextCursor: string | null }, ClientError>>,
-  most = 4,
-): Promise<Result<{ items: T[]; more: boolean }, ClientError>> {
-  const items: T[] = [];
-  let cursor: string | null = null;
-  for (let i = 0; i < most; i++) {
-    const result = await page(cursor ? { cursor } : {});
-    if (!result.ok) return result;
-    items.push(...result.value.items);
-    cursor = result.value.nextCursor;
-    if (!cursor) break;
-  }
-  return ok({ items, more: cursor !== null });
-}
 
 export const useMe = () => useData('teacher/me', (o) => getTeacherMe(o));
 
@@ -66,7 +47,7 @@ export const useSkills = (enrollmentId: string | null) =>
 /** Lessons without a result, the oldest deadline first. */
 export const useWaiting = () =>
   useData('teacher/journal/waiting', async (o) => {
-    const result = await allPages((cursor) =>
+    const result = await byCursor((cursor) =>
       getTeacherJournal({ state: 'AWAITING_REPORT', limit: 50, ...cursor }, o),
     );
     return result.ok ? ok(result.value.items.reverse()) : result;
@@ -82,22 +63,22 @@ export const useJournal = ({
   state?: TeacherJournalItemDto['state'];
 }) =>
   useData(`teacher/journal/${state ?? 'all'}/${size}/${pages}`, (o) =>
-    allPages(
+    byCursor(
       (cursor) => getTeacherJournal({ limit: size, ...(state && { state }), ...cursor }, o),
       pages,
     ),
   );
 export const useHomework = () =>
   useData('teacher/homework', (o) =>
-    allPages((cursor) => getTeacherHomework({ limit: 50, ...cursor }, o)),
+    byCursor((cursor) => getTeacherHomework({ limit: 50, ...cursor }, o)),
   );
 export const useCheckpoints = () =>
   useData('teacher/checkpoints', (o) =>
-    allPages((cursor) => getTeacherCheckpoints({ limit: 50, ...cursor }, o)),
+    byCursor((cursor) => getTeacherCheckpoints({ limit: 50, ...cursor }, o)),
   );
 export const useLibrary = () =>
   useData('teacher/materials', (o) =>
-    allPages((cursor) => getTeacherMaterials({ limit: 50, ...cursor }, o)),
+    byCursor((cursor) => getTeacherMaterials({ limit: 50, ...cursor }, o)),
   );
 
 export const useLesson = (lessonId: string | null) =>

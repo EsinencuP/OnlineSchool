@@ -17,6 +17,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useCommand } from '../../api/command';
 import { useData } from '../../api/data';
+import { byNumber } from '../../api/pages';
 import { relative } from '../../shared/format';
 import { useNow } from '../../shared/now';
 import { Empty, type Tone } from '../../shared/ui';
@@ -47,7 +48,7 @@ const target = (x: NotificationItemDto) => {
 export function StudentNotifications() {
   const now = useNow();
   const list = useData('student/notifications', (o) =>
-    getStudentNotifications({ pageSize: 50 }, o),
+    byNumber((page) => getStudentNotifications({ page, pageSize: 50 }, o), 4),
   );
   const { run, busy } = useCommand();
   const navigate = useNavigate();

@@ -12,6 +12,7 @@ import {
   CommissionLines,
   fromBani,
   lei,
+  monthParts,
   MonthNav,
   ofMonth,
   PointScales,
@@ -40,7 +41,7 @@ export function TeacherCommission() {
 
 function Month({ of, open }: { of: CommissionMonthDto; open: boolean }) {
   const next = shiftMonth(of.month, 1);
-  const kept = fromBani(bani(of.price) - bani(of.total));
+  const parts = monthParts(of);
   return (
     <>
       <div className="commission-top">
@@ -55,32 +56,46 @@ function Month({ of, open }: { of: CommissionMonthDto; open: boolean }) {
         </section>
         <section className="card section">
           <h2>Из чего складывается</h2>
-          <ShareBar
-            label="Доля преподавателя и комиссия академии"
-            parts={[
-              {
-                key: 'kept',
-                label: 'Остаётся вам',
-                value: bani(kept),
-                color: 'var(--yellow-tile)',
-                display: lei(kept),
-              },
-              {
-                key: 'due',
-                label: 'Комиссия',
-                value: Math.max(0, bani(of.total)),
-                color: 'var(--teal-tile)',
-                display: lei(of.total),
-              },
-            ]}
-          />
+          {parts && (
+            <ShareBar
+              label="Доля преподавателя и комиссия академии"
+              parts={[
+                {
+                  key: 'kept',
+                  label: 'Остаётся вам',
+                  value: parts.kept,
+                  color: 'var(--yellow-tile)',
+                  display: lei(fromBani(parts.kept)),
+                },
+                {
+                  key: 'due',
+                  label: 'Комиссия',
+                  value: parts.fee,
+                  color: 'var(--teal-tile)',
+                  display: lei(fromBani(parts.fee)),
+                },
+              ]}
+            />
+          )}
           <p>
-            Подтверждённые занятия стоят <b className="num">{lei(of.price)}</b>. Семьи платят вам
-            напрямую, а комиссию вы переводите академии сами.
+            {parts && (
+              <>
+                Подтверждённые занятия стоят <b className="num">{lei(fromBani(parts.worth))}</b>
+                .{' '}
+              </>
+            )}
+            Семьи платят вам напрямую, а комиссию вы переводите академии сами.
           </p>
           {bani(of.corrected) !== 0 && (
             <p>
               Исправления за месяц: <b className="num">{lei(of.corrected)}</b>, они уже учтены.
+            </p>
+          )}
+          {parts && parts.moved !== 0 && (
+            <p>
+              Сумма перевода {parts.moved > 0 ? 'больше' : 'меньше'} комиссии за эти занятия на{' '}
+              <b className="num">{lei(fromBani(Math.abs(parts.moved)))}</b>: исправление входит в
+              тот месяц, когда его сделали, а не в месяц урока.
             </p>
           )}
         </section>

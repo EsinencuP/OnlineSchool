@@ -37,6 +37,23 @@ export const dayKey = (iso: string) => {
   return `${get('year')}-${get('month')}-${get('day')}`;
 };
 
+/** The clock of the school at this moment, as if it were UTC. */
+const wallOf = (at: number) => {
+  const iso = new Date(at).toISOString();
+  return Date.parse(`${dayKey(iso)}T00:00:00Z`) + Math.round(hourOf(iso) * 60) * 60_000;
+};
+/** A clock time of the school as a moment, whatever zone the computer is in. */
+export function schoolIso(day: string, time: string) {
+  const wall = Date.parse(`${day}T${time}:00Z`);
+  // The second step corrects the hours next to the change of the clock.
+  const near = wall - (wallOf(wall) - wall);
+  return new Date(near - (wallOf(near) - wall)).toISOString();
+}
+/** Value of an input of type datetime-local for a moment, and back. */
+export const schoolInput = (iso: string) => `${dayKey(iso)}T${hourFmt.format(new Date(iso))}`;
+export const fromSchoolInput = (value: string) =>
+  schoolIso(value.slice(0, 10), value.slice(11, 16));
+
 export function relative(iso: string, nowIso: string): string {
   const diffMin = Math.round((new Date(iso).getTime() - new Date(nowIso).getTime()) / 60000);
   const abs = Math.abs(diffMin);

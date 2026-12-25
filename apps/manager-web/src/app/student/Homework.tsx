@@ -11,7 +11,7 @@ import { ArrowRight, Download, FileText } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { write } from '../../api/client';
-import { createCommand, useCommand } from '../../api/command';
+import { useCommand } from '../../api/command';
 import { Segmented } from '../../shared/analytics';
 import { fmtDateTime, fmtTime } from '../../shared/format';
 import { useNow } from '../../shared/now';
@@ -191,22 +191,37 @@ function useDraft(homeworkId: string, text: string, initial: string) {
   const saved = useRef(initial);
   const latest = useRef(text);
   latest.current = text;
-  const send = useRef<ReturnType<typeof createCommand>>();
-  send.current ??= createCommand(write);
+  const running = useRef(false);
+  const again = useRef(false);
   const save = useCallback(async () => {
+    // A text typed while the previous one is on its way goes right after it, even from a closed page.
+    if (running.current) return void (again.current = true);
     const content = latest.current;
     if (content === saved.current) return;
-    const result = await send.current!(content, (o) =>
-      saveStudentHomeworkDraft(homeworkId, { content }, o),
+    running.current = true;
+    // The last text simply replaces the one before it, so a lost answer holds nothing back.
+    const result = await write(
+      (o) => saveStudentHomeworkDraft(homeworkId, { content }, o),
+      crypto.randomUUID(),
     );
-    if (result?.ok) saved.current = content;
-    if (result) setState(result.ok ? { at: new Date().toISOString() } : { failed: true });
+    running.current = false;
+    if (result.ok) saved.current = content;
+    setState(result.ok ? { at: new Date().toISOString() } : { failed: true });
+    if (!again.current) return;
+    again.current = false;
+    void save();
   }, [homeworkId]);
   useEffect(() => {
     if (text === saved.current) return;
     const timer = setTimeout(() => void save(), 1200);
     return () => clearTimeout(timer);
   }, [text, save]);
+  const { failed } = state;
+  useEffect(() => {
+    if (!failed) return;
+    const timer = setInterval(() => void save(), 10_000);
+    return () => clearInterval(timer);
+  }, [failed, save]);
   useEffect(() => () => void save(), [save]);
   return {
     state,
@@ -250,7 +265,7 @@ function Answer({ of }: { of: HomeworkItemDto }) {
         />
         <span className="hint" role="status">
           {draft.state.failed
-            ? 'Черновик не сохранился. Проверь интернет.'
+            ? 'Черновик пока не сохранён. Проверь интернет, попробуем ещё раз сами.'
             : draft.state.at
               ? `Черновик сохранён в ${fmtTime(draft.state.at)}`
               : 'Черновик сохраняется сам'}

@@ -351,7 +351,7 @@ function Contact({ lead }: { lead: LeadDto }) {
               ...(input.guardianName ? { guardianName: input.guardianName } : {}),
               ...(input.phone ? { phone: input.phone } : {}),
               ...(input.email ? { email: input.email } : {}),
-              ...(input.comment ? { comment: input.comment } : {}),
+              ...(input.comment || lead.comment ? { comment: input.comment ?? '' } : {}),
               ...(input.grade ? { grade: Number(input.grade) } : {}),
               ...(input.subjectId && input.subjectId !== lead.subjectId
                 ? { subjectId: input.subjectId }
@@ -372,6 +372,10 @@ function Contact({ lead }: { lead: LeadDto }) {
     </Section>
   );
 }
+
+/** The server replaces these fields of a request but never empties them, so the form says it at once. */
+const kept = (value: string | number | null | undefined) =>
+  value ? { required: true, hint: 'Можно заменить, но не убрать' } : {};
 
 function LeadFields({
   of,
@@ -411,9 +415,16 @@ function LeadFields({
           type="tel"
           placeholder="+373…"
           pattern="\+?[0-9 \(\)\-]{6,20}"
+          {...kept(of?.phone)}
           defaultValue={of?.phone ?? ''}
         />
-        <Input name="email" label="Почта" type="email" defaultValue={of?.email ?? ''} />
+        <Input
+          name="email"
+          label="Почта"
+          type="email"
+          {...kept(of?.email)}
+          defaultValue={of?.email ?? ''}
+        />
       </div>
       <div className="form-row">
         <Select
@@ -431,6 +442,7 @@ function LeadFields({
             type="number"
             min={1}
             max={11}
+            {...kept(of?.grade)}
             defaultValue={of?.grade ?? ''}
           />
         )}

@@ -23,7 +23,7 @@ export function TeacherJournal() {
   const pupil = get('student');
   const state = STATES.find((x) => x === get('state'));
   const journal = useJournal({
-    ...(pupil ? { size: 50, pages: 4 } : { size: 20, pages }),
+    ...(pupil ? { size: 50, pages: pages * 4 } : { size: 20, pages }),
     ...(state && { state }),
   });
   // The rows stay in place while the next page is on its way.
@@ -101,7 +101,13 @@ export function TeacherJournal() {
                 ) : (
                   <Empty
                     mood="search"
-                    title={pupil || state ? 'Таких уроков нет' : 'Прошедших уроков пока нет'}
+                    title={
+                      more
+                        ? 'Среди недавних уроков таких нет'
+                        : pupil || state
+                          ? 'Таких уроков нет'
+                          : 'Прошедших уроков пока нет'
+                    }
                   >
                     {(pupil || state) && (
                       <button
@@ -114,14 +120,14 @@ export function TeacherJournal() {
                     )}
                   </Empty>
                 )}
-                {more && !pupil && (
+                {more && (
                   <button
                     type="button"
                     className="btn btn-ghost back"
                     disabled={!journal.data}
                     onClick={() => setPages(pages + 1)}
                   >
-                    Показать ещё
+                    {pupil ? 'Искать в более ранних' : 'Показать ещё'}
                   </button>
                 )}
               </>

@@ -21,7 +21,15 @@ import { useCommand } from '../../api/command';
 import { useData } from '../../api/data';
 import type { Problem } from '../../api/errors';
 import { notify } from '../../api/toasts';
-import { dayKey, fmtDateTime, fmtDay, fmtTime, hourOf, plural } from '../../shared/format';
+import {
+  dayKey,
+  fmtDateTime,
+  fmtDay,
+  fmtTime,
+  hourOf,
+  plural,
+  schoolIso,
+} from '../../shared/format';
 import { usePhone } from '../../shared/media';
 import { useNow } from '../../shared/now';
 import { subjectArt } from '../../shared/subjects';
@@ -32,7 +40,7 @@ import { PageHead } from '../parts';
 import { ProblemNote, Ready } from '../state';
 import { useUrl } from '../url';
 import { useFreeHours, useHere, useSteps, useWaiting, useWeek } from './data';
-import { schoolIso, subtract, type Piece } from './hours';
+import { subtract, type Piece } from './hours';
 import { span, when } from './parts';
 
 const noon = (day: string) => `${day}T10:00:00Z`;

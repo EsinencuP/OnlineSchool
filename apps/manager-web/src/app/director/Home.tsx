@@ -6,7 +6,7 @@ import { Chart } from '../../shared/Chart';
 import { dayKey, fmtDate, fmtDayLong, plural } from '../../shared/format';
 import { useNow } from '../../shared/now';
 import { Avatar, Badge } from '../../shared/ui';
-import { bani, fromBani, lei, monthShort, useMonth } from '../commission';
+import { bani, fromBani, lei, monthParts, monthShort, useMonth } from '../commission';
 import { useFailedMail } from '../FailedMail';
 import { AVAILABILITY } from '../labels';
 import { Mark, PageHead } from '../parts';
@@ -31,7 +31,8 @@ export function DirectorHome() {
   const mail = useFailedMail();
   const broken =
     queues.data && mail.data ? queues.data.outbox.dead + mail.data.items.length : undefined;
-  const lessons = months.data && sum(months.data.map((x) => x.lines.length));
+  const lessons =
+    months.data && sum(months.data.map((x) => monthParts(x)?.count ?? x.lines.length));
   return (
     <>
       <PageHead title="Обзор" text={fmtDayLong(now)} />

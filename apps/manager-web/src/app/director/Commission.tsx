@@ -17,6 +17,7 @@ import {
   fromBani,
   lei,
   monthName,
+  monthParts,
   MonthNav,
   monthShort,
   ofMonth,
@@ -33,8 +34,12 @@ import { teachersOf, useAcademyCommission, useStaff, type TeacherMonth } from '.
 import { FinanceTabs } from './FinanceTabs';
 
 const sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
-const total = (all: TeacherMonth[], field: 'price' | 'charged' | 'corrected' | 'total') =>
+const total = (all: TeacherMonth[], field: 'corrected' | 'total') =>
   fromBani(sum(all.map((x) => bani(x[field]))));
+
+/** Lessons that were given back to the family are worth nothing here. */
+const worthOf = (x: TeacherMonth) => monthParts(x)?.worth ?? null;
+const worthText = (sum: number | null) => (sum === null ? '—' : lei(fromBani(sum)));
 
 /** Questions of the page: how much the teachers owe for a month, from whom and for which lessons. */
 export function Commission() {
@@ -77,13 +82,17 @@ export function Commission() {
 function Sum({ of, month, open }: { of: TeacherMonth[]; month: string; open: boolean }) {
   const next = shiftMonth(month, 1);
   const corrected = total(of, 'corrected');
+  const worth = of.map(worthOf);
   return (
     <section className="tile tone-teal commission-sum">
       <h2>{open ? 'Начислено на сегодня' : `Начислено за ${monthShort(month)}`}</h2>
       <b className="big num">{lei(total(of, 'total'))}</b>
       <div>
         <p>
-          Занятия стоили семьям <b className="num">{lei(total(of, 'price'))}</b>
+          Занятия стоили семьям{' '}
+          <b className="num">
+            {worthText(worth.includes(null) ? null : sum(worth.map((x) => x ?? 0)))}
+          </b>
           {bani(corrected) !== 0 && (
             <>
               , исправления за месяц <b className="num">{lei(corrected)}</b> уже учтены
@@ -163,8 +172,8 @@ function Growth({
 type Column = 'name' | 'lessons' | 'price' | 'share' | 'total';
 const VALUE: Record<Column, (x: TeacherMonth) => string | number | null> = {
   name: (x) => x.teacherName,
-  lessons: (x) => x.lines.length,
-  price: (x) => bani(x.price),
+  lessons: (x) => monthParts(x)?.count ?? x.lines.length,
+  price: worthOf,
   share: (x) => (x.points ? bani(x.points.share) : null),
   total: (x) => bani(x.total),
 };
@@ -196,7 +205,7 @@ function Teachers({ of, open }: { of: TeacherMonth[]; open: (id: string) => void
                 Занятий
               </SortTh>
               <SortTh k="price" sort={sort} onSort={toggle} align="r">
-                Заплатили семьи
+                Стоили семьям
               </SortTh>
               <SortTh k="share" sort={sort} onSort={toggle} align="r">
                 Доля с урока
@@ -216,11 +225,10 @@ function Teachers({ of, open }: { of: TeacherMonth[]; open: (id: string) => void
                   </span>
                 </td>
                 <td data-label="Занятий" className="r num">
-                  {x.lines.length}
-                  {x.truncated && '+'}
+                  {monthParts(x)?.count ?? `${x.lines.length}+`}
                 </td>
-                <td data-label="Заплатили семьи" className="r num">
-                  {lei(x.price)}
+                <td data-label="Стоили семьям" className="r num">
+                  {worthText(worthOf(x))}
                 </td>
                 <td data-label="Доля с урока" className="r num">
                   {x.points ? lei(x.points.share) : '—'}
@@ -254,8 +262,8 @@ function TeacherWindow({
           <b className="big num">{lei(of.total)}</b>
           <Facts
             of={[
-              ['Заплатили семьи', lei(of.price)],
-              ['Остаётся преподавателю', lei(fromBani(bani(of.price) - bani(of.total)))],
+              ['Занятия стоили семьям', worthText(worthOf(of))],
+              ['Остаётся преподавателю', worthText(monthParts(of)?.kept ?? null)],
               ['Начислено', lei(of.charged)],
               ['Исправления', bani(of.corrected) ? lei(of.corrected) : 'не было'],
             ]}

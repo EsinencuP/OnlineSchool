@@ -10,11 +10,11 @@ import { Phone } from 'lucide-react';
 import { useState } from 'react';
 import type { Command } from '../../api/command';
 import { useData } from '../../api/data';
-import { fmtDateTime } from '../../shared/format';
+import { fmtDateTime, fromSchoolInput, schoolInput } from '../../shared/format';
 import { Badge } from '../../shared/ui';
 import { Act, Area, Input, Select, type Values } from '../form';
 import { CHANNEL, CONTACT_RESULT, label, options } from '../labels';
-import { localInput, Section, useMore } from '../parts';
+import { Section, useMore } from '../parts';
 import { Ready } from '../state';
 
 type Subject = Pick<RecordContactDto, 'leadId' | 'studentId' | 'teacherId'>;
@@ -91,7 +91,7 @@ export function ContactLog({ about, taskId }: { about: Subject; taskId?: string 
       result: input.result as RecordContactDto['result'],
       summary: input.summary ?? '',
       ...(input.nextAction ? { nextAction: input.nextAction } : {}),
-      ...(input.occurredAt ? { occurredAt: new Date(input.occurredAt).toISOString() } : {}),
+      ...(input.occurredAt ? { occurredAt: fromSchoolInput(input.occurredAt) } : {}),
     };
     return command.run(body, (o) => recordManagerContact(body, o), 'Разговор записан');
   };
@@ -178,8 +178,8 @@ function Fields({ of }: { of?: ContactDto }) {
         name="occurredAt"
         label="Когда"
         type="datetime-local"
-        max={localInput(new Date())}
-        defaultValue={of ? localInput(new Date(of.occurredAt)) : ''}
+        max={schoolInput(new Date().toISOString())}
+        defaultValue={of ? schoolInput(of.occurredAt) : ''}
         hint={of ? undefined : 'Пусто — сейчас'}
       />
     </>

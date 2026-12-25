@@ -6,6 +6,7 @@ import {
 import { Download, FileText, Headphones, Image, Search, Video } from 'lucide-react';
 import { useState } from 'react';
 import { useData } from '../../api/data';
+import { byNumber } from '../../api/pages';
 import { fmtDate } from '../../shared/format';
 import { subjectArt } from '../../shared/subjects';
 import { Empty } from '../../shared/ui';
@@ -25,7 +26,9 @@ export const fileSize = (bytes: number) =>
     : `${Math.max(1, Math.round(bytes / 1000))} КБ`;
 
 export function StudentMaterials() {
-  const materials = useData('student/materials', (o) => getStudentMaterials({ pageSize: 100 }, o));
+  const materials = useData('student/materials', (o) =>
+    byNumber((page) => getStudentMaterials({ page, pageSize: 100 }, o)),
+  );
   const [subject, setSubject] = useState<string>();
   const [query, setQuery] = useState('');
   const all = materials.data?.items ?? [];

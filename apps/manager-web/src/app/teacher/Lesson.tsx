@@ -20,12 +20,21 @@ import { Link } from 'react-router-dom';
 import { useCommand } from '../../api/command';
 import { useData } from '../../api/data';
 import { Segmented } from '../../shared/analytics';
-import { dayKey, fmtDateTime, fmtDay, fmtTime, plural, relative } from '../../shared/format';
+import {
+  dayKey,
+  fmtDateTime,
+  fmtDay,
+  fmtTime,
+  fromSchoolInput,
+  plural,
+  relative,
+  schoolInput,
+  schoolIso,
+} from '../../shared/format';
 import { useNow } from '../../shared/now';
 import { subjectArt } from '../../shared/subjects';
 import { Badge, Empty, Panel, SubjectSign } from '../../shared/ui';
 import { Area, Form, Input } from '../form';
-import { localInput } from '../parts';
 import { Ready } from '../state';
 import { useUrl } from '../url';
 import {
@@ -40,7 +49,7 @@ import {
   useSkills,
 } from './data';
 import { HomeworkForm } from './GiveHomework';
-import { minutesOf, schoolIso } from './hours';
+import { minutesOf } from './hours';
 import { dayWord, Deadline, LessonState, SkillStrip, span, WorkState } from './parts';
 import { PupilMaterials } from './PupilMaterials';
 import { SkillsEditor } from './Skills';
@@ -147,7 +156,6 @@ function AskSchedule({ of, now }: { of: TeacherLessonCardDto; now: string }) {
   const [kind, setKind] = useState<keyof typeof ASK>('move');
   const command = useCommand();
   const late = Date.parse(of.startsAt) - Date.parse(now) < 48 * 3600_000;
-  const start = new Date(of.startsAt);
   if (!open)
     return (
       <button type="button" className="btn btn-ghost ask-open" onClick={() => setOpen(true)}>
@@ -180,15 +188,15 @@ function AskSchedule({ of, now }: { of: TeacherLessonCardDto; now: string }) {
           </button>
         }
         submit={async (input) => {
-          const from = kind === 'move' && input.at ? new Date(input.at) : undefined;
+          const from = kind === 'move' && input.at ? fromSchoolInput(input.at) : undefined;
           const body = {
             lessonId: of.lessonId,
             // The API has no kind of a request, so the first words name it.
             reason: `${kind === 'move' ? 'Перенос' : 'Отмена'}. ${input.reason ?? ''}`,
             ...(from
               ? {
-                  requestedStartAt: from.toISOString(),
-                  requestedEndAt: new Date(from.getTime() + minutesOf(of) * 60_000).toISOString(),
+                  requestedStartAt: from,
+                  requestedEndAt: new Date(Date.parse(from) + minutesOf(of) * 60_000).toISOString(),
                 }
               : {}),
           };
@@ -207,8 +215,10 @@ function AskSchedule({ of, now }: { of: TeacherLessonCardDto; now: string }) {
             name="at"
             type="datetime-local"
             label="Когда вам удобно"
-            min={localInput(new Date())}
-            defaultValue={localInput(new Date(start.getTime() + 24 * 3600_000))}
+            min={schoolInput(now)}
+            defaultValue={schoolInput(
+              new Date(Date.parse(of.startsAt) + 24 * 3600_000).toISOString(),
+            )}
             hint={`Урок длится ${minutesOf(of)} минут. Новое время станет верным, когда его согласует менеджер.`}
           />
         )}

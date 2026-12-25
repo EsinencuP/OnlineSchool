@@ -5,9 +5,10 @@ import {
   type FamilyReceiptDto,
   type PurchaseDto,
 } from '@online-school/api-contracts';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../api/data';
+import { byNumber } from '../api/pages';
 import { Segmented } from '../shared/analytics';
 import { fmtDate, fmtMoney, relative } from '../shared/format';
 import { useNow } from '../shared/now';
@@ -28,6 +29,11 @@ const STATES = {
 
 export const useReceipts = (state: FamilyReceiptDto['state'], page = 1) =>
   useData(`family-receipts?${state}&${page}`, (o) => listFamilyReceipts({ state, page }, o));
+/** A queue of work has to know every receipt, not only the first page. */
+export const useAllReceipts = (state: FamilyReceiptDto['state']) =>
+  useData(`family-receipts?${state}&all`, (o) =>
+    byNumber((page) => listFamilyReceipts({ state, page }, o)),
+  );
 const useWaiting = (page = 1) =>
   useData(`purchases?open&${page}`, (o) => listPurchases({ scope: 'OPEN', page }, o));
 
@@ -123,6 +129,13 @@ function Pages({
   );
 }
 
+/** The last record of the last page has just been done: show the page before it. */
+function StepBack({ total, size, go }: { total: number; size: number; go: (n: number) => void }) {
+  const last = Math.max(1, Math.ceil(total / size));
+  useEffect(() => go(last), [go, last]);
+  return null;
+}
+
 function Receipts({
   state,
   open,
@@ -185,6 +198,8 @@ function Receipts({
             </div>
             <Pages page={page} total={total} size={pageSize} go={setPage} />
           </>
+        ) : page > 1 ? (
+          <StepBack total={total} size={pageSize} go={setPage} />
         ) : (
           <Empty
             mood={state === 'CHECKING' || state === 'QUESTION' ? 'done' : 'search'}
@@ -253,6 +268,8 @@ function Waiting({ open }: { open: (id: string) => void }) {
             </div>
             <Pages page={page} total={total} size={pageSize} go={setPage} />
           </>
+        ) : page > 1 ? (
+          <StepBack total={total} size={pageSize} go={setPage} />
         ) : (
           <Empty mood="done" title="Все оплатили" text="Неоплаченных покупок нет." />
         )

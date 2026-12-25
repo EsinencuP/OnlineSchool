@@ -21,7 +21,7 @@ import {
 } from '@online-school/api-contracts';
 import { useData } from '../../api/data';
 import { Segmented } from '../../shared/analytics';
-import { dayKey, fmtDay, fmtMoney, plural } from '../../shared/format';
+import { dayKey, fmtDay, fmtMoney, plural, schoolIso } from '../../shared/format';
 import { Badge, Bar, Empty, Notice, SubjectSign } from '../../shared/ui';
 import { Act, Area, Input, Select } from '../form';
 import {
@@ -41,11 +41,9 @@ import { useUrl } from '../url';
 type Tab = 'prices' | 'subjects' | 'hours' | 'operator' | 'texts' | 'papers';
 const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 const categories = Object.entries(CATEGORY);
-/** A chosen day starts at midnight of this computer, today means right now. */
+/** A chosen day starts at the school midnight, today means right now. */
 const from = (day: string | undefined) =>
-  day && day > dayKey(new Date().toISOString())
-    ? { validFrom: new Date(`${day}T00:00:00`).toISOString() }
-    : {};
+  day && day > dayKey(new Date().toISOString()) ? { validFrom: schoolIso(day, '00:00') } : {};
 
 /** Question of the screen: by which rules the academy works now and from which date they change. */
 export function Settings() {
@@ -583,7 +581,7 @@ function Texts() {
             kind: input.kind as PublishContractRevisionDto['kind'],
             revision: input.revision ?? '',
             locale: input.locale as 'ru',
-            publishedAt: new Date(`${input.publishedOn}T00:00:00`).toISOString(),
+            publishedAt: schoolIso(input.publishedOn ?? '', '00:00'),
             ...(input.documentId ? { documentId: input.documentId } : {}),
             ...(marks.length ? { marks, requiredMarks: marks } : {}),
           };

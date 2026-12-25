@@ -1,10 +1,9 @@
 import { issueTeacherHomework, type TeacherEnrollmentDto } from '@online-school/api-contracts';
 import { useState } from 'react';
 import { useCommand } from '../../api/command';
-import { fmtDateTime, plural } from '../../shared/format';
+import { fmtDateTime, fromSchoolInput, plural, schoolInput } from '../../shared/format';
 import { Avatar, Panel } from '../../shared/ui';
 import { Area, Check, Form, Input, Select } from '../form';
-import { localInput } from '../parts';
 import { Ready } from '../state';
 import { Files, type PickedFile } from '../upload';
 import { useEnrollments, useLibrary } from './data';
@@ -26,12 +25,14 @@ export function HomeworkForm({
   const library = useLibrary();
   const [files, setFiles] = useState<PickedFile[]>([]);
   const [round, setRound] = useState(0);
+  // Only a typed term is kept here: the suggested one follows the choice of pupils.
+  const [due, setDue] = useState<string>();
   const next = to.length === 1 ? to[0]!.nextLessonAt : null;
   const known = library.data?.items.filter((x) => x.status === 'VERIFIED') ?? [];
   const free = known.filter((x) => !files.some((f) => f.id === x.fileId));
   return (
     <Form
-      key={`${round}-${next ?? ''}`}
+      key={round}
       command={command}
       button={to.length > 1 ? `Выдать ${to.length} ученикам` : 'Выдать задание'}
       disabled={!to.length}
@@ -40,13 +41,14 @@ export function HomeworkForm({
           enrollmentIds: to.map((x) => x.enrollmentId),
           title: input.title ?? '',
           description: input.description ?? '',
-          ...(input.dueAt ? { dueAt: new Date(input.dueAt).toISOString() } : {}),
+          ...(input.dueAt ? { dueAt: fromSchoolInput(input.dueAt) } : {}),
           ...(lessonId ? { lessonId } : {}),
           ...(files.length ? { attachmentFileIds: files.map((x) => x.id) } : {}),
         };
         if (!(await command.run(body, (o) => issueTeacherHomework(body, o), 'Задание выдано')))
           return;
         setFiles([]);
+        setDue(undefined);
         setRound(round + 1);
         onDone?.();
       }}
@@ -70,10 +72,11 @@ export function HomeworkForm({
         name="dueAt"
         type="datetime-local"
         label="Сдать до"
-        min={localInput(new Date())}
-        defaultValue={next ? localInput(new Date(next)) : ''}
+        min={schoolInput(new Date().toISOString())}
+        value={due ?? (next ? schoolInput(next) : '')}
+        onChange={(e) => setDue(e.target.value)}
         hint={
-          next
+          next && due === undefined
             ? `Предложили начало следующего урока, ${fmtDateTime(next)}.`
             : 'Можно оставить пустым, тогда срока не будет.'
         }

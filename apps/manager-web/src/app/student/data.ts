@@ -8,6 +8,7 @@ import {
   type SkillDto,
 } from '@online-school/api-contracts';
 import { useData } from '../../api/data';
+import { byNumber } from '../../api/pages';
 import type { Tone } from '../../shared/ui';
 
 /** Requests shared by several pages: one key means one answer for the whole cabinet. */
@@ -24,10 +25,14 @@ export function usePlanned() {
   };
 }
 export const useHomework = () =>
-  useData('student/homework', (o) => getStudentHomework({ pageSize: 100 }, o));
+  useData('student/homework', (o) =>
+    byNumber((page) => getStudentHomework({ page, pageSize: 100 }, o)),
+  );
 export const useSkillMaps = () => useData('student/skills', (o) => getStudentSkillMaps({}, o));
 export const useReports = () =>
-  useData('student/reports', (o) => getStudentReports({ pageSize: 50 }, o));
+  useData('student/reports', (o) =>
+    byNumber((page) => getStudentReports({ page, pageSize: 50 }, o)),
+  );
 export const useSubjects = () => useData('student/subjects', (o) => getStudentSubjects(o));
 
 export type Level = SkillDto['status'];

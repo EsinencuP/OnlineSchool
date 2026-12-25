@@ -7,6 +7,7 @@ import {
 import { Minus, Pause, Play, Plus } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useData } from '../../api/data';
+import { byNumber } from '../../api/pages';
 import { fmtDate, fmtMoney, plural } from '../../shared/format';
 import { subjectArt } from '../../shared/subjects';
 import { Badge, Empty, Notice } from '../../shared/ui';
@@ -75,10 +76,10 @@ function Period({ of }: { of: StudentSubjectDto }) {
   const scope = id ? { subscriptionId: id } : {};
   const plan = useData(id ? `student/plan/${id}` : null, (o) => getStudentSubscription(scope, o));
   const ledger = useData(id ? `student/ledger/${id}` : null, (o) =>
-    getStudentSubscriptionLedger({ ...scope, pageSize: 50 }, o),
+    byNumber((page) => getStudentSubscriptionLedger({ ...scope, page, pageSize: 50 }, o)),
   );
   const payments = useData(id ? `student/payments/${id}` : null, (o) =>
-    getStudentSubscriptionPayments({ ...scope, pageSize: 20 }, o),
+    byNumber((page) => getStudentSubscriptionPayments({ ...scope, page, pageSize: 20 }, o)),
   );
   const { tone, icon } = subjectArt(of.subjectName);
   if (!id)

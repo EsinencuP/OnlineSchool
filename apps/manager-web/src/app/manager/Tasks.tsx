@@ -126,7 +126,7 @@ function Queue({ closed }: { closed: boolean }) {
     x.leadId && !closed ? navigate(taskLink(x)) : url.set({ task: x.taskId });
   const take = async (x: ManagerTaskDto) => {
     const body = { version: x.version };
-    await claim.run(body, (o) => claimManagerTask(x.taskId, body, o), 'Задача у вас');
+    await claim.run([x.taskId, body], (o) => claimManagerTask(x.taskId, body, o), 'Задача у вас');
   };
   return (
     <>

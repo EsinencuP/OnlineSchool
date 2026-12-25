@@ -4,19 +4,22 @@ import {
   type RequestContractDocumentDto,
 } from '@online-school/api-contracts';
 import { FileText, Paperclip, X } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { Request } from '../api/client';
 import { useCommand } from '../api/command';
 import { Input } from './form';
 import { ProblemNote } from './state';
 
+const WAIT = 'Подождите, файл ещё загружается.';
 const LOST = 'Файл не загрузился. Проверьте связь и выберите его ещё раз.';
 
 /** Asks for an address, sends the file straight to the storage and has the server check it. */
 export function useUpload() {
   const command = useCommand();
   const [text, setText] = useState<string>();
-  const send = async <T, R>(
+  /** The whole way of the file, not only the two commands around it. */
+  const [busy, setBusy] = useState(false);
+  const way = async <T, R>(
     file: File,
     request: (file: File) => Request<T>,
     place: (answer: T) => { id: string; url: string },
@@ -40,7 +43,13 @@ export function useUpload() {
     setText(undefined);
     return checked === undefined ? undefined : id;
   };
-  return { send, text, setText, busy: command.busy, error: command.error };
+  const send: typeof way = async (...step) => {
+    setBusy(true);
+    const id = await way(...step);
+    setBusy(false);
+    return id;
+  };
+  return { send, text, setText, busy, error: command.error };
 }
 
 export interface PickedFile {
@@ -67,6 +76,7 @@ export function Files({
   const upload = useUpload();
   const id = useId();
   const pick = async (list: FileList | null) => {
+    if (upload.busy) return;
     let next = files;
     for (const file of [...(list ?? [])].slice(0, max - files.length)) {
       const done = await add(upload, file);
@@ -103,10 +113,14 @@ export function Files({
             type="file"
             multiple={max > 1}
             className="sr-only"
-            disabled={upload.busy}
             onChange={(e) => {
               const input = e.target;
-              void pick(input.files).then(() => (input.value = ''));
+              // The form around waits for the file: without it the work would go away incomplete.
+              input.setCustomValidity(WAIT);
+              void pick(input.files).then(() => {
+                input.value = '';
+                input.setCustomValidity('');
+              });
             }}
           />
         </label>
@@ -119,6 +133,7 @@ export function Files({
   );
 }
 
+const WRONG = 'Подходят PDF, JPG и PNG.';
 const TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 
 /** Uploads a private file at once; the form gets the id of the checked file in a hidden field. */
@@ -135,28 +150,39 @@ export function FileInput({
 }) {
   const upload = useUpload();
   const [id, setId] = useState<string>();
-  const pick = async (file: File | undefined) => {
+  const turn = useRef(0);
+  const pick = async (input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    const mine = ++turn.current;
+    // The form cannot leave with a chosen file that the server has not got yet.
+    const hold = (why: string) => input.setCustomValidity(why);
     setId(undefined);
     upload.setText(undefined);
+    hold('');
     if (!file) return;
-    if (!TYPES.includes(file.type)) return upload.setText('Подходят PDF, JPG и PNG.');
-    setId(
-      await upload.send(
-        file,
-        (f) => (o) =>
-          requestContractDocumentUpload(
-            {
-              kind,
-              fileName: f.name,
-              fileSizeBytes: f.size,
-              mimeType: f.type as RequestContractDocumentDto['mimeType'],
-            },
-            o,
-          ),
-        (x) => ({ id: x.id, url: x.uploadUrl }),
-        (x) => (o) => confirmContractDocumentUpload(x, o),
-      ),
+    if (!TYPES.includes(file.type)) {
+      hold(WRONG);
+      return upload.setText(WRONG);
+    }
+    hold(WAIT);
+    const done = await upload.send(
+      file,
+      (f) => (o) =>
+        requestContractDocumentUpload(
+          {
+            kind,
+            fileName: f.name,
+            fileSizeBytes: f.size,
+            mimeType: f.type as RequestContractDocumentDto['mimeType'],
+          },
+          o,
+        ),
+      (x) => ({ id: x.id, url: x.uploadUrl }),
+      (x) => (o) => confirmContractDocumentUpload(x, o),
     );
+    if (mine !== turn.current) return;
+    hold(done ? '' : LOST);
+    setId(done);
   };
   return (
     <>
@@ -166,7 +192,7 @@ export function FileInput({
         accept={TYPES.join(',')}
         required={required && !id}
         hint={id ? 'Файл проверен.' : upload.text}
-        onChange={(e) => void pick(e.target.files?.[0])}
+        onChange={(e) => void pick(e.target)}
       />
       {id && <input type="hidden" name={name} value={id} />}
       <ProblemNote error={upload.error} />

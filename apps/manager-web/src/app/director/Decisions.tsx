@@ -20,13 +20,20 @@ import { useState, type ReactNode } from 'react';
 import { useCommand } from '../../api/command';
 import { useData } from '../../api/data';
 import { Segmented } from '../../shared/analytics';
-import { fmtDateTime, fmtMoney, plural, relative } from '../../shared/format';
+import {
+  fmtDateTime,
+  fmtMoney,
+  fromSchoolInput,
+  plural,
+  relative,
+  schoolInput,
+} from '../../shared/format';
 import { useNow } from '../../shared/now';
 import { Avatar, Badge, Empty, Notice, Panel } from '../../shared/ui';
 import { Act, Area, Form, Input, Select } from '../form';
 import { ESCALATION, label, TASK_STATUS, TASK_TYPE } from '../labels';
 import { bani, fromBani } from '../commission';
-import { Facts, localInput, Mark, openable, PageHead, Section, useMore } from '../parts';
+import { Facts, Mark, openable, PageHead, Section, useMore } from '../parts';
 import { ProblemNote, Ready } from '../state';
 import { useUrl } from '../url';
 import { useDirector, useEscalations, useStaff } from './data';
@@ -660,7 +667,7 @@ function Resolve({ of }: { of: LessonDisputeReviewDto }) {
                 ? {
                     durationMin: Number(input.duration),
                     ...(input.startedAt
-                      ? { actualStartedAt: new Date(input.startedAt).toISOString() }
+                      ? { actualStartedAt: fromSchoolInput(input.startedAt) }
                       : {}),
                   }
                 : { cause: input.cause as 'OTHER' }),
@@ -680,7 +687,7 @@ function Resolve({ of }: { of: LessonDisputeReviewDto }) {
                   label="Когда начался"
                   type="datetime-local"
                   hint="Исправьте, если начался не по расписанию"
-                  defaultValue={localInput(new Date(of.scheduledAt))}
+                  defaultValue={schoolInput(of.scheduledAt)}
                   required
                 />
               )}

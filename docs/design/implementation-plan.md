@@ -44,6 +44,9 @@ The cabinets do not show them. A screen appears after the endpoint.
 The director can approve a change of the schedule outside the rules but cannot decline it: there is no such endpoint, the
 window says to tell the manager. The request stays in the queue until the lesson changes.
 
+The manager can replace the phone, mail, parent or grade of a request but cannot empty them: the server refuses an empty
+value. The form says so. The card of a pupil allows it.
+
 ## Functions of the API without a screen
 
 The Google Meet inventory, consent withdrawals and the refund list of the former ledger. Requests `TEMPORARY_ACCESS` and

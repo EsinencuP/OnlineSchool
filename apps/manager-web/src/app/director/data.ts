@@ -20,6 +20,7 @@ import {
 import { ok, type Result } from '@online-school/shared';
 import { read, type Request } from '../../api/client';
 import { useData } from '../../api/data';
+import { byCursor } from '../../api/pages';
 import type { Finder, Found } from '../../shared/Palette';
 import { AVAILABILITY, CANDIDATE, CANDIDATE_STEP, label } from '../labels';
 
@@ -29,9 +30,14 @@ export const useStaff = () => useData('director/staff', (o) => listDirectorStaff
 export const useCandidates = () =>
   useData('teacher-candidates', (o) => listTeacherCandidates(undefined, o));
 export const usePeriods = () => useData('director/periods', (o) => listDirectorPeriods(o));
-export const useEscalations = (state: EscalationDto['state'], limit = 50) =>
+export const useEscalations = (state: EscalationDto['state'], limit: number) =>
   useData(`director/escalations?${state}&${limit}`, (o) =>
     listDirectorEscalations({ state, limit }, o),
+  );
+/** Every open task: the queue of the director is never cut. */
+export const useOpenEscalations = () =>
+  useData('director/escalations?all', (o) =>
+    byCursor((cursor) => listDirectorEscalations({ state: 'OPEN', limit: 50, ...cursor }, o), 20),
   );
 /** Lessons without an agreed result, of one period or of the whole time. */
 export const useUnresolved = (periodId?: string) =>
@@ -58,7 +64,10 @@ const KINDS = ['SCHEDULE_EXCEPTION', 'DISPUTE', 'REFUND_REQUEST'] as const;
 export const useDecisions = () =>
   useData<DecisionItemDto[]>('director/decisions', async (o) => {
     const pages = await together(
-      KINDS.map((kind) => (options) => getDirectorDecisions({ kind, limit: 50 }, options)),
+      KINDS.map(
+        (kind) => (options) =>
+          byCursor((cursor) => getDirectorDecisions({ kind, limit: 50, ...cursor }, options), 20),
+      ),
       o,
     );
     return pages.ok ? ok(pages.value.flatMap((x) => x.items)) : pages;

@@ -17,15 +17,15 @@ import { useNow } from '../../shared/now';
 import { Empty } from '../../shared/ui';
 import { monthName } from '../commission';
 import { AVAILABILITY, label, RECEIPT_QUESTION, TASK_TYPE } from '../labels';
-import { useReceipts } from '../Payments';
-import { ProblemNote } from '../state';
+import { useAllReceipts } from '../Payments';
+import { ProblemNote, Skeleton } from '../state';
 import {
   paperWork,
   passed,
   STEPS,
   useCandidates,
   useDecisions,
-  useEscalations,
+  useOpenEscalations,
   useOnboarding,
   usePeriods,
   useStaff,
@@ -76,9 +76,9 @@ export function useWaiting() {
   const now = useNow();
   const staff = useStaff();
   const decisions = useDecisions();
-  const escalations = useEscalations('OPEN');
+  const escalations = useOpenEscalations();
   const unresolved = useUnresolved();
-  const receipts = useReceipts('QUESTION');
+  const receipts = useAllReceipts('QUESTION');
   const candidates = useCandidates();
   const papers = useOnboarding(staff.data?.items);
   const periods = usePeriods();
@@ -212,14 +212,7 @@ export function Queue({
   first?: number;
 }) {
   const [all, setAll] = useState(false);
-  if (of.loading && !jobs.length)
-    return (
-      <div className="skeleton" role="status" aria-label="Загружаем очередь">
-        {Array.from({ length: 6 }, (_, i) => (
-          <i key={i} />
-        ))}
-      </div>
-    );
+  if (of.loading && !jobs.length) return <Skeleton rows={6} />;
   return (
     <>
       <ProblemNote error={of.error} retry={of.reload} />

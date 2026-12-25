@@ -7,7 +7,7 @@ import {
 import { Hourglass, ListChecks, Lock, TriangleAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useData } from '../../api/data';
-import { dayKey, fmtDate, fmtDateTime, plural } from '../../shared/format';
+import { dayKey, fmtDate, fmtDateTime, plural, schoolIso } from '../../shared/format';
 import { useNow } from '../../shared/now';
 import { Badge, Empty } from '../../shared/ui';
 import { bani, fromBani, lei, monthName, shiftMonth } from '../commission';
@@ -18,7 +18,7 @@ import { teachersOf, useAcademyCommission, usePeriods, useStaff, useUnresolved }
 import { FinanceTabs } from './FinanceTabs';
 
 const monthOf = (x: PeriodDto) => dayKey(x.startsAt).slice(0, 7);
-const midnight = (month: string) => new Date(`${month}-01T00:00:00`).toISOString();
+const midnight = (month: string) => schoolIso(`${month}-01`, '00:00');
 const lessonsOf = (n: number) => `${n} ${plural(n, 'урок', 'урока', 'уроков')}`;
 
 /** Question of the page: which month can be closed and what stops it. */

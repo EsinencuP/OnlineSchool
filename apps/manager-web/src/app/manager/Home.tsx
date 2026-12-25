@@ -21,6 +21,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useCommand } from '../../api/command';
 import { useData } from '../../api/data';
+import type { Problem } from '../../api/errors';
 import { AttentionItem, KpiCard, Segmented } from '../../shared/analytics';
 import {
   dayKey,
@@ -36,8 +37,8 @@ import { Avatar, Badge, Empty } from '../../shared/ui';
 import { FailedMail } from '../FailedMail';
 import { label, LEAD_STAGE, RECEIPT_QUESTION, TASK_TYPE } from '../labels';
 import { PageHead } from '../parts';
-import { useReceipts } from '../Payments';
-import { ProblemNote, Ready } from '../state';
+import { useAllReceipts } from '../Payments';
+import { ProblemNote, Ready, Skeleton } from '../state';
 import {
   escalated,
   taskLink,
@@ -58,14 +59,15 @@ export function ManagerHome() {
   const today = dayKey(now);
   const dashboard = useDashboard();
   const tasks = useOpenTasks();
-  const checking = useReceipts('CHECKING');
-  const questions = useReceipts('QUESTION');
+  const checking = useAllReceipts('CHECKING');
+  const questions = useAllReceipts('QUESTION');
   const lessons = useSchedule(today);
   const mine = tasks.data?.items.filter((x) => !escalated(x) && x.approvalStatus === 'NONE');
   const due = mine?.filter((x) => x.isOverdue || dayKey(x.dueAt) <= today);
   const late = due?.filter((x) => x.isOverdue).length ?? 0;
   const day = lessons.data?.filter((x) => x.status !== 'CANCELLED');
   const unlinked = day?.filter((x) => noLink(x, now)).length ?? 0;
+  const parts = [tasks, dashboard, checking, questions];
   return (
     <>
       <PageHead title="Сегодня" text={fmtDayLong(now)}>
@@ -75,7 +77,7 @@ export function ManagerHome() {
         <KpiCard
           label="Дела на сегодня"
           value={due?.length ?? '—'}
-          context="все в срок"
+          context={due && 'все в срок'}
           flag={late ? `${late} ${plural(late, 'просрочено', 'просрочены', 'просрочено')}` : ''}
           color="coral"
           to="/manager/tasks"
@@ -90,14 +92,14 @@ export function ManagerHome() {
         <KpiCard
           label="Проверить оплату"
           value={checking.data?.total ?? '—'}
-          context={checking.data?.total ? 'ждут сверки' : 'всё проверено'}
+          context={checking.data && (checking.data.total ? 'ждут сверки' : 'всё проверено')}
           color="blue"
           to="/manager/payments"
         />
         <KpiCard
           label="Уроки сегодня"
           value={day?.length ?? '—'}
-          context="все со ссылками"
+          context={day && 'все со ссылками'}
           flag={unlinked ? `${unlinked} без ссылки` : ''}
           color="teal"
           to="/manager/schedule"
@@ -107,17 +109,16 @@ export function ManagerHome() {
         <div className="stack">
           <section className="card section">
             <h2>Сделать сейчас</h2>
-            <Ready of={tasks} rows={6}>
-              {() => (
-                <Queue
-                  jobs={[
-                    ...taskJobs(due ?? [], now),
-                    ...linkJobs(dashboard.data),
-                    ...receiptJobs(checking.data?.items ?? [], questions.data?.items ?? []),
-                  ]}
-                />
-              )}
-            </Ready>
+            <Queue
+              loading={parts.some((x) => !x.data && !x.error)}
+              error={parts.find((x) => x.error)?.error}
+              reload={() => parts.forEach((x) => x.reload())}
+              jobs={[
+                ...taskJobs(due ?? [], now),
+                ...linkJobs(dashboard.data),
+                ...receiptJobs(checking.data?.items ?? [], questions.data?.items ?? []),
+              ]}
+            />
           </section>
           {dashboard.data && <Funnel of={dashboard.data.leads} />}
         </div>
@@ -236,17 +237,33 @@ const receiptJobs = (checking: FamilyReceiptDto[], questions: FamilyReceiptDto[]
 
 const SHOWN = 8;
 /** One line of work: overdue first, then what cannot wait until tomorrow, then the money. */
-function Queue({ jobs }: { jobs: Job[] }) {
+function Queue({
+  jobs,
+  loading,
+  error,
+  reload,
+}: {
+  jobs: Job[];
+  /** The queue comes from several requests: it is empty only when all of them have answered so. */
+  loading: boolean;
+  error: Problem | undefined;
+  reload: () => void;
+}) {
   const [all, setAll] = useState(false);
-  if (!jobs.length)
-    return <Empty mood="done" title="Всё сделано" text="Новые дела появятся здесь сами." />;
+  if (loading && !jobs.length) return <Skeleton rows={6} />;
   return (
     <>
-      <ul className="rows">
-        {jobs.slice(0, all ? undefined : SHOWN).map(({ id, ...x }) => (
-          <AttentionItem key={id} {...x} />
-        ))}
-      </ul>
+      <ProblemNote error={error} retry={reload} />
+      {jobs.length > 0 && (
+        <ul className="rows">
+          {jobs.slice(0, all ? undefined : SHOWN).map(({ id, ...x }) => (
+            <AttentionItem key={id} {...x} />
+          ))}
+        </ul>
+      )}
+      {!jobs.length && !error && (
+        <Empty mood="done" title="Всё сделано" text="Новые дела появятся здесь сами." />
+      )}
       {jobs.length > SHOWN && !all && (
         <button type="button" className="btn btn-sm" onClick={() => setAll(true)}>
           Показать ещё {jobs.length - SHOWN}
