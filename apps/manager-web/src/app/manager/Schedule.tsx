@@ -34,6 +34,7 @@ const LEGEND: [string, Tone][] = [
   ['Идёт или проведён', 'teal'],
   ['Ждёт итога', 'violet'],
   ['Спор', 'coral'],
+  ['Отменён или не состоялся', 'neutral'],
 ];
 type View = 'week' | 'teachers';
 type Name = (x: ManagerLessonDto) => string;
@@ -162,7 +163,7 @@ export function Schedule() {
           <div className="legend">
             {LEGEND.map(([text, tone]) => (
               <span key={text}>
-                <i style={{ background: `var(--${tone}-tile)` }} />
+                <i className={`tone-${tone}`} style={{ background: 'var(--tone-tile)' }} />
                 {text}
               </span>
             ))}

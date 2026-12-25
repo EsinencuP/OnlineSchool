@@ -84,7 +84,7 @@ export function TeacherJournal() {
             <option value="">Любой итог</option>
             {STATES.map((x) => (
               <option key={x} value={x}>
-                {JOURNAL[x].text}
+                {x === 'CANCELLED' ? 'Отменён или не состоялся' : JOURNAL[x].text}
               </option>
             ))}
           </select>
@@ -208,7 +208,7 @@ function History({ of, now }: { of: TeacherJournalItemDto[]; now: string }) {
                   {dayWord(x.startsAt, now)}, {span(x)}, {x.subjectName}
                 </td>
                 <td className="cell-act">
-                  <LessonState of={x.state} />
+                  <LessonState of={x} />
                 </td>
               </tr>
             ))}

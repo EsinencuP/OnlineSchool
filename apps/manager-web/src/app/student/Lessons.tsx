@@ -266,6 +266,7 @@ const RESULT = {
 
 function Past({ of }: { of: LessonHistoryItemDto[] }) {
   const [wrong, setWrong] = useState<LessonHistoryItemDto>();
+  const [picking, setPicking] = useState(false);
   if (!of.length)
     return (
       <section className="card">
@@ -274,6 +275,19 @@ function Past({ of }: { of: LessonHistoryItemDto[] }) {
     );
   return (
     <>
+      {of.some((x) => x.canDispute) && (
+        <div className="line wrong-line">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            aria-expanded={picking}
+            onClick={() => setPicking(!picking)}
+          >
+            {picking ? 'Всё верно' : 'Урок отмечен неверно?'}
+          </button>
+          {picking && <span role="status">Выбери этот урок ниже.</span>}
+        </div>
+      )}
       {groups(of, (x) => dayKey(x.scheduledAt).slice(0, 7)).map(([month, items]) => (
         <section key={month} className="card section">
           <div className="card-head">
@@ -300,21 +314,21 @@ function Past({ of }: { of: LessonHistoryItemDto[] }) {
                       {x.lessonDeducted
                         ? x.balanceAfter === null
                           ? 'урок списан'
-                          : `списан, осталось ${Number(x.balanceAfter)}`
+                          : `списан, в периоде осталось ${Number(x.balanceAfter)}`
                         : 'не списан'}
                     </span>
                   </span>
                   <Badge tone={tone} icon={icon}>
                     {text}
                   </Badge>
-                  {x.canDispute && (
+                  {picking && x.canDispute && (
                     <button
                       type="button"
-                      className="link small wrong-btn"
+                      className="btn btn-ghost btn-sm wrong-btn"
                       aria-label={`Урок ${fmtDay(x.scheduledAt)} отмечен неверно`}
                       onClick={() => setWrong(x)}
                     >
-                      Отмечен неверно?
+                      Этот урок
                     </button>
                   )}
                 </li>

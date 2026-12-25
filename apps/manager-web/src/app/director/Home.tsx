@@ -74,7 +74,7 @@ export function DirectorHome() {
           label="Сбои системы"
           value={broken ?? '—'}
           context={broken === undefined ? 'нет данных' : 'всё работает'}
-          flag={broken ? 'письма и задания' : ''}
+          flag={broken ? 'есть неотправленное' : ''}
           color="coral"
           to="/director/system"
         />

@@ -249,8 +249,8 @@ function SkillReview({ of, onDone }: { of: TeacherCheckpointCardDto; onDone: () 
 }
 
 const FIELDS = [
-  ['achievements', 'Чему научился', 'Что теперь получается без подсказок'],
-  ['growthAreas', 'Над чем работаем', 'Что пока даётся с трудом'],
+  ['achievements', 'Что получилось', 'Что теперь выходит без подсказок'],
+  ['growthAreas', 'Над чем поработать', 'Что пока даётся с трудом'],
   ['recommendations', 'Что делать дальше', 'Как помочь дома и что будет на уроках'],
 ] as const;
 type Text = Record<(typeof FIELDS)[number][0], string>;

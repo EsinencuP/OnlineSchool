@@ -90,7 +90,7 @@ function lessonCard({ world, now }: Call, x: Lesson): LessonCardDto {
   };
 }
 
-/** Balances are counted back from the current rest, one charged lesson at a time. */
+/** Balances are counted back from the current rest; before a full period the previous one ended. */
 function history({ world, now }: Call): LessonHistoryItemDto[] {
   const rest = new Map(mine(world).map((x) => [x.id, planOf(world, x.id).remaining]));
   return lessonsOf(world)
@@ -98,7 +98,8 @@ function history({ world, now }: Call): LessonHistoryItemDto[] {
     .sort((a, b) => b.startsAt.localeCompare(a.startsAt))
     .map((x) => {
       const charged = x.status !== 'CANCELLED';
-      const after = rest.get(x.enrollmentId!)!;
+      const left = rest.get(x.enrollmentId!)!;
+      const after = charged && left >= planOf(world, x.enrollmentId!).total ? 0 : left;
       if (charged) rest.set(x.enrollmentId!, after + 1);
       return {
         lessonId: x.id,
@@ -623,7 +624,7 @@ export const studentRoutes: Routes = {
         type: 'DEDUCTION',
         balanceBefore: h.balanceBefore,
         balanceAfter: h.balanceAfter,
-        description: h.attendanceStatus === 'NO_SHOW' ? 'Урок без ученика' : 'Проведённый урок',
+        description: h.attendanceStatus === 'NO_SHOW' ? 'Пропущенный урок' : 'Проведённый урок',
         lessonId: h.lessonId,
       }));
     if (x.frozenFrom)
@@ -633,7 +634,7 @@ export const studentRoutes: Routes = {
         type: 'FREEZE',
         balanceBefore: String(x.remaining),
         balanceAfter: String(x.remaining),
-        description: 'Пауза по просьбе семьи',
+        description: 'Заморозка по просьбе семьи',
         lessonId: null,
       });
     items.push({

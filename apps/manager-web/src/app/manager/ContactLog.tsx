@@ -100,7 +100,7 @@ export function ContactLog({ about, taskId }: { about: Subject; taskId?: string 
       <Act
         label="Записать разговор"
         button="Сохранить"
-        look="btn-dark btn-sm"
+        look={taskId ? 'btn-ghost btn-sm' : 'btn-dark btn-sm'}
         run={(command, input) => send(command, input)}
       >
         <Fields />
@@ -180,7 +180,7 @@ function Fields({ of }: { of?: ContactDto }) {
         type="datetime-local"
         max={schoolInput(new Date().toISOString())}
         defaultValue={of ? schoolInput(of.occurredAt) : ''}
-        hint={of ? undefined : 'Пусто — сейчас'}
+        hint={of ? undefined : 'Если пусто, запишется текущее время'}
       />
     </>
   );

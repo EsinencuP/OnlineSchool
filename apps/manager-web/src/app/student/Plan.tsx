@@ -128,7 +128,7 @@ function Period({ of }: { of: StudentSubjectDto }) {
               </p>
               {x.isFrozen && (
                 <Badge tone="navy" icon={<Pause />}>
-                  Пауза{x.frozenUntil ? ` до ${fmtDate(x.frozenUntil)}` : ''}
+                  Заморожен{x.frozenUntil ? ` до ${fmtDate(x.frozenUntil)}` : ''}
                 </Badge>
               )}
             </div>
@@ -138,8 +138,8 @@ function Period({ of }: { of: StudentSubjectDto }) {
       </Ready>
       {plan.data?.isFrozen && (
         <Notice tone="blue">
-          Пока обучение на паузе, уроки не назначаются и не списываются. Задания и материалы
-          остаются открытыми.
+          Пока период заморожен, уроки не назначаются и не списываются. Задания и материалы остаются
+          открытыми.
         </Notice>
       )}
       <div className="cols-half" style={{ alignItems: 'start' }}>

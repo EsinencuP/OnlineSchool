@@ -4,10 +4,11 @@ import type {
   MonthPointsDto,
 } from '@online-school/api-contracts';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
-import { dayKey, fmtDate, fmtDay, fmtMoney, plural } from '../shared/format';
+import { useState } from 'react';
+import { dayKey, fmtDateTime, fmtDay, fmtMoney, plural } from '../shared/format';
 import { useNow } from '../shared/now';
 import { Badge, type Tone } from '../shared/ui';
+import { openable } from './parts';
 import { useUrl } from './url';
 
 /** The commission of a month as both sides see it: the teacher who owes it and the director. */
@@ -79,7 +80,10 @@ export function monthParts(of: CommissionMonthDto) {
   return { count: lines.length, worth, fee, kept: worth - fee, moved };
 }
 
-const REASON: Record<CommissionLineDto['reason'], { text: string; tone: Tone } | null> = {
+/** The director has checked this sum of this month before closing it. */
+export const checkedMark = (month: string, sum: number) => `${month}:${sum}`;
+
+export const REASON: Record<CommissionLineDto['reason'], { text: string; tone: Tone } | null> = {
   LESSON: null,
   NO_SHOW: { text: 'Ученик не пришёл', tone: 'yellow' },
   LATE_CANCELLATION: { text: 'Поздняя отмена', tone: 'yellow' },
@@ -155,12 +159,12 @@ export function PointScales({ of }: { of: MonthPointsDto }) {
 export function CommissionLines({
   of,
   share,
-  action,
+  open,
 }: {
   of: CommissionMonthDto;
   /** Whose share it is for the reader. */
   share: string;
-  action?: (line: CommissionLineDto) => ReactNode;
+  open?: (line: CommissionLineDto) => void;
 }) {
   const [whole, setWhole] = useState(false);
   const count = of.lines.length;
@@ -181,19 +185,14 @@ export function CommissionLines({
               <th scope="col" className="r">
                 Комиссия
               </th>
-              {action && (
-                <th>
-                  <span className="sr-only">Действие</span>
-                </th>
-              )}
             </tr>
           </thead>
           <tbody>
             {of.lines.slice(0, whole ? undefined : 10).map((x) => {
               const reason = REASON[x.reason];
               return (
-                <tr key={x.id}>
-                  <td className="num">{fmtDate(x.lessonAt)}</td>
+                <tr key={x.id} {...(open && openable(() => open(x)))}>
+                  <td className="num">{fmtDateTime(x.lessonAt)}</td>
                   <td className="cell-main">
                     <span className="line">
                       {x.studentName}
@@ -217,7 +216,6 @@ export function CommissionLines({
                   <td data-label="Комиссия" className="cell-act r num">
                     {x.reversed ? <s>{lei(x.charged)}</s> : <b>{lei(x.amount)}</b>}
                   </td>
-                  {action && <td className="cell-wide r">{action(x)}</td>}
                 </tr>
               );
             })}

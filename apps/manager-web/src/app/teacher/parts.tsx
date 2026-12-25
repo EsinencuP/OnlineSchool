@@ -3,6 +3,8 @@ import {
   requestTeacherMaterialUpload,
   type OverviewSkillsDto,
   type RequestMaterialUploadDto,
+  type TeacherJournalItemDto,
+  type TeacherLessonCardDto,
 } from '@online-school/api-contracts';
 import {
   CalendarX,
@@ -18,6 +20,7 @@ import {
   PenLine,
   Scale,
   TriangleAlert,
+  UserX,
   type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -25,7 +28,7 @@ import { dayKey, fmtDay, fmtTime, fmtWeekday, plural } from '../../shared/format
 import { Badge, type Tone } from '../../shared/ui';
 import { label, type Label } from '../labels';
 import type { useUpload } from '../upload';
-import { HOMEWORK, JOURNAL, LEVEL_ORDER, LEVELS, type Level } from './data';
+import { HOMEWORK, JOURNAL, lessonMark, LEVEL_ORDER, LEVELS, type Level } from './data';
 
 const shift = (iso: string, days: number) =>
   dayKey(new Date(Date.parse(iso) + days * 86_400_000).toISOString());
@@ -60,6 +63,8 @@ const SIGN: Record<string, LucideIcon> = {
   AWAITING_CONFIRMATION: Hourglass,
   CONDUCTED: CircleCheck,
   CANCELLED: CalendarX,
+  NOT_HELD: CalendarX,
+  NO_SHOW: UserX,
   DISPUTED: Scale,
   AWAITING_REVIEW: PenLine,
   NEEDS_REVISION: CirclePause,
@@ -75,7 +80,9 @@ const State = ({ map, code }: { map: Record<string, Label>; code: string }) => {
     </Badge>
   );
 };
-export const LessonState = ({ of }: { of: string }) => <State map={JOURNAL} code={of} />;
+export const LessonState = ({ of }: { of: TeacherJournalItemDto | TeacherLessonCardDto }) => (
+  <State map={JOURNAL} code={lessonMark(of)} />
+);
 export const WorkState = ({ of }: { of: string }) => <State map={HOMEWORK} code={of} />;
 
 /** How much is left of the 24 hours for the result of a lesson. */
@@ -156,7 +163,7 @@ export const LevelLegend = () => (
 );
 
 /** Skills are reviewed after every fourth lesson: four squares fill up one by one. */
-export function ToReview({ left }: { left: number }) {
+export function ToReview({ left, short }: { left: number; short?: boolean }) {
   const done = 4 - left;
   return (
     <span className="to-review">
@@ -164,7 +171,8 @@ export function ToReview({ left }: { left: number }) {
         <i key={i} className={i < done ? 'on' : ''} />
       ))}
       <span className="num">
-        через {left} {plural(left, 'урок', 'урока', 'уроков')}
+        через {left}
+        {!short && ` ${plural(left, 'урок', 'урока', 'уроков')}`}
       </span>
     </span>
   );

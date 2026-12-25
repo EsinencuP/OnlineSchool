@@ -5,10 +5,13 @@ import { dayName } from '../../shared/now';
 import { Badge } from '../../shared/ui';
 import { LEVEL_ORDER, LEVELS, type Level } from './data';
 
-/** Short form for a badge: "сегодня", "завтра" or "до вс, 27 дек". */
+/** Short form for a badge: "сегодня до 21:00", "до завтра, 21:00" or "до вс, 27 дек". */
 const dueDay = (iso: string, now: string) => {
   const name = dayName(iso, now);
-  return name === fmtDayLong(iso) ? `до ${fmtWeekday(iso)}, ${fmtDay(iso)}` : name;
+  if (dayKey(iso) === dayKey(now)) return `${name} до ${fmtTime(iso)}`;
+  return name === fmtDayLong(iso)
+    ? `до ${fmtWeekday(iso)}, ${fmtDay(iso)}`
+    : `до ${name}, ${fmtTime(iso)}`;
 };
 
 export function Join({ lesson, now }: { lesson: LessonCardDto; now: string }) {

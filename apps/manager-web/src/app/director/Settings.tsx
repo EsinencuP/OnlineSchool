@@ -22,7 +22,7 @@ import {
 import { useData } from '../../api/data';
 import { Segmented } from '../../shared/analytics';
 import { dayKey, fmtDay, fmtMoney, plural, schoolIso } from '../../shared/format';
-import { Badge, Bar, Empty, Notice, SubjectSign } from '../../shared/ui';
+import { Badge, Bar, Empty, Notice, Panel, SubjectSign } from '../../shared/ui';
 import { Act, Area, Input, Select } from '../form';
 import {
   CATEGORY,
@@ -33,7 +33,7 @@ import {
   LOCALE,
   VERSION,
 } from '../labels';
-import { Facts, PageHead } from '../parts';
+import { Facts, Mark, openable, PageHead, Section } from '../parts';
 import { Ready } from '../state';
 import { FileInput } from '../upload';
 import { useUrl } from '../url';
@@ -80,33 +80,85 @@ export function Settings() {
   );
 }
 
+const many = (n: number) => `${n} ${plural(n, 'занятие', 'занятия', 'занятий')}`;
+const days = (n: number | null) => (n === null ? '—' : `${n} ${plural(n, 'день', 'дня', 'дней')}`);
+/** The price in force, the one announced after it and the former ones. */
+const priceOf = (versions: SaleConditionVersionDto[]) => {
+  const now = versions.find((x) => x.status === 'ACTIVE') ?? versions[0]!;
+  const next = versions.find((x) => x.status === 'SCHEDULED' && !x.validTo);
+  return { now, next, past: versions.filter((x) => x !== now && x !== next) };
+};
+
 function Prices() {
+  const url = useUrl();
   const list = useData('director/sale-conditions', (o) => listDirectorSaleConditions(undefined, o));
   return (
-    <>
+    <section className="card section">
       <PriceForm />
       <Ready of={list}>
         {({ items }) => {
           const codes = [...new Set(items.map((x) => x.code))];
-          return codes.length ? (
-            <div className="cols-half tops">
-              {codes.map((code) => (
-                <Price
-                  key={code}
-                  versions={items
-                    .filter((x) => x.code === code)
-                    .sort((a, b) => b.version - a.version)}
-                />
-              ))}
-            </div>
-          ) : (
-            <section className="card">
-              <Empty title="Цен пока нет" text="Добавьте первый пакет занятий." />
-            </section>
+          const versionsOf = (code: string) =>
+            items.filter((x) => x.code === code).sort((a, b) => b.version - a.version);
+          const opened = codes.find((x) => x === url.get('price'));
+          if (!codes.length)
+            return <Empty title="Цен пока нет" text="Добавьте первый пакет занятий." />;
+          return (
+            <>
+              <div className="table-wrap">
+                <table className="data cards">
+                  <thead>
+                    <tr>
+                      <th scope="col">Пакет</th>
+                      <th scope="col">Цена пакета</th>
+                      <th scope="col">За занятие</th>
+                      <th scope="col">Срок</th>
+                      <th scope="col">Действует</th>
+                      <th scope="col">Состояние</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {codes.map((code) => {
+                      const { now, next } = priceOf(versionsOf(code));
+                      return (
+                        <tr key={code} {...openable(() => url.set({ price: code }))}>
+                          <td className="cell-main">
+                            <b>{many(now.lessonCount)}</b>
+                            <span className="row-sub">{CATEGORY[now.category ?? '']}</span>
+                          </td>
+                          <td data-label="Цена пакета">
+                            <b className="price-sum num">{fmtMoney(now.price, now.currency)}</b>
+                          </td>
+                          <td data-label="За занятие" className="num">
+                            {fmtMoney(now.unitPrice, now.currency)}
+                          </td>
+                          <td data-label="Срок">{days(now.durationDays)}</td>
+                          <td data-label="Действует" className="num">
+                            {term(now)}
+                            {next && (
+                              <span className="row-sub">
+                                с {fmtDay(next.validFrom)} будет{' '}
+                                {fmtMoney(next.price, next.currency)}
+                              </span>
+                            )}
+                          </td>
+                          <td className="cell-act">
+                            <Mark map={VERSION} code={now.status} />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {opened && (
+                <Price versions={versionsOf(opened)} onClose={() => url.set({ price: null })} />
+              )}
+            </>
           );
         }}
       </Ready>
-    </>
+    </section>
   );
 }
 
@@ -188,12 +240,15 @@ const term = (x: { validFrom: string; validTo?: string | null }) =>
   `с ${fmtDay(x.validFrom)}${x.validTo ? ` по ${fmtDay(x.validTo)}` : ''}`;
 
 /** One package: what a family pays now, what comes next and how the price changed before. */
-function Price({ versions }: { versions: SaleConditionVersionDto[] }) {
-  const [last] = versions;
-  if (!last) return null;
-  const now = versions.find((x) => x.status === 'ACTIVE') ?? last;
-  const next = versions.find((x) => x.status === 'SCHEDULED' && !x.validTo);
-  const past = versions.filter((x) => x !== now && x !== next);
+function Price({
+  versions,
+  onClose,
+}: {
+  versions: SaleConditionVersionDto[];
+  onClose: () => void;
+}) {
+  const last = versions[0]!;
+  const { now, next, past } = priceOf(versions);
   const retire = (x: SaleConditionVersionDto, text: string) => (
     <Act
       label={text}
@@ -207,58 +262,50 @@ function Price({ versions }: { versions: SaleConditionVersionDto[] }) {
     </Act>
   );
   return (
-    <section className="card section">
-      <div className="card-head">
-        <h2>
-          {now.lessonCount} {plural(now.lessonCount, 'занятие', 'занятия', 'занятий')}
-        </h2>
-        <Badge tone={label(VERSION, now.status).tone}>{label(VERSION, now.status).text}</Badge>
-      </div>
-      <p>
-        <b className="big num">{fmtMoney(now.price, now.currency)}</b>
-        <span className="row-sub">
-          {fmtMoney(now.unitPrice, now.currency)} за занятие
-          {now.durationDays !== null &&
-            `, срок ${now.durationDays} ${plural(now.durationDays, 'день', 'дня', 'дней')}`}
-        </span>
-      </p>
-      <Facts
-        of={[
-          ['Направление', CATEGORY[now.category ?? '']],
-          ['Код пакета', now.code],
-          ['Действует', term(now)],
-          ['Основание', now.publicationBasis],
-        ]}
-      />
-      {next && (
-        <Notice tone="blue">
-          С {fmtDay(next.validFrom)} цена {fmtMoney(next.price, next.currency)} за{' '}
-          {next.lessonCount} {plural(next.lessonCount, 'занятие', 'занятия', 'занятий')}. Чтобы
-          задать другую, сначала отмените эту.
-        </Notice>
-      )}
-      <div className="steps">
-        {next ? retire(next, 'Отменить новую цену') : <PriceForm last={last} />}
-        {!now.validTo && now !== next && retire(now, 'Снять с продажи')}
-      </div>
+    <Panel title={many(now.lessonCount)} variant="modal" onClose={onClose}>
+      <Section title="Цена для семьи">
+        <p>
+          <b className="big num">{fmtMoney(now.price, now.currency)}</b>
+          <span className="row-sub">
+            {fmtMoney(now.unitPrice, now.currency)} за занятие, срок {days(now.durationDays)}
+          </span>
+        </p>
+        <Facts
+          of={[
+            ['Состояние', <Mark key="state" map={VERSION} code={now.status} />],
+            ['Направление', CATEGORY[now.category ?? '']],
+            ['Код пакета', now.code],
+            ['Действует', term(now)],
+            ['Основание', now.publicationBasis],
+          ]}
+        />
+        {next && (
+          <Notice tone="blue">
+            С {fmtDay(next.validFrom)} цена {fmtMoney(next.price, next.currency)} за{' '}
+            {many(next.lessonCount)}. Чтобы задать другую, сначала отмените эту.
+          </Notice>
+        )}
+        <div className="steps">
+          {next ? retire(next, 'Отменить новую цену') : <PriceForm last={last} />}
+          {!now.validTo && now !== next && retire(now, 'Снять с продажи')}
+        </div>
+      </Section>
       {past.length > 0 && (
-        <details className="more">
-          <summary>Прежние цены: {past.length}</summary>
+        <Section title="Прежние цены">
           <ol className="history">
             {past.map((x) => (
               <li key={x.id} className="history-item">
                 <b>
-                  {fmtMoney(x.price, x.currency)} за {x.lessonCount}{' '}
-                  {plural(x.lessonCount, 'занятие', 'занятия', 'занятий')}
+                  {fmtMoney(x.price, x.currency)} за {many(x.lessonCount)}
                 </b>
                 <span className="muted">{term(x)}</span>
                 {x.publicationBasis && <p>{x.publicationBasis}</p>}
               </li>
             ))}
           </ol>
-        </details>
+        </Section>
       )}
-    </section>
+    </Panel>
   );
 }
 

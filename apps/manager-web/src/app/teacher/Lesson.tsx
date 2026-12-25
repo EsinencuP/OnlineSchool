@@ -4,6 +4,7 @@ import {
   requestScheduleChange,
   type TeacherEnrollmentDto,
   type TeacherLessonCardDto,
+  type TeacherLessonReportDto,
 } from '@online-school/api-contracts';
 import {
   BookOpen,
@@ -83,12 +84,14 @@ export function LessonWindow({ id }: { id: string }) {
                     Пробный урок
                   </Badge>
                 )}
-                {of.endsAt <= now && <LessonState of={of.state} />}
+                {of.endsAt <= now && <LessonState of={of} />}
                 {of.state === 'AWAITING_REPORT' && of.endsAt <= now && (
                   <Deadline at={of.reportDeadlineAt} now={now} />
                 )}
               </div>
-              <div className="lesson-flow">
+              <div
+                className={`lesson-flow${of.endsAt > now || of.latestReportResult === 'NOT_CONDUCTED' ? ' wide' : ''}`}
+              >
                 <div className="stack">
                   {of.endsAt <= now ? (
                     <AfterLesson of={of} enrollment={enrollment} />
@@ -97,7 +100,7 @@ export function LessonWindow({ id }: { id: string }) {
                   )}
                 </div>
                 {enrollment ? (
-                  <Context of={enrollment} now={now} lessonId={of.lessonId} />
+                  <Context of={enrollment} before={of.startsAt} />
                 ) : (
                   of.kind === 'TRIAL' && (
                     <aside className="context">
@@ -257,6 +260,8 @@ function AfterLesson({
   const step = STEPS.find((x) => x.id === get('step'))?.id ?? 'result';
   const done = useDone(of, enrollment);
   const last = of.reports.find((x) => x.current);
+  // A lesson that did not take place has nothing to assess: its result is the whole work.
+  const held = of.latestReportResult !== 'NOT_CONDUCTED';
   const go = (id: StepId) => open({ step: id });
   const next = (from: StepId) => {
     const following = STEPS[STEPS.findIndex((x) => x.id === from) + 1];
@@ -265,7 +270,7 @@ function AfterLesson({
   };
   return (
     <>
-      {enrollment && (
+      {enrollment && held && (
         <ol className="flow-steps" aria-label="После урока">
           {STEPS.map(({ id, name }, i) => (
             <li key={id}>
@@ -283,8 +288,13 @@ function AfterLesson({
           ))}
         </ol>
       )}
-      {step === 'result' || !enrollment ? (
-        <Result of={of} onSaved={() => next('result')} />
+      {step === 'result' || !enrollment || !held ? (
+        <Result
+          of={of}
+          onSaved={(result) =>
+            result === 'NOT_CONDUCTED' ? close('lesson', 'step') : next('result')
+          }
+        />
       ) : (
         <>
           {step === 'skills' && (
@@ -362,7 +372,8 @@ const KINDS: Record<Kind, { name: string; note: string; hint: string; text?: str
   },
 };
 
-function Result({ of, onSaved }: { of: TeacherLessonCardDto; onSaved: () => void }) {
+type Saved = (result: TeacherLessonReportDto['result']) => void;
+function Result({ of, onSaved }: { of: TeacherLessonCardDto; onSaved: Saved }) {
   const last = of.reports.find((x) => x.current);
   const [edit, setEdit] = useState(false);
   if (last && !edit)
@@ -401,7 +412,7 @@ function Result({ of, onSaved }: { of: TeacherLessonCardDto; onSaved: () => void
   return <ResultForm of={of} onSaved={onSaved} />;
 }
 
-function ResultForm({ of, onSaved }: { of: TeacherLessonCardDto; onSaved: () => void }) {
+function ResultForm({ of, onSaved }: { of: TeacherLessonCardDto; onSaved: Saved }) {
   const last = of.reports.find((x) => x.current);
   const [kind, setKind] = useState<Kind>(
     last ? (last.studentNoShow ? 'NO_SHOW' : last.result) : 'CONDUCTED',
@@ -443,9 +454,9 @@ function ResultForm({ of, onSaved }: { of: TeacherLessonCardDto; onSaved: () => 
           const saved = await command.run(
             body,
             (o) => reportLessonOutcome(of.lessonId, body, o),
-            'Результат сохранён',
+            'Сохранено, менеджер подтвердит',
           );
-          if (saved) onSaved();
+          if (saved) onSaved(body.result);
         }}
       >
         {conducted && (
@@ -508,12 +519,11 @@ const Fact = ({
 /** Everything the teacher needs to remember about the pupil before the first word. */
 export function Context({
   of,
-  now,
-  lessonId,
+  before: moment,
 }: {
   of: TeacherEnrollmentDto;
-  now: string;
-  lessonId?: string;
+  /** The lesson in question begins now: the previous one is before it. */
+  before: string;
 }) {
   const { here } = useHere();
   const id = of.enrollmentId;
@@ -522,7 +532,7 @@ export function Context({
   const goals = useData(`teacher/goals/${id}`, (o) => getTeacherGoals(id, o));
   const homework = useHomework();
   const before = overview.data?.recentLessons.find(
-    (x) => x.lessonId !== lessonId && x.startsAt < now && x.status === 'CONDUCTED',
+    (x) => x.startsAt < moment && x.status === 'CONDUCTED',
   );
   const past = useLesson(before?.lessonId ?? null);
   const note = past.data?.reports.find((x) => x.current)?.note;

@@ -40,11 +40,11 @@ import {
   type Lesson,
   type Pupil,
   type World,
+  TRIAL_MIN,
 } from './world';
 
 const FREE_MOVE_HOURS = 24;
 const LEAD_MS = 60 * 60_000;
-const TRIAL_MIN = 50;
 const EXPIRING_DAYS = 7;
 
 const iso = (t: number) => new Date(t).toISOString();

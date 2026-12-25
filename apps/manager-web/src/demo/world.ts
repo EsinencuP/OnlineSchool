@@ -5,6 +5,7 @@
 const MIN = 60_000;
 export const HOUR = 60 * MIN;
 export const DAY = 24 * HOUR;
+export const TRIAL_MIN = 50;
 const ZONE = 'Europe/Chisinau';
 
 export const uid = (kind: number, n: number) =>
@@ -509,7 +510,7 @@ export function createWorld(now: Date): World {
     const full: Lesson = {
       ...lesson,
       id: uid(7, n),
-      endsAt: later(lesson.startsAt, HOUR),
+      endsAt: later(lesson.startsAt, lesson.kind === 'TRIAL' ? TRIAL_MIN * MIN : HOUR),
       noShow: false,
       movedFrom: null,
       reports: [],
@@ -558,8 +559,14 @@ export function createWorld(now: Date): World {
         if ((i === 3 || i === 5) && nowMs - Date.parse(lesson.endsAt) < 3 * DAY) continue;
         if (n % 23 === 0) lesson.status = 'CANCELLED';
         else {
-          conduct(lesson, 'Разобрали тему по плану, выдано задание.');
-          if (n % 19 === 0) lesson.noShow = lesson.reports[0]!.studentNoShow = true;
+          const missed = n % 19 === 0;
+          conduct(
+            lesson,
+            missed
+              ? 'Ученик не подключился, ожидание 15 минут.'
+              : 'Разобрали тему по плану, выдано задание.',
+          );
+          if (missed) lesson.noShow = lesson.reports[0]!.studentNoShow = true;
         }
       }
   });
@@ -598,6 +605,15 @@ export function createWorld(now: Date): World {
 
   const conducted = (enrollmentId: string) =>
     lessons.filter((x) => x.enrollmentId === enrollmentId && x.status === 'CONDUCTED');
+  // A paid period starts right before its first charged lesson, so the balance adds up.
+  for (const plan of plans) {
+    const charged = conducted(plan.enrollmentId);
+    const used = Math.min(plan.total - plan.remaining, charged.length);
+    plan.remaining = plan.total - used;
+    const first = charged.at(-used);
+    if (used && first)
+      plan.validFrom = at(Math.floor((Date.parse(first.startsAt) - nowMs) / DAY), 9);
+  }
 
   const skills: Skill[] = [];
   enrollments.forEach((x, i) => {

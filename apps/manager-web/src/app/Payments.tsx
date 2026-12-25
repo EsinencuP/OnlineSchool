@@ -13,11 +13,11 @@ import { Segmented } from '../shared/analytics';
 import { fmtDate, fmtMoney, relative } from '../shared/format';
 import { useNow } from '../shared/now';
 import { Avatar, Badge, Empty, Panel, SubjectSign } from '../shared/ui';
-import { PURCHASE_STATE, RECEIPT_STATE } from './labels';
+import { PURCHASE_STATE, RECEIPT_QUESTION, RECEIPT_STATE } from './labels';
 import { Mark, openable, PageHead } from './parts';
 import { Purchase } from './pupil/Purchase';
 import { Ready } from './state';
-import { useUrl } from './url';
+import { useReturn, useUrl } from './url';
 
 type View = 'check' | 'question' | 'wait' | 'done' | 'closed';
 const STATES = {
@@ -52,6 +52,7 @@ export function Payments({
   const question = useReceipts('QUESTION');
   const wait = useWaiting();
   const id = url.get('purchase');
+  const back = useReturn();
   const open = (purchase: string | undefined) => purchase && url.set({ purchase });
   return (
     <>
@@ -79,7 +80,9 @@ export function Payments({
           STATES[view].map((state) => <Receipts key={state} state={state} open={open} />)
         )}
       </section>
-      {id && <PurchaseWindow id={id} role={role} onClose={() => url.set({ purchase: null })} />}
+      {id && (
+        <PurchaseWindow id={id} role={role} onClose={back(() => url.set({ purchase: null }))} />
+      )}
     </>
   );
 }
@@ -136,6 +139,44 @@ function StepBack({ total, size, go }: { total: number; size: number; go: (n: nu
   return null;
 }
 
+/** What the manager compares with the picture: who paid, to whom, how much and when. */
+function ReceiptCard({
+  of,
+  now,
+  onOpen,
+}: {
+  of: FamilyReceiptDto;
+  now: string;
+  onOpen: () => void;
+}) {
+  const question = of.questions.find((q) => !q.resolvedAt);
+  return (
+    <button type="button" className="receipt" onClick={onOpen}>
+      <span className="cell-person">
+        <Avatar name={of.student.name} />
+        <span>
+          <b>{of.student.name}</b>
+          <span className="sub">платит {of.payer.name}</span>
+        </span>
+      </span>
+      <b className="receipt-sum num">{fmtMoney(of.amount, of.currency)}</b>
+      <span>
+        {of.teacher.name}
+        <span className="sub">переведено {fmtDate(of.paidOn)}</span>
+      </span>
+      {question ? (
+        <Badge tone="coral">{RECEIPT_QUESTION[question.kind]}</Badge>
+      ) : (
+        of.similar > 0 && <Badge tone="yellow">Похоже на повтор</Badge>
+      )}
+      <span className="receipt-foot">
+        <span className="sub">внесена {relative(of.registeredAt, now)}</span>
+        <span className="btn btn-dark btn-sm">{question ? 'Разобрать' : 'Сверить'}</span>
+      </span>
+    </button>
+  );
+}
+
 function Receipts({
   state,
   open,
@@ -149,7 +190,18 @@ function Receipts({
   return (
     <Ready of={data}>
       {({ items, total, pageSize }) =>
-        items.length ? (
+        items.length && (state === 'CHECKING' || state === 'QUESTION') ? (
+          <>
+            <ul className="receipts">
+              {items.map((x) => (
+                <li key={x.id}>
+                  <ReceiptCard of={x} now={now} onOpen={() => open(x.allocations[0]?.purchaseId)} />
+                </li>
+              ))}
+            </ul>
+            <Pages page={page} total={total} size={pageSize} go={setPage} />
+          </>
+        ) : items.length ? (
           <>
             <div className="table-wrap">
               <table className="data cards">
@@ -186,9 +238,6 @@ function Receipts({
                       <td className="cell-act">
                         {STATES.closed.some((code) => code === x.state) && (
                           <Mark map={RECEIPT_STATE} code={x.state} />
-                        )}
-                        {x.similar > 0 && x.state === 'CHECKING' && (
-                          <Badge tone="yellow">похоже на повтор</Badge>
                         )}
                       </td>
                     </tr>

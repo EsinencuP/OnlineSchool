@@ -75,6 +75,53 @@
     color: var(--muted);
     font-size: var(--text-sm);
   }
+  /* Receipts that wait for a check: the sum is what is compared, so it is the largest. */
+  .receipts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+    gap: 12px;
+    padding: 0;
+    list-style: none;
+  }
+  .receipt {
+    display: grid;
+    grid-template-rows: auto auto auto 1fr auto;
+    justify-items: start;
+    gap: 10px;
+    width: 100%;
+    height: 100%;
+    padding: 16px 18px;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    transition: background var(--ease);
+  }
+  .receipt:hover {
+    background: var(--yellow-tint);
+  }
+  .receipt > .badge {
+    align-self: start;
+  }
+  .receipt-sum {
+    font-family: var(--font-display);
+    font-size: 27px;
+    letter-spacing: -0.05em;
+    line-height: 1.15;
+  }
+  .receipt-foot {
+    grid-row: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+  }
+  .price-sum {
+    font-size: 19px;
+  }
   .sort-btn {
     display: inline-flex;
     align-items: center;

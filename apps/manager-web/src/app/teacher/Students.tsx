@@ -29,10 +29,10 @@ export function TeacherStudents() {
                   <thead>
                     <tr>
                       <th>Ученик</th>
+                      <th>Ждёт вас</th>
                       <th>Следующий урок</th>
                       <th>Навыки</th>
                       <th>Уроки до разбора</th>
-                      <th>Ждёт вас</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -79,13 +79,6 @@ function Pupil({ of, now }: { of: TeacherEnrollmentDto; now: string }) {
           </span>
         </span>
       </td>
-      <td data-label="Следующий урок">
-        {of.nextLessonAt ? when(of.nextLessonAt, now) : <span className="muted">Не назначен</span>}
-      </td>
-      <td data-label="Навыки" className="pupil-skills">
-        {x ? <SkillStrip of={x.skills} /> : wait}
-      </td>
-      <td data-label="Разбор навыков">{x ? <ToReview left={x.lessonsToNextReview} /> : wait}</td>
       <td data-label="Ждёт вас">
         {x ? (
           x.homework.awaitingReview || x.pendingCheckpoints ? (
@@ -109,6 +102,15 @@ function Pupil({ of, now }: { of: TeacherEnrollmentDto; now: string }) {
         ) : (
           wait
         )}
+      </td>
+      <td data-label="Следующий урок">
+        {of.nextLessonAt ? when(of.nextLessonAt, now) : <span className="muted">Не назначен</span>}
+      </td>
+      <td data-label="Навыки" className="pupil-skills">
+        {x ? <SkillStrip of={x.skills} /> : wait}
+      </td>
+      <td data-label="Уроки до разбора">
+        {x ? <ToReview left={x.lessonsToNextReview} short /> : wait}
       </td>
     </tr>
   );

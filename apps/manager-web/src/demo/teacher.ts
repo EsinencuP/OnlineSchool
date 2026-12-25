@@ -255,7 +255,7 @@ const todayLesson = (world: World, x: Lesson): TeacherTodayLessonDto => {
     lessonId: x.id,
     startsAt: x.startsAt,
     endsAt: x.endsAt,
-    status: x.status,
+    status: x.noShow ? 'CANCELLED' : x.status,
     kind: x.kind,
     studentId: x.pupilId,
     studentName: x.pupilName,

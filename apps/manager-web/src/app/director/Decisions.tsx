@@ -437,7 +437,7 @@ function Refund({ of, asked }: { of: DecisionDetailDto; asked: [string, ReactNod
                 `${many(bought.remaining)} из ${bought.opened}, по ${money(bought.lessonPrice)}`,
               ],
               [
-                'Их цена',
+                'Стоимость этих занятий',
                 <span key="left">
                   <b>{money(fromBani(bought.remaining * bani(bought.lessonPrice)))}</b>{' '}
                   <span className="muted">до расчёта менеджера</span>
@@ -479,14 +479,15 @@ function Answer({ of, kind, onDone }: { of: DecisionDetailDto; kind: Kind; onDon
         </p>
         <div className="steps">
           <Act
-            label="Принять к расчёту"
+            label="Разрешить расчёт возврата"
+            button="Разрешить"
             look="btn-dark btn-sm"
             run={async (command, input) => {
               const body = input.note ? { note: input.note } : {};
               const result = await command.run(
                 body,
                 (o) => directorApproveRequest(of.id, body, o),
-                'Запрос принят к расчёту',
+                'Расчёт возврата разрешён',
               );
               if (result) onDone();
               return result;
@@ -547,8 +548,8 @@ function Answer({ of, kind, onDone }: { of: DecisionDetailDto; kind: Kind; onDon
       </button>
       <p className="muted">
         {exception
-          ? 'Если вы против, скажите об этом менеджеру: без разрешения урок останется как был.'
-          : 'Если вы против, скажите об этом менеджеру: он закроет спор с объяснением для семьи.'}
+          ? 'Кнопки отказа здесь пока нет. Если вы против, скажите об этом менеджеру: без разрешения урок останется как был.'
+          : 'Кнопки отказа здесь пока нет. Если вы против, скажите об этом менеджеру: он закроет спор с объяснением для семьи.'}
       </p>
     </>
   );

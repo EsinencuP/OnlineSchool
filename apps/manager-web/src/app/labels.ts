@@ -98,7 +98,7 @@ export const TRIAL_OUTCOME: Record<string, Label> = {
   CANCELLED: of('Отменён'),
 };
 export const TASK_TYPE: Record<string, Label> = {
-  LEAD_FOLLOWUP: of('Связаться с заявкой', 'blue'),
+  LEAD_FOLLOWUP: of('Позвонить семье', 'blue'),
   ASSIGN_TEACHER: of('Подобрать преподавателя', 'violet'),
   RESCHEDULE_REQUEST: of('Перенос урока', 'yellow'),
   CHARGE_DISPUTE: of('Спор по занятию', 'coral'),

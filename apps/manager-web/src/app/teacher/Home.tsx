@@ -49,17 +49,20 @@ export function TeacherHome() {
       <Ready of={week} rows={3}>
         {() => (
           <div className="home-top">
-            <NextLesson of={next} now={now} />
+            <div className="home-now">
+              <NextLesson of={next} now={now} />
+              <Results now={now} />
+            </div>
             {!phone && next && enrollment && (
               <section className="card home-pupil">
                 <h2>Перед уроком</h2>
-                <Context of={enrollment} now={now} lessonId={next.lessonId} />
+                <Context of={enrollment} before={next.startsAt} />
               </section>
             )}
           </div>
         )}
       </Ready>
-      <Queues now={now} />
+      <Queues />
       <Ready of={week} rows={2}>
         {() => <Days days={days} lessons={lessons} now={now} />}
       </Ready>
@@ -124,6 +127,28 @@ function NextLesson({ of, now }: { of: TeacherTodayLessonDto | undefined; now: s
 
 // ---- what waits for the teacher ----
 
+/** The results come first: they have a deadline of 24 hours. */
+function Results({ now }: { now: string }) {
+  const { here } = useHere();
+  const waiting = useWaiting();
+  if (!waiting.data?.length) return <ProblemNote error={waiting.error} />;
+  return (
+    <Queue
+      tone="coral"
+      Icon={ClipboardCheck}
+      title="Внести результат"
+      done="Все результаты внесены"
+      to="/teacher/journal"
+      of={waiting.data.map((x) => ({
+        id: x.lessonId,
+        title: x.studentName,
+        about: <Deadline at={x.reportDeadlineAt} now={now} />,
+        to: here({ lesson: x.lessonId }),
+      }))}
+    />
+  );
+}
+
 const SHOWN = 3;
 interface Work {
   id: string;
@@ -132,8 +157,7 @@ interface Work {
   to: string;
 }
 
-function Queues({ now }: { now: string }) {
-  const { here } = useHere();
+function Queues() {
   const waiting = useWaiting();
   const homework = useHomework();
   const checkpoints = useCheckpoints();
@@ -141,7 +165,7 @@ function Queues({ now }: { now: string }) {
     .filter((x) => x.state === 'AWAITING_REVIEW')
     .sort((a, b) => (a.latestSubmittedAt ?? '').localeCompare(b.latestSubmittedAt ?? ''));
   const reviews = checkpoints.data?.items.filter((x) => x.state === 'PENDING').reverse();
-  const problem = waiting.error ?? homework.error ?? checkpoints.error;
+  const problem = homework.error ?? checkpoints.error;
   if (waiting.data && works && reviews && !waiting.data.length && !works.length && !reviews.length)
     return (
       <section className="card">
@@ -156,19 +180,6 @@ function Queues({ now }: { now: string }) {
     <>
       <ProblemNote error={problem} />
       <div className="queues">
-        <Queue
-          tone="coral"
-          Icon={ClipboardCheck}
-          title="Внести результат"
-          done="Все результаты внесены"
-          to="/teacher/journal"
-          of={waiting.data?.map((x) => ({
-            id: x.lessonId,
-            title: x.studentName,
-            about: <Deadline at={x.reportDeadlineAt} now={now} />,
-            to: here({ lesson: x.lessonId }),
-          }))}
-        />
         <Queue
           tone="blue"
           Icon={PenLine}

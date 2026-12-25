@@ -55,7 +55,7 @@ const fmtKey = (key: string, opts: Intl.DateTimeFormatOptions) =>
 export const dayLabel = (key: string) =>
   fmtKey(key, { weekday: 'long', day: 'numeric', month: 'long' });
 export const weekRangeLabel = (days: string[]) =>
-  `${fmtKey(days[0]!, { day: 'numeric', month: 'long' })} — ${fmtKey(days[6]!, { day: 'numeric', month: 'long' })}`;
+  `${fmtKey(days[0]!, { day: 'numeric', month: 'long' })} – ${fmtKey(days[6]!, { day: 'numeric', month: 'long' })}`;
 
 export function dayColumns(days: string[]): GridColumn[] {
   return days.map((k) => {

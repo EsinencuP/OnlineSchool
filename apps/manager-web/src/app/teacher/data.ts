@@ -14,6 +14,7 @@ import {
   type TeacherEnrollmentDto,
   type TeacherHomeworkItemDto,
   type TeacherJournalItemDto,
+  type TeacherLessonCardDto,
   type TeacherSharedMaterialDto,
   type TeacherSkillDto,
   type TeacherTodayLessonDto,
@@ -142,11 +143,19 @@ export const LEVELS: Record<Level, { step: number; name: string; means: string; 
 export const LEVEL_ORDER: Level[] = ['NOT_STUDIED', 'FAMILIARIZING', 'PRACTICING', 'APPLYING'];
 
 const say = (text: string, tone: Tone): Label => ({ text, tone });
-export const JOURNAL: Record<TeacherJournalItemDto['state'], Label> = {
+/** The API ends a missed lesson and a cancelled one alike; only the report tells them apart. */
+type LessonMark = TeacherJournalItemDto['state'] | 'NOT_HELD' | 'NO_SHOW';
+export function lessonMark(x: TeacherJournalItemDto | TeacherLessonCardDto): LessonMark {
+  if (x.state !== 'CANCELLED' || x.latestReportResult !== 'NOT_CONDUCTED') return x.state;
+  return 'reports' in x && x.reports.find((r) => r.current)?.studentNoShow ? 'NO_SHOW' : 'NOT_HELD';
+}
+export const JOURNAL: Record<LessonMark, Label> = {
   AWAITING_REPORT: say('Нужен результат', 'coral'),
   AWAITING_CONFIRMATION: say('Проверяет менеджер', 'yellow'),
   CONDUCTED: say('Проведён', 'teal'),
-  CANCELLED: say('Не состоялся', 'neutral'),
+  CANCELLED: say('Отменён', 'neutral'),
+  NOT_HELD: say('Не состоялся', 'neutral'),
+  NO_SHOW: say('Ученик не пришёл', 'yellow'),
   DISPUTED: say('Разбирают спор', 'violet'),
 };
 export const HOMEWORK: Record<TeacherHomeworkItemDto['state'], Label> = {

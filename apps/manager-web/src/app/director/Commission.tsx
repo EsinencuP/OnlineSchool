@@ -13,6 +13,7 @@ import { useNow } from '../../shared/now';
 import { Avatar, Empty, Notice, Panel } from '../../shared/ui';
 import {
   bani,
+  checkedMark,
   CommissionLines,
   fromBani,
   lei,
@@ -22,6 +23,7 @@ import {
   monthShort,
   ofMonth,
   PointScales,
+  REASON,
   shiftMonth,
   useMonth,
 } from '../commission';
@@ -61,6 +63,23 @@ export function Commission() {
       <Ready of={data} rows={8}>
         {(all) => (
           <>
+            {url.get('check') && (
+              <Notice tone="blue">
+                Сверяете комиссию за {monthName(month)}, чтобы закрыть месяц. Откройте
+                преподавателя, чтобы увидеть его занятия.
+                <div className="notice-acts">
+                  <Link
+                    className="btn btn-dark btn-sm"
+                    to={`/director/finance/periods?checked=${checkedMark(month, sum(all.map((x) => bani(x.total))))}`}
+                  >
+                    Суммы сверены
+                  </Link>
+                  <Link className="btn btn-ghost btn-sm" to="/director/finance/periods">
+                    Вернуться без отметки
+                  </Link>
+                </div>
+              </Notice>
+            )}
             <div className="commission-top">
               <Sum of={all} month={month} open={month === current} />
               <section className="card section">
@@ -278,17 +297,7 @@ function TeacherWindow({
       </div>
       <Section title="Занятия">
         {of.lines.length ? (
-          <CommissionLines
-            of={of}
-            share="Преподавателю"
-            action={(x) =>
-              !x.reversed && (
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLine(x)}>
-                  Исправить
-                </button>
-              )
-            }
-          />
+          <CommissionLines of={of} share="Преподавателю" open={setLine} />
         ) : (
           <Empty
             mood="time"
@@ -297,47 +306,77 @@ function TeacherWindow({
           />
         )}
       </Section>
-      {line && <Correction of={line} onClose={() => setLine(undefined)} />}
+      {line && <LineWindow of={line} onClose={() => setLine(undefined)} />}
     </Panel>
   );
 }
 
-function Correction({ of, onClose }: { of: CommissionLineDto; onClose: () => void }) {
-  const command = useCommand();
+/** How the commission of one lesson was counted, and the only place where it can be corrected. */
+function LineWindow({ of, onClose }: { of: CommissionLineDto; onClose: () => void }) {
   return (
-    <Panel title="Исправить комиссию" variant="modal" onClose={onClose}>
-      <p>
-        {of.studentName}, урок {fmtDateTime(of.lessonAt)}. Занятие стоит {lei(of.price)}, сейчас
-        комиссия {lei(of.amount)}.
-      </p>
-      <Form
-        command={command}
-        button="Исправить"
-        submit={async (input) => {
-          const body = {
-            amount: (input.amount ?? '').replace(',', '.'),
-            reason: input.reason ?? '',
-          };
-          const result = await command.run(
-            body,
-            (o) => correctCommission(of.id, body, o),
-            'Комиссия исправлена',
-          );
-          if (result) onClose();
-        }}
-      >
-        <Input
-          name="amount"
-          label="Правильная комиссия, лей"
-          inputMode="decimal"
-          pattern="\d+([.,]\d{1,2})?"
-          defaultValue={String(Number(of.amount))}
-          hint="Меньше цены занятия. Прежняя сумма останется в истории."
-          required
-        />
-        <Area name="reason" label="Почему" required minLength={5} maxLength={500} />
-      </Form>
+    <Panel title={of.studentName} variant="modal" onClose={onClose}>
+      <Facts
+        of={[
+          ['Урок', `${of.subjectName}, ${fmtDateTime(of.lessonAt)}`],
+          ['Основание', REASON[of.reason]?.text ?? 'Урок проведён'],
+          ['Цена занятия', lei(of.price)],
+          ['Преподавателю', lei(of.share)],
+          ['Комиссия', <b key="sum">{lei(of.amount)}</b>],
+          ...of.corrections.map(
+            (c) =>
+              [`Исправлено ${fmtDateTime(c.at)}`, `${lei(c.delta)}: ${c.reason}`] as [
+                string,
+                string,
+              ],
+          ),
+        ]}
+      />
+      {of.reversed ? (
+        <Notice tone="blue">Занятие вернули семье, комиссии за него нет.</Notice>
+      ) : (
+        <Correction of={of} onDone={onClose} />
+      )}
     </Panel>
+  );
+}
+
+function Correction({ of, onDone }: { of: CommissionLineDto; onDone: () => void }) {
+  const command = useCommand();
+  const [open, setOpen] = useState(false);
+  if (!open)
+    return (
+      <button type="button" className="btn btn-ghost btn-sm back" onClick={() => setOpen(true)}>
+        Исправить комиссию
+      </button>
+    );
+  return (
+    <Form
+      command={command}
+      button="Исправить"
+      submit={async (input) => {
+        const body = {
+          amount: (input.amount ?? '').replace(',', '.'),
+          reason: input.reason ?? '',
+        };
+        const result = await command.run(
+          body,
+          (o) => correctCommission(of.id, body, o),
+          'Комиссия исправлена',
+        );
+        if (result) onDone();
+      }}
+    >
+      <Input
+        name="amount"
+        label="Правильная комиссия, лей"
+        inputMode="decimal"
+        pattern="\d+([.,]\d{1,2})?"
+        defaultValue={String(Number(of.amount))}
+        hint="Меньше цены занятия. Прежняя сумма останется в истории."
+        required
+      />
+      <Area name="reason" label="Почему" required minLength={5} maxLength={500} />
+    </Form>
   );
 }
 

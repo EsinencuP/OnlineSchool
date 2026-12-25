@@ -73,7 +73,9 @@ export function TeacherSchedule() {
     const past = x.endsAt <= now;
     const state =
       x.status === 'CANCELLED'
-        ? 'отменён'
+        ? past
+          ? 'не состоялся'
+          : 'отменён'
         : missing
           ? 'нужен результат'
           : past
@@ -175,6 +177,11 @@ export function TeacherSchedule() {
                 <span>
                   <i className="key-alert" /> Нужен результат
                 </span>
+                {lessons.some((x) => x.status === 'CANCELLED') && (
+                  <span>
+                    <i className="key-off" /> Отменён или не состоялся
+                  </span>
+                )}
                 <span>
                   <i className="key-trial" /> Пробный
                 </span>
@@ -261,7 +268,7 @@ function Agenda({
                   </span>
                 </span>
                 {x.status === 'CANCELLED' ? (
-                  <Badge tone="neutral">Отменён</Badge>
+                  <Badge tone="neutral">{x.endsAt <= now ? 'Не состоялся' : 'Отменён'}</Badge>
                 ) : (
                   needs.has(x.lessonId) && (
                     <Badge tone="coral" icon={<TriangleAlert />}>
@@ -287,7 +294,7 @@ function FreeHours({ of, now }: { of: ReturnType<typeof useFreeHours>; now: stri
   const { run, busy, error } = useCommand();
   return (
     <section className="card section">
-      <h2>Свободные часы недели</h2>
+      <h2>Свободные часы до конца недели</h2>
       <p className="muted">По ним менеджер подбирает время новым ученикам.</p>
       <ProblemNote error={error} />
       <Ready of={of} rows={3}>

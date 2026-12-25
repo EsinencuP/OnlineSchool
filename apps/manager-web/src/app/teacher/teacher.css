@@ -65,6 +65,15 @@
   .home-top > :only-child {
     grid-column: 1 / -1;
   }
+  /* The lesson takes the height that is left beside the notes, the results stay under it. */
+  .home-now {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: var(--gap);
+  }
+  .home-now .queue ul {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  }
   .next-hero {
     --grid-line: rgb(11 27 63 / 8%);
     position: relative;
@@ -157,7 +166,7 @@
 
   .queues {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
     gap: var(--gap);
   }
@@ -322,18 +331,6 @@
     }
     .queues {
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-    }
-  }
-  @media (min-width: 761px) and (max-width: 1020px) {
-    .queues {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    /* The third queue fills its row instead of leaving a hole beside it. */
-    .queues > :nth-child(3) {
-      grid-column: 1 / -1;
-    }
-    .queues > :nth-child(3) ul {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   @media (max-width: 1020px) {
@@ -612,6 +609,21 @@
   }
   .lesson-flow > :only-child {
     grid-column: 1 / -1;
+  }
+  /* With no result to write the notes about the pupil are the main thing in the window. */
+  .lesson-flow.wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lesson-flow.wide .context {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    gap: 20px 24px;
+    padding: 22px;
+  }
+  .lesson-flow.wide .context > :is(.skill-strip, .btn) {
+    grid-column: 1 / -1;
+  }
+  .lesson-flow.wide .context > .btn {
+    justify-self: start;
   }
   .lesson-now {
     gap: 14px;
@@ -959,6 +971,10 @@
   .legend .key-alert {
     background: var(--coral-tint);
     box-shadow: inset 0 0 0 2px #b3173c;
+  }
+  .legend .key-off {
+    background: var(--surface-3);
+    box-shadow: inset 0 0 0 1px var(--line);
   }
   .legend .key-trial {
     border: 1.5px dashed var(--ink);

@@ -469,7 +469,7 @@ function createOffice(world: World, now: Date): Office {
     teacherId: teacher(1).id,
     subjectId: subject('PHYSICS'),
     startsAt: at(-1, 17),
-    endsAt: at(-1, 18),
+    endsAt: at(-1, 17, 50),
     status: 'CONDUCTED',
     noShow: false,
     meetLink: null,
@@ -963,7 +963,8 @@ function createOffice(world: World, now: Date): Office {
     return pay(x, priceOf(x), days, true);
   });
   const full = 8 * LESSON_PRICE;
-  pay(buy(5, 8, -1), full, 0, false);
+  // Another sum of the same teacher, so it does not look like a repeat of a receipt nearby.
+  pay(buy(5, 12, -1), 12 * LESSON_PRICE, 0, false);
   pay(buy(1, 8, -2), full, -1, false);
   pay(buy(8, 8, -1), full, -1, false);
   const question = (

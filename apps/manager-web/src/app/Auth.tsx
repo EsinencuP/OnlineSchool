@@ -82,7 +82,7 @@ function PasswordForm({ onSession }: { onSession: (session: SessionResponse) => 
         autoComplete="current-password"
         required
         maxLength={256}
-        hint="Не помните пароль? Сотруднику поможет руководитель, ученику — менеджер."
+        hint="Не помните пароль? Сотруднику поможет руководитель, ученику поможет менеджер."
       />
     </Form>
   );

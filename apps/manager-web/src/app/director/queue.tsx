@@ -10,6 +10,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import type { Problem } from '../../api/errors';
 import { AttentionItem } from '../../shared/analytics';
 import { dayKey, fmtDateTime, fmtMoney, plural, relative } from '../../shared/format';
@@ -212,6 +213,10 @@ export function Queue({
   first?: number;
 }) {
   const [all, setAll] = useState(false);
+  const page = useLocation().pathname.endsWith('/decisions') ? 'decisions' : 'home';
+  // A window on another page brings the reader back to this list.
+  const back = (to: string) =>
+    to.includes('?') && !to.startsWith('/director/decisions') ? `${to}&from=${page}` : to;
   if (of.loading && !jobs.length) return <Skeleton rows={6} />;
   return (
     <>
@@ -221,7 +226,7 @@ export function Queue({
           {jobs
             .slice(0, all ? undefined : first)
             .map(({ id, tone, icon, title, meta, to, action }) => (
-              <AttentionItem key={id} {...{ tone, icon, title, meta, to, action }} />
+              <AttentionItem key={id} {...{ tone, icon, title, meta, action }} to={back(to)} />
             ))}
         </ul>
       )}

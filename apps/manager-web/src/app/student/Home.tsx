@@ -271,7 +271,7 @@ function Subjects() {
                     </span>
                     <span className="small">
                       {x.displayStatus === 'FROZEN' && plan?.frozenUntil
-                        ? `пауза до ${fmtDate(plan.frozenUntil)}`
+                        ? `заморожен до ${fmtDate(plan.frozenUntil)}`
                         : [
                             left && planned(x.subjectName),
                             plan?.validUntil && `до ${fmtDate(plan.validUntil)}`,

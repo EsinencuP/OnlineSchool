@@ -1,6 +1,7 @@
 import {
   assignManagerTeacher,
   finishPupilSubject,
+  listManagerSubscriptions,
   listManagerTeachers,
   listPupilSubjects,
   listSubjects,
@@ -8,12 +9,14 @@ import {
   returnPupilSubject,
   revokeManagerTeacher,
   type FinishSubjectDto,
+  type ManagerSubscriptionDto,
   type PupilSubjectDto,
 } from '@online-school/api-contracts';
-import { useState } from 'react';
+import { Snowflake } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { useData } from '../../api/data';
 import { fmtDate, plural } from '../../shared/format';
-import { Empty, SubjectSign } from '../../shared/ui';
+import { Badge, Empty, SubjectSign } from '../../shared/ui';
 import { Act, Area, Check, Input, Select } from '../form';
 import { SUBJECT_EVENT, SUBJECT_STATE } from '../labels';
 import { Mark, Section, today } from '../parts';
@@ -21,9 +24,75 @@ import { Ready } from '../state';
 
 const lessons = (n: number) => `${n} ${plural(n, 'урок', 'урока', 'уроков')}`;
 
+const useSubjects = (studentId: string) =>
+  useData(`pupil-subjects?${studentId}`, (o) => listPupilSubjects({ studentId }, o));
+/** The paid period of a subject that is still open: a freeze belongs to it, not to the subject. */
+function usePeriod(studentId: string) {
+  const data = useData(`manager/students/${studentId}/subscriptions`, (o) =>
+    listManagerSubscriptions(studentId, o),
+  );
+  return (enrollmentId: string) =>
+    data.data?.find(
+      (x) => x.enrollmentId === enrollmentId && (x.status === 'ACTIVE' || x.status === 'FROZEN'),
+    );
+}
+
+/** A subject on a pause and a frozen period are different things and never share a word. */
+function SubjectMark({ of, period }: { of: PupilSubjectDto; period: Period }) {
+  if (of.state !== 'ACTIVE' || period?.status !== 'FROZEN')
+    return <Mark map={SUBJECT_STATE} code={of.state} />;
+  return (
+    <Badge tone="blue" icon={<Snowflake />}>
+      Заморожен{period.frozenUntil && ` до ${fmtDate(period.frozenUntil)}`}
+    </Badge>
+  );
+}
+type Period = ManagerSubscriptionDto | undefined;
+
+/** The first thing a family asks about: how many lessons are left and until when. */
+export function PupilBalances({ studentId, edit }: { studentId: string; edit: ReactNode }) {
+  const subjects = useSubjects(studentId);
+  const period = usePeriod(studentId);
+  return (
+    <Section title="Занятия">
+      <Ready of={subjects} rows={2}>
+        {({ items }) => {
+          const going = items.filter((x) => x.state !== 'ENDED');
+          if (!going.length) return <p>Предметов пока нет.</p>;
+          return (
+            <ul className="rows">
+              {going.map((x) => {
+                const paid = period(x.enrollmentId);
+                return (
+                  <li key={x.enrollmentId} className="row">
+                    <SubjectSign name={x.subject} size={40} />
+                    <span className="grow">
+                      <b>{x.subject}</b>
+                      <span className="row-sub">
+                        {paid
+                          ? `осталось ${x.remainingLessons} из ${paid.totalLessons}, до ${fmtDate(paid.endsAt)}`
+                          : x.remainingLessons
+                            ? `осталось ${lessons(x.remainingLessons)}`
+                            : 'оплаченных занятий нет'}
+                      </span>
+                    </span>
+                    <SubjectMark of={x} period={paid} />
+                  </li>
+                );
+              })}
+            </ul>
+          );
+        }}
+      </Ready>
+      {edit}
+    </Section>
+  );
+}
+
 /** What the pupil learns, with whom, and how many paid lessons are left. */
 export function PupilSubjects({ studentId }: { studentId: string }) {
-  const data = useData(`pupil-subjects?${studentId}`, (o) => listPupilSubjects({ studentId }, o));
+  const data = useSubjects(studentId);
+  const period = usePeriod(studentId);
   return (
     <>
       <Section title="Добавить занятия">
@@ -35,7 +104,7 @@ export function PupilSubjects({ studentId }: { studentId: string }) {
           items.length ? (
             <div className="window-cols">
               {items.map((x) => (
-                <SubjectCard key={x.enrollmentId} of={x} />
+                <SubjectCard key={x.enrollmentId} of={x} period={period(x.enrollmentId)} />
               ))}
             </div>
           ) : (
@@ -49,7 +118,7 @@ export function PupilSubjects({ studentId }: { studentId: string }) {
   );
 }
 
-function SubjectCard({ of }: { of: PupilSubjectDto }) {
+function SubjectCard({ of, period }: { of: PupilSubjectDto; period: Period }) {
   const id = of.enrollmentId;
   const booked = of.bookedLessons > 0 && (
     <Check
@@ -70,7 +139,7 @@ function SubjectCard({ of }: { of: PupilSubjectDto }) {
           </span>
         </div>
         <span className="grow" />
-        <Mark map={SUBJECT_STATE} code={of.state} />
+        <SubjectMark of={of} period={period} />
       </div>
       {of.teachers.map((t) => (
         <div key={t.assignmentId} className="record">
@@ -99,32 +168,7 @@ function SubjectCard({ of }: { of: PupilSubjectDto }) {
       {of.state === 'ACTIVE' && !of.teachers.length && <p>Преподаватель не назначен.</p>}
       <div className="steps">
         {of.state === 'ACTIVE' && (
-          <>
-            <AssignTeacher studentId={of.studentId} subjectId={of.subjectId} />
-            <Act
-              label="Пауза"
-              button="Поставить на паузу"
-              run={(command, input) => {
-                const body = {
-                  reason: input.reason ?? '',
-                  ...(input.returnOn ? { returnOn: input.returnOn } : {}),
-                  ...(input.cancel ? { cancelLessons: true } : {}),
-                };
-                return command.run(body, (o) => pausePupilSubject(id, body, o), 'Предмет на паузе');
-              }}
-            >
-              <p>Срок оплаченных занятий продолжает идти. Чтобы продлить его, нужна заморозка.</p>
-              {reason}
-              <Input
-                name="returnOn"
-                label="Когда вернётся"
-                type="date"
-                min={today()}
-                hint="В этот день появится задача позвонить семье"
-              />
-              {booked}
-            </Act>
-          </>
+          <AssignTeacher studentId={of.studentId} subjectId={of.subjectId} />
         )}
         {of.state !== 'ACTIVE' && (
           <Act
@@ -143,39 +187,79 @@ function SubjectCard({ of }: { of: PupilSubjectDto }) {
             {reason}
           </Act>
         )}
-        {of.state !== 'ENDED' && (
-          <Act
-            label="Завершить предмет"
-            button="Завершить"
-            tone="btn-danger"
-            run={(command, input) => {
-              const body: FinishSubjectDto = {
-                reason: input.reason ?? '',
-                ...(input.cancel ? { cancelLessons: true } : {}),
-                ...(input.remainder
-                  ? { remainder: input.remainder as NonNullable<FinishSubjectDto['remainder']> }
-                  : {}),
-              };
-              return command.run(body, (o) => finishPupilSubject(id, body, o), 'Предмет завершён');
-            }}
-          >
-            {reason}
-            {of.remainingLessons > 0 && (
-              <Select
-                name="remainder"
-                label={`Что делать с остатком: ${lessons(of.remainingLessons)}`}
-                required
-                options={[
-                  ['', 'Выберите'],
-                  ['KEEP', 'Сохранить до конца срока, семья может вернуться'],
-                  ['REFUND', 'Вернуть деньги, появится задача на возврат'],
-                ]}
-              />
-            )}
-            {booked}
-          </Act>
-        )}
       </div>
+      {of.state !== 'ENDED' && (
+        <details>
+          <summary>
+            {of.state === 'ACTIVE' ? 'Поставить на паузу или завершить' : 'Завершить предмет'}
+          </summary>
+          <div className="steps">
+            {of.state === 'ACTIVE' && (
+              <Act
+                label="Пауза"
+                button="Поставить на паузу"
+                run={(command, input) => {
+                  const body = {
+                    reason: input.reason ?? '',
+                    ...(input.returnOn ? { returnOn: input.returnOn } : {}),
+                    ...(input.cancel ? { cancelLessons: true } : {}),
+                  };
+                  return command.run(
+                    body,
+                    (o) => pausePupilSubject(id, body, o),
+                    'Предмет на паузе',
+                  );
+                }}
+              >
+                <p>Срок оплаченных занятий продолжает идти. Чтобы продлить его, нужна заморозка.</p>
+                {reason}
+                <Input
+                  name="returnOn"
+                  label="Когда вернётся"
+                  type="date"
+                  min={today()}
+                  hint="В этот день появится задача позвонить семье"
+                />
+                {booked}
+              </Act>
+            )}
+            <Act
+              label="Завершить предмет"
+              button="Завершить"
+              tone="btn-danger"
+              run={(command, input) => {
+                const body: FinishSubjectDto = {
+                  reason: input.reason ?? '',
+                  ...(input.cancel ? { cancelLessons: true } : {}),
+                  ...(input.remainder
+                    ? { remainder: input.remainder as NonNullable<FinishSubjectDto['remainder']> }
+                    : {}),
+                };
+                return command.run(
+                  body,
+                  (o) => finishPupilSubject(id, body, o),
+                  'Предмет завершён',
+                );
+              }}
+            >
+              {reason}
+              {of.remainingLessons > 0 && (
+                <Select
+                  name="remainder"
+                  label={`Что делать с остатком: ${lessons(of.remainingLessons)}`}
+                  required
+                  options={[
+                    ['', 'Выберите'],
+                    ['KEEP', 'Сохранить до конца срока, семья может вернуться'],
+                    ['REFUND', 'Вернуть деньги, появится задача на возврат'],
+                  ]}
+                />
+              )}
+              {booked}
+            </Act>
+          </div>
+        </details>
+      )}
       {of.history.length > 0 && (
         <details>
           <summary>История предмета: {of.history.length}</summary>

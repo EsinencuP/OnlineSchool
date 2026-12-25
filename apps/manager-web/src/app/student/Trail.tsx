@@ -76,12 +76,13 @@ export function Trail({ skills, onOpen }: { skills: SkillDto[]; onOpen: (x: Skil
   const now = currentSkill(skills);
   const place = layout(path.length, width);
   const { tall, cell, points, height } = place;
-  const started = path.filter((x) => x.status !== 'NOT_STUDIED').length;
+  const reached = path.findIndex((x) => x.skillId === now?.skillId);
+  const passed = reached < 0 ? path.length : reached + 1;
   return (
     <div ref={box} className={`trail squared${tall ? ' tall' : ''}`} style={{ height }}>
       <svg width={width} height={height} aria-hidden="true">
         <path d={line(place)} className="trail-ahead" />
-        <path d={line(place, started)} className="trail-done" />
+        <path d={line(place, passed)} className="trail-done" />
       </svg>
       <ol className="trail-stops">
         {path.map((x, i) => {

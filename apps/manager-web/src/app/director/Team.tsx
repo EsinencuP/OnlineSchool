@@ -20,7 +20,7 @@ import { Act, Area, Input, Select, type Values } from '../form';
 import { AVAILABILITY, CANDIDATE, CANDIDATE_STEP } from '../labels';
 import { copyText, Facts, Mark, openable, PageHead, SearchField, Section } from '../parts';
 import { Ready } from '../state';
-import { useUrl } from '../url';
+import { useReturn, useUrl } from '../url';
 import {
   managersOf,
   paperWork,
@@ -45,8 +45,8 @@ export function Team() {
   const [invitation, setInvitation] = useState<StaffInvitationDto>();
   const match = (name: string) => name.toLowerCase().includes(url.get('q').trim().toLowerCase());
   const [kind, id] = url.get('person').split(':');
+  const back = useReturn();
   const people = staff.data?.items ?? [];
-  const working = (all: StaffItemDto[]) => all.filter((x) => x.active).length;
   return (
     <>
       <PageHead title="Команда" text="Нагрузка, доступ и путь от кандидата до работы.">
@@ -60,13 +60,9 @@ export function Team() {
             value={tab}
             onChange={(v) => url.set({ tab: v === 'managers' ? null : v, person: null })}
             options={[
-              ['managers', 'Менеджеры', staff.data && working(managersOf(people))],
-              ['teachers', 'Преподаватели', staff.data && working(teachersOf(people))],
-              [
-                'candidates',
-                'Кандидаты',
-                candidates.data?.items.filter((x) => x.status === 'OPEN').length,
-              ],
+              ['managers', 'Менеджеры', staff.data && managersOf(people).length],
+              ['teachers', 'Преподаватели', staff.data && teachersOf(people).length],
+              ['candidates', 'Кандидаты', candidates.data?.items.length],
             ]}
           />
           <span className="grow" />
@@ -93,7 +89,7 @@ export function Team() {
           kind={kind}
           id={id}
           managers={managersOf(people).filter((x) => x.active)}
-          onClose={() => url.set({ person: null })}
+          onClose={back(() => url.set({ person: null }))}
           onInvited={setInvitation}
         />
       )}
@@ -355,8 +351,8 @@ function StepMarks({ of }: { of: CandidateDto }) {
         const [tone, word] = !result
           ? (['neutral', 'впереди'] as const)
           : result.passed
-            ? (['teal', 'пройден'] as const)
-            : (['coral', 'не пройден'] as const);
+            ? (['teal', 'пройдено'] as const)
+            : (['coral', 'не пройдено'] as const);
         const Icon = !result ? Circle : result.passed ? CircleCheck : CircleX;
         return (
           <Badge key={step} tone={tone} icon={<Icon />}>
@@ -378,6 +374,7 @@ function Candidates({
 }) {
   const list = useCandidates();
   const url = useUrl();
+  const back = useReturn();
   const opened = list.data?.items.find((x) => x.id === url.get('candidate'));
   return (
     <>
@@ -431,7 +428,7 @@ function Candidates({
       {opened && (
         <CandidatePanel
           of={opened}
-          onClose={() => url.set({ candidate: null })}
+          onClose={back(() => url.set({ candidate: null }))}
           onInvited={onInvited}
         />
       )}
@@ -499,7 +496,7 @@ export function CandidatePanel({
                 {of.steps.map((x) => (
                   <li key={x.step + x.heldAt} className="history-item">
                     <b>
-                      {CANDIDATE_STEP[x.step]}: {x.passed ? 'пройден' : 'не пройден'}
+                      {CANDIDATE_STEP[x.step]}: {x.passed ? 'пройдено' : 'не пройдено'}
                     </b>
                     <span className="muted">{fmtDateTime(x.heldAt)}</span>
                     <p>{x.note}</p>
@@ -574,7 +571,7 @@ function StepForm({ of }: { of: CandidateDto }) {
           label="Итог"
           options={[
             ['yes', 'Пройден'],
-            ['no', 'Не пройден'],
+            ['no', 'Не пройдено'],
           ]}
         />
       </div>

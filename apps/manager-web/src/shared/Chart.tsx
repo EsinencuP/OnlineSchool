@@ -10,7 +10,7 @@ export interface ChartSeries {
   format?: (v: number) => string;
 }
 
-const PAD = { l: 40, r: 10, t: 12, b: 26 };
+const PAD = { l: 50, r: 10, t: 12, b: 26 };
 
 function niceMax(v: number) {
   if (v <= 0) return 1;
@@ -20,7 +20,9 @@ function niceMax(v: number) {
 }
 
 const compact = (v: number) =>
-  v >= 1000 ? `${+(v / 1000).toFixed(v % 1000 ? 1 : 0)}k` : String(Math.round(v * 10) / 10);
+  v >= 100_000
+    ? `${(v / 1000).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} тыс`
+    : v.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
 
 /**
  * Interactive SVG chart (no library): bars and/or lines over shared categories.

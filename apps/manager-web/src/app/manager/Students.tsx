@@ -40,7 +40,7 @@ import {
 import { PupilContracts } from '../pupil/Contracts';
 import { Representatives } from '../pupil/Family';
 import { PupilPeriods, PupilPurchases } from '../pupil/Purchase';
-import { PupilSubjects } from '../pupil/Subjects';
+import { PupilBalances, PupilSubjects } from '../pupil/Subjects';
 import { Ready } from '../state';
 import { query, useUrl } from '../url';
 import { ContactLog } from './ContactLog';
@@ -153,7 +153,7 @@ export function Students() {
                         <th scope="col">Состояние</th>
                         {head('nextLesson', 'Ближайший урок')}
                         {head('subscriptionEnd', 'Оплачено до')}
-                        <th scope="col">Осталось</th>
+                        <th scope="col">Уроков в периоде</th>
                         <th scope="col">Задачи</th>
                       </tr>
                     </thead>
@@ -214,7 +214,7 @@ function PupilRow({ of: x, open }: { of: StudentListItemDto; open: () => void })
           fmtDate(period.endsAt)
         )}
       </td>
-      <td data-label="Осталось" className="num">
+      <td data-label="Уроков в периоде" className="num">
         {!period ? (
           '—'
         ) : period.remainingLessons <= FEW ? (
@@ -353,12 +353,25 @@ function ContactFields({ of, named }: { of?: StudentCardDto; named?: boolean }) 
 }
 
 function Overview({ of }: { of: StudentCardDto }) {
+  const url = useUrl();
   const now = useNow();
   return (
     <>
       {of.status !== 'ARCHIVED' && <PathToLessons id={of.studentId} />}
       <div className="window-cols">
         <div className="stack">
+          <PupilBalances
+            studentId={of.studentId}
+            edit={
+              <button
+                type="button"
+                className="link back"
+                onClick={() => url.set({ tab: 'subjects' })}
+              >
+                Предметы и преподаватели
+              </button>
+            }
+          />
           <Section title="Ближайшие уроки">
             {of.upcomingLessons.length ? (
               <ul className="rows">

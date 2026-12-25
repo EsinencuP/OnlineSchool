@@ -36,6 +36,18 @@ describe('the pupil side of the demo answers like the API', () => {
     ).toBe(true);
   });
 
+  it('counts the balance of a subject the same way in the period, its history and the past lessons', () => {
+    const { call, world } = open();
+    for (const plan of world.plans.filter((x) =>
+      world.enrollments.some((e) => e.id === x.enrollmentId && e.pupilId === world.me.student),
+    )) {
+      const { items } = call('GET', `/student/subscription/ledger?subscriptionId=${plan.id}`);
+      const charged = items.filter((x: { type: string }) => x.type === 'DEDUCTION');
+      expect(charged).toHaveLength(plan.total - plan.remaining);
+      if (charged.length) expect(charged[0].balanceAfter).toBe(String(plan.remaining));
+    }
+  });
+
   it('moves a submitted homework to the teacher and refuses the second submission', () => {
     const { call } = open();
     const id = call('GET', '/student/homework?status=NOT_SUBMITTED').items[0].homeworkId;

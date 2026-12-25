@@ -35,7 +35,7 @@ export const noLink = (x: ManagerLessonDto, now: string) => planned(x, now) && !
 export function lessonState(x: ManagerLessonDto, now: string): { text: string; tone: Tone } {
   // A missed lesson and a late cancellation cost the family a lesson, a free cancellation does not.
   if (x.status === 'CANCELLED' && x.chargedLessons > 0)
-    return { text: 'Не состоялся, списан', tone: 'coral' };
+    return { text: 'Не состоялся, списан', tone: 'neutral' };
   if (x.status !== 'SCHEDULED') return label(LESSON_STATE, x.status);
   if (x.endsAt <= now) return { text: 'Ждёт итога', tone: 'violet' };
   if (!x.meetLink) return { text: 'Нет ссылки', tone: 'yellow' };

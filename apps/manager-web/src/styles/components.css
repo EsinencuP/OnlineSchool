@@ -217,6 +217,15 @@
   .notice .btn-dark {
     color: #fff;
   }
+  .notice-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .notice-acts .btn {
+    margin-left: 0;
+  }
 
   /* Colour blocks */
   .tile {
@@ -605,6 +614,26 @@
     .tabs > a,
     .tabs > button {
       padding-inline: 13px;
+    }
+    /* In two rows the common ground turns into a stain: every choice gets its own. */
+    .segmented,
+    .card .segmented,
+    .window-body .segmented {
+      gap: 6px;
+      padding: 0;
+      background: none;
+    }
+    .segmented > button {
+      background: var(--surface);
+    }
+    .card .segmented > button,
+    .window-body .segmented > button {
+      background: var(--surface-3);
+    }
+    .segmented > button[aria-pressed='true'],
+    .card .segmented > button[aria-pressed='true'],
+    .window-body .segmented > button[aria-pressed='true'] {
+      background: var(--ink);
     }
     .toolbar > .grow {
       display: none;
