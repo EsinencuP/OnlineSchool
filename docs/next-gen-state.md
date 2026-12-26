@@ -29,23 +29,21 @@ Temporary register for the branch `next-gen/reset-2`. The final result lives in
 - [x] first review round (blind before/after, critique) and the code review, findings fixed
 - [x] second visual review of the fixed version, findings fixed; the month view of the manager restored
 - [x] full regression with e2e on the real API, comparison of scenarios, the report
-- [ ] publication of the demo build on Vercel
+- [x] publication of the demo build on Vercel, 2026-12-26: https://project-7ka0c.vercel.app
 
 ## Publication on Vercel (the owner's request of 2026-12-25)
 
 The owner wants to click through the final version of THIS branch on Vercel; `main` and the working site stay as they are.
-Do it last, after the regression.
 
 - Not through the root `vercel.json` or the existing project `onlineschool`: `infra/vercel/build.mjs` stops for any branch
   except `main`, and a build of `main` migrates the working database. Do not weaken this check.
 - Publish the demo build: a separate project with the root directory `apps/manager-web` (its own `vercel.json`,
   `vite build --mode demo`, output `dist-demo`). Synthetic data only, no database, no secrets, all four cabinets.
-- The connected Vercel account shows no projects, not even `onlineschool` (checked 2026-12-25), so the demo becomes a new
-  project there and cannot touch the working one. It can deploy a branch from GitHub (`create_deployment` with a
-  `gitSource`). The Vercel CLI of this computer belongs to another account: do not publish with it.
-- That way needs the branch on GitHub. The repository is public and the brief asks for a separate permission for a push.
-  The unpublished commits were checked: no keys, no legal or private files.
-- After publishing open the link without a sign-in and walk through the four cabinets.
+- The project is `2k-academy-next`: Node 24.x (a new project gets 26 and the install refuses it), production branch
+  `next-gen/reset-2`, only that branch is built, comments in pull requests are off. A push of the branch updates the demo.
+- The Vercel connector of Claude may read this account but not create projects; the project was made in the dashboard.
+  The Vercel CLI of this computer belongs to another account: do not publish with it.
+- The repository is public: every push needs the owner's permission.
 
 ## Contradictions found (no business rule invented)
 
