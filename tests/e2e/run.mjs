@@ -93,6 +93,15 @@ try {
         },
       ],
       everyPage(origin, 'manager', ['tasks', 'leads', 'schedule', 'students', 'payments']),
+      [
+        'the manager sees a whole month of lessons',
+        async (page) => {
+          await page.goto(`${origin}/manager/schedule`);
+          await page.getByRole('button', { name: 'Месяц', exact: true }).click();
+          await page.getByRole('region', { name: /^Месяц: / }).waitFor();
+          assert.equal(await page.locator('main [role="alert"]').count(), 0);
+        },
+      ],
     ]),
     person('teacher', {}, [
       [

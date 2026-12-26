@@ -8,10 +8,12 @@ import {
   type ManagerLessonDto,
   type ManagerTaskDto,
 } from '@online-school/api-contracts';
-import { read } from '../../api/client';
+import { ok } from '@online-school/shared';
+import { read, type Request } from '../../api/client';
 import { useData } from '../../api/data';
 import { dayKey, fmtDate, fmtDateTime } from '../../shared/format';
 import type { Finder, Found } from '../../shared/Palette';
+import { addDays } from '../../shared/WeekGrid';
 import { label, LEAD_STAGE, PUPIL_STATUS } from '../labels';
 
 export type TaskFilter = NonNullable<Parameters<typeof listManagerTasks>[0]>;
@@ -24,14 +26,28 @@ export const useOpenTasks = () => useData('manager/tasks?open', (o) => listManag
 export const useOptions = () => useData('manager/options', (o) => getManagerOptions(undefined, o));
 
 const HOUR = 3_600_000;
+/** One request covers at most 31 days, a page of a month has up to 42: it is read in parts. */
+const PART = 21;
 /** Lessons of the school days `from`–`to`, both included. */
 export function useSchedule(from: string, to = from) {
-  // School midnight is two or three hours before the midnight of UTC; the extra hour is cut off.
-  const range = {
-    from: new Date(Date.parse(`${from}T00:00:00Z`) - 3 * HOUR).toISOString(),
-    to: new Date(Date.parse(`${to}T00:00:00Z`) + 22 * HOUR).toISOString(),
+  const whole: Request<ManagerLessonDto[]> = async (o) => {
+    const parts: ReturnType<typeof listManagerSchedule>[] = [];
+    for (let day = from; day <= to; day = addDays(day, PART)) {
+      const last = addDays(day, PART - 1);
+      // School midnight is two or three hours before the midnight of UTC; the extra hour is cut off.
+      const range = {
+        from: new Date(Date.parse(`${day}T00:00:00Z`) - 3 * HOUR).toISOString(),
+        to: new Date(Date.parse(`${last < to ? last : to}T00:00:00Z`) + 22 * HOUR).toISOString(),
+      };
+      parts.push(listManagerSchedule(range, o));
+    }
+    const all = new Map<string, ManagerLessonDto>();
+    for (const part of await Promise.all(parts))
+      if (part.ok) for (const x of part.value) all.set(x.lessonId, x);
+      else return part;
+    return ok([...all.values()]);
   };
-  const lessons = useData(`manager/schedule?${from}&${to}`, (o) => listManagerSchedule(range, o));
+  const lessons = useData(`manager/schedule?${from}&${to}`, whole);
   const days = lessons.data?.filter((x) => dayKey(x.startsAt) >= from && dayKey(x.startsAt) <= to);
   return { ...lessons, data: days };
 }

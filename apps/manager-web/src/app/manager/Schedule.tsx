@@ -10,6 +10,7 @@ import { useData } from '../../api/data';
 import { Segmented } from '../../shared/analytics';
 import { dayKey, fmtTime, fmtWeekday, hourOf } from '../../shared/format';
 import { usePhone } from '../../shared/media';
+import { addMonths, MonthGrid, monthKeys, monthLabel } from '../../shared/MonthGrid';
 import { dayName, useNow } from '../../shared/now';
 import { Empty, type Tone } from '../../shared/ui';
 import {
@@ -36,7 +37,12 @@ const LEGEND: [string, Tone][] = [
   ['Спор', 'coral'],
   ['Отменён или не состоялся', 'neutral'],
 ];
-type View = 'week' | 'teachers';
+type View = 'week' | 'teachers' | 'month';
+const STEP: Record<View, [string, string]> = {
+  week: ['Предыдущая неделя', 'Следующая неделя'],
+  teachers: ['Предыдущий день', 'Следующий день'],
+  month: ['Предыдущий месяц', 'Следующий месяц'],
+};
 type Name = (x: ManagerLessonDto) => string;
 
 /** Questions of the page: who has a lesson when, what is wrong with it, where a new one fits. */
@@ -48,9 +54,11 @@ export function Schedule() {
   const options = useOptions();
   const today = dayKey(now);
   const day = /^\d{4}-\d{2}-\d{2}$/.test(url.get('day')) ? url.get('day') : today;
-  const days = weekDays(`${day}T12:00:00Z`, 0);
-  const lessons = useSchedule(days[0]!, days[6]);
-  const view: View = url.get('view') === 'teachers' ? 'teachers' : 'week';
+  const wanted = url.get('view');
+  // A phone has one view: the days of a week with the lessons of the chosen one.
+  const view: View = !phone && (wanted === 'teachers' || wanted === 'month') ? wanted : 'week';
+  const days = view === 'month' ? monthKeys(day) : weekDays(`${day}T12:00:00Z`, 0);
+  const lessons = useSchedule(days[0]!, days.at(-1));
   const teacher = url.get('teacher');
   const pupil = url.get('student');
   const onlyUnlinked = url.get('link') === 'no';
@@ -61,7 +69,9 @@ export function Schedule() {
   const opened = lessons.data?.find((x) => x.lessonId === url.get('lesson'));
   const open = (lesson: string) => url.set({ lesson, day });
   const go = (to: string) => url.set({ day: to === today ? null : to, lesson: null });
-  const byDay = phone || view === 'teachers';
+  const step = (n: 1 | -1) =>
+    go(view === 'month' ? addMonths(day, n) : addDays(day, view === 'teachers' ? n : n * 7));
+  const away = view === 'week' && !phone ? !days.includes(today) : day !== today;
   const pick = (
     param: 'teacher' | 'student',
     all: string,
@@ -94,22 +104,28 @@ export function Schedule() {
             <button
               type="button"
               className="icon-btn"
-              aria-label={byDay && !phone ? 'Предыдущий день' : 'Предыдущая неделя'}
-              onClick={() => go(addDays(day, byDay && !phone ? -1 : -7))}
+              aria-label={STEP[view][0]}
+              onClick={() => step(-1)}
             >
               <ChevronLeft size={20} />
             </button>
             <button
               type="button"
               className="icon-btn"
-              aria-label={byDay && !phone ? 'Следующий день' : 'Следующая неделя'}
-              onClick={() => go(addDays(day, byDay && !phone ? 1 : 7))}
+              aria-label={STEP[view][1]}
+              onClick={() => step(1)}
             >
               <ChevronRight size={20} />
             </button>
-            <h2 className="cap">{byDay && !phone ? dayLabel(day) : weekRangeLabel(days)}</h2>
+            <h2 className="cap">
+              {view === 'week'
+                ? weekRangeLabel(days)
+                : view === 'month'
+                  ? monthLabel(day)
+                  : dayLabel(day)}
+            </h2>
           </div>
-          {!days.includes(today) || (byDay && day !== today) ? (
+          {away ? (
             <button type="button" className="btn btn-sm" onClick={() => go(today)}>
               Сегодня
             </button>
@@ -123,12 +139,14 @@ export function Schedule() {
               options={[
                 ['week', 'Неделя'],
                 ['teachers', 'День по преподавателям'],
+                ['month', 'Месяц'],
               ]}
             />
           )}
         </div>
         <div className="toolbar">
-          {view === 'week' && pick('teacher', 'Все преподаватели', options.data?.teachers ?? [])}
+          {view !== 'teachers' &&
+            pick('teacher', 'Все преподаватели', options.data?.teachers ?? [])}
           {pick('student', 'Все ученики', options.data?.students ?? [])}
           <button
             type="button"
@@ -154,6 +172,25 @@ export function Schedule() {
               />
             ) : view === 'teachers' ? (
               <ByTeachers items={items} day={day} now={now} name={name} open={open} />
+            ) : view === 'month' ? (
+              <MonthGrid
+                anchor={day}
+                today={today}
+                items={items.map((x) => {
+                  const { background, label, cancelled, trial } = gridItem(x, now, name(x), '');
+                  return {
+                    id: x.lessonId,
+                    startsAt: x.startsAt,
+                    title: name(x),
+                    background,
+                    label,
+                    cancelled,
+                    trial,
+                  };
+                })}
+                onOpen={open}
+                onDay={(to) => url.set({ day: to, view: 'teachers', lesson: null })}
+              />
             ) : (
               <Week items={items} days={days} now={now} name={name} open={open} teacher={teacher} />
             )
@@ -171,7 +208,7 @@ export function Schedule() {
               <i className="dashed" />
               Пробный урок
             </span>
-            {(teacher || view === 'teachers') && (
+            {(view === 'teachers' || (teacher && view === 'week')) && (
               <span>
                 <i style={{ background: 'rgb(0 169 174 / 26%)' }} />
                 Рабочее время

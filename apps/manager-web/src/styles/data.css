@@ -549,17 +549,29 @@
   }
   .mgrid-ev {
     overflow: hidden;
-    padding: 4px 6px;
+    padding: 5px 7px;
     border: 0;
-    border-left: 3px solid;
-    border-radius: 7px;
+    border-radius: 8px;
+    color: var(--ink);
     font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
     text-align: left;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+  }
+  .mgrid-ev:hover {
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+  .mgrid-ev .num {
+    margin-right: 2px;
+    font-weight: 500;
   }
   .mgrid-ev.cancelled {
     text-decoration: line-through;
+  }
+  .mgrid-ev.trial {
+    outline: 2px dashed var(--ink);
+    outline-offset: -2px;
   }
   .mgrid-more {
     justify-self: start;
@@ -650,17 +662,6 @@
     .kcol {
       scroll-snap-align: center;
     }
-    .mgrid {
-      gap: 3px;
-    }
-    .mgrid-cell {
-      min-height: 62px;
-    }
-    .mgrid-ev {
-      height: 7px;
-      padding: 0;
-      font-size: 0;
-    }
   }
 
   /* A month and its neighbours */
@@ -734,6 +735,12 @@
   @media (max-width: 1020px) {
     .commission-top {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .mgrid-cell {
+      padding-inline: 2px;
+    }
+    .mgrid-ev {
+      padding-inline: 5px 3px;
     }
   }
 

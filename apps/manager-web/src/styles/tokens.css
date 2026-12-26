@@ -46,6 +46,7 @@
     --violet-ink: #4f2da3;
     --navy-ink: #062d70;
     --neutral-ink: #3b4766;
+    --neutral-tile: var(--surface-3);
 
     --accent: var(--blue-tile);
 
@@ -107,7 +108,7 @@
 
   .tone-neutral {
     --tone: var(--neutral);
-    --tone-tile: var(--surface-3);
+    --tone-tile: var(--neutral-tile);
     --tone-tint: var(--neutral-tint);
     --tone-ink: var(--neutral-ink);
   }

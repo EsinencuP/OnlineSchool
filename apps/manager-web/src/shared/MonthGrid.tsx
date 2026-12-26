@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { dayKey, fmtTime } from './format';
 import { addDays } from './WeekGrid';
 
@@ -29,10 +28,9 @@ export interface MonthItem {
   id: string;
   startsAt: string;
   title: string;
-  color: string;
-  tint: string;
+  background: string;
   cancelled?: boolean;
-  marker?: ReactNode;
+  trial?: boolean;
   label: string;
 }
 
@@ -87,14 +85,13 @@ export function MonthGrid({
               <button
                 key={it.id}
                 type="button"
-                className={`mgrid-ev${it.cancelled ? ' cancelled' : ''}`}
-                style={{ background: it.tint, borderLeftColor: it.color }}
+                className={`mgrid-ev${it.cancelled ? ' cancelled' : ''}${it.trial ? ' trial' : ''}`}
+                style={{ background: it.background }}
                 onClick={() => onOpen(it.id)}
                 aria-label={it.label}
                 title={it.label}
               >
-                <span className="num">{fmtTime(it.startsAt)}</span> {it.marker}
-                {it.title}
+                <span className="num">{fmtTime(it.startsAt)}</span> {it.title}
               </button>
             ))}
             {list.length > max && (
