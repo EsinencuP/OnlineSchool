@@ -26,8 +26,9 @@ Temporary register for the branch `next-gen/reset-2`. The final result lives in
 - [x] foundation: styles, shared components, shell, synthetic API
 - [x] student, manager, teacher, director cabinets; own photos at three widths, commands walked through in the demo
 - [x] agent documentation: one project skill instead of twelve, metrics with sources, plan without history
-- [ ] two review rounds by people who took no part (blind before/after, critique, code)
-- [ ] full regression with e2e on the real API, comparison of scenarios, the rest of the report
+- [x] first review round (blind before/after, critique) and the code review, findings fixed
+- [x] second visual review of the fixed version, findings fixed; the month view of the manager restored
+- [x] full regression with e2e on the real API, comparison of scenarios, the report
 - [ ] publication of the demo build on Vercel
 
 ## Publication on Vercel (the owner's request of 2026-12-25)
@@ -39,10 +40,11 @@ Do it last, after the regression.
   except `main`, and a build of `main` migrates the working database. Do not weaken this check.
 - Publish the demo build: a separate project with the root directory `apps/manager-web` (its own `vercel.json`,
   `vite build --mode demo`, output `dist-demo`). Synthetic data only, no database, no secrets, all four cabinets.
-- Still to find out: whether such a demo project already exists. The search by repository without a team id returned
-  nothing; repeat it with the team id from `.vercel/project.json` of the main checkout.
-- The repository is public and this branch is not pushed. Before a push look through `efb30fb` (the owner's uncommitted
-  work) for anything private, or upload the files without a push.
+- The connected Vercel account shows no projects, not even `onlineschool` (checked 2026-12-25), so the demo becomes a new
+  project there and cannot touch the working one. It can deploy a branch from GitHub (`create_deployment` with a
+  `gitSource`). The Vercel CLI of this computer belongs to another account: do not publish with it.
+- That way needs the branch on GitHub. The repository is public and the brief asks for a separate permission for a push.
+  The unpublished commits were checked: no keys, no legal or private files.
 - After publishing open the link without a sign-in and walk through the four cabinets.
 
 ## Contradictions found (no business rule invented)
